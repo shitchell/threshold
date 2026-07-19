@@ -60,6 +60,24 @@ AI-heavy build **honest, aligned with the vision, and resistant to rot.**
 - **Break-it-see-red:** before trusting a critical test, confirm it goes red when the code is
   broken. (Manual is fine; a mutation-testing pass is the gold standard, later.)
 
+**Observation, not inference — in logs AND reports:**
+- State what you *observed* — actual values, HTTP status, the real response body, the asserted
+  outcome — **never a derived conclusion presented as fact.** Banned: "variable X = V, therefore
+  we're in state S" unless S itself was hard-checked. If you didn't check it, you don't know it;
+  say so.
+- **Scope every claim to exactly what a hard check verified.** "Received HTTP 200 and no error was
+  thrown" is an observation; "the message was delivered and processed" is an inference *beyond* it —
+  do not make it. A `log('message sent')` line may only exist on a path a check *guarantees* means
+  it, and even then it should say only what the check covers (got 200, no error), not more.
+- **Verbose is good.** Prefer lots of detailed, observational logging over terse. Detail aids
+  diagnosis; inference actively misleads it (especially under an error).
+
+**Artifacts (screenshots) are expensive to *read* — assert programmatically first:**
+- Browser tests assert **cheaply and precisely** in code — **zero console errors**, expected
+  DOM/state present — as the primary signal. Save screenshots as artifacts, but only *read* an
+  image when (a) debugging a concrete error, or (b) a final visual check right before handing off to
+  the human. Never read images as a routine pass/fail signal.
+
 **Test layers for THIS project (bias effort toward the server — it's the authority):**
 - **Pure logic → fast unit tests.** Reducers, interpreters, tolerant-reader access, effect
   application, PlayerState scope resolution. Deterministic, no I/O. *The heart of the suite.*
