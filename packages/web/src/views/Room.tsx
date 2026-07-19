@@ -1,5 +1,6 @@
 import type { PlaceId, RoomView, SessionId } from '@threshold/core';
 import { Sidescroller, type SidescrollerView } from './Sidescroller';
+import { CoinRain, type CoinRainView } from './CoinRain';
 
 // The client narrows the opaque RoomState by placeId (design §9c).
 interface TriviaView {
@@ -36,6 +37,12 @@ export function Room({
       ) : room.placeId === ('sidescroller' as PlaceId) ? (
         <Sidescroller
           view={room.state as SidescrollerView}
+          me={me}
+          onInput={(held) => onAction('input', held)}
+        />
+      ) : room.placeId === ('coinrain' as PlaceId) ? (
+        <CoinRain
+          view={room.state as CoinRainView}
           me={me}
           onInput={(held) => onAction('input', held)}
         />

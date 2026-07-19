@@ -84,7 +84,7 @@ test('sidescroller renders clean — zero console errors, WebGL canvas has non-z
 
   // THE regression assertion: the R3F <Canvas> must mount a real <canvas> with a non-zero drawing
   // surface. Under the React-18 bug the whole app was blank, so this canvas never existed.
-  const canvas = page.locator('.sidescroller canvas');
+  const canvas = page.locator('.orthoWorld canvas');
   await expect(canvas).toBeVisible();
   const box = await canvas.boundingBox();
   expect(box, 'canvas should have a layout box').not.toBeNull();
@@ -94,4 +94,27 @@ test('sidescroller renders clean — zero console errors, WebGL canvas has non-z
   await page.screenshot({ path: `${SCREENSHOT_DIR}/sidescroller.png`, fullPage: true });
 
   expect(errors, `console/page errors in sidescroller:\n${errors.join('\n')}`).toEqual([]);
+});
+
+test('coin rain renders through the engine facade — zero console errors, OrthoWorld canvas has non-zero size', async ({
+  page,
+}) => {
+  const { errors } = collectErrors(page);
+
+  await enterRealm(page);
+  await page.locator('.door', { hasText: 'Coin Rain' }).click();
+
+  // Coin Rain renders WITHOUT touching Three — it composes the <OrthoWorld> facade, which mounts the
+  // same `.sidescroller` wrapper + R3F <canvas>. This asserts the facade actually produced a real,
+  // sized WebGL surface for a game that never imports Three (POC-CHARTER row 13).
+  const canvas = page.locator('.orthoWorld canvas');
+  await expect(canvas).toBeVisible();
+  const box = await canvas.boundingBox();
+  expect(box, 'canvas should have a layout box').not.toBeNull();
+  expect(box!.width, 'canvas width').toBeGreaterThan(0);
+  expect(box!.height, 'canvas height').toBeGreaterThan(0);
+
+  await page.screenshot({ path: `${SCREENSHOT_DIR}/coinrain.png`, fullPage: true });
+
+  expect(errors, `console/page errors in coin rain:\n${errors.join('\n')}`).toEqual([]);
 });

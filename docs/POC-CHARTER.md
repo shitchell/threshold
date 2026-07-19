@@ -66,8 +66,8 @@ Keep this updated as things land.
 | 9 | **Crossover: affordance→interpreter→effect** | **same item, two Games, two effects** | ✅ | `crossover.test.ts` — coin → +guess (Trivia) / speed boost (Coin Dash) |
 | 10 | Tolerant-reader degradation | unknown affordance → inert, no crash | ✅ | `crossover.test.ts` — a pebble is declined ([]) by both Games |
 | 11 | Realm-scoped backpack persistence | an item survives a Place transition | ✅ | `crossover.test.ts` — coin carried Coin Dash → Trivia |
-| 12 | Component reuse (~90% composition) | a 3rd game reuses extracted parts | 🏗️ | server mechanics reused: `physics2d` powers both sidescroller + Coin Rain (3rd game), sidescroller tests still green after the refactor. Rules are (correctly) bespoke. Full "~90%" claim needs the client facade (row 13) — that's where the rendering boilerplate reuse is |
-| 13 | Engine facade (games avoid Three) | a game built without touching Three | ⬜ | next — extract an `OrthoWorld` R3F facade from the sidescroller; Coin Rain renders through it |
+| 12 | Component reuse (composition) | a 3rd game reuses extracted parts | ✅ | Coin Rain reuses `physics2d` (all motion) + `OrthoWorld` (all rendering) + `useHeldKeys` (input); only its rules + a ~22-line snapshot→entities mapping are bespoke. Sidescroller stayed green after being refactored onto the shared parts. (Honest: game *rules* are bespoke by design; the *engine/mechanics/rendering* layers are ~fully reused.) |
+| 13 | Engine facade (games avoid Three) | a game built without touching Three | ✅ | `OrthoWorld` is the ONLY web file importing Three (grep-verified); sidescroller + Coin Rain render 2D worlds from plain data; e2e asserts both canvases render with zero console errors |
 | 14 | Scoped shared-state tree (D34) | a Realm-level value read by a Game | ⏸️ | deferred |
 | 15 | Engine perf spike (Three+WebGPU) | Unturned/Minecraft-tier frame-time | ⏸️ | deferred (before V1) |
 | 16 | Forward-compat client (Unity) | a non-Three client reads state | ⏸️ | V1+ |

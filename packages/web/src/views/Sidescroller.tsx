@@ -1,7 +1,6 @@
-import { useEffect, useRef } from 'react';
-import { Canvas } from '@react-three/fiber';
-import { OrthographicCamera } from '@react-three/drei';
 import type { SessionId } from '@threshold/core';
+import { OrthoWorld, type Entity } from '../engine/OrthoWorld';
+import { useHeldKeys, type Held } from '../engine/useHeldKeys';
 
 // The client narrows the opaque RoomState by placeId (design §9c). This mirrors the server's
 // sidescroller `view()` projection — a Game-private shape used with full types on both ends.
@@ -20,26 +19,9 @@ export interface SidescrollerView {
   world: { minX: number; maxX: number; groundY: number };
 }
 
-// Held-button state, sent to the server on any change. The server is authoritative; this client
-// only renders the snapshot and forwards input (netcode tier 2 — no local prediction).
-interface Held {
-  left: boolean;
-  right: boolean;
-  jump: boolean;
-}
-
-const KEY_MAP: Record<string, keyof Held> = {
-  ArrowLeft: 'left',
-  KeyA: 'left',
-  ArrowRight: 'right',
-  KeyD: 'right',
-  ArrowUp: 'jump',
-  KeyW: 'jump',
-  Space: 'jump',
-};
-
-// 2D = an orthographic Three camera over the scene (design §8). We render ALL players from the
-// authoritative snapshot: per-player-view means every client renders the same shared world.
+// 2D via the engine facade (design §8, §17): this game maps its authoritative snapshot to plain
+// `entities` + `bounds` and renders through <OrthoWorld>. It imports NO Three/@react-three — all
+// rendering boilerplate lives in the facade. Input is the shared `useHeldKeys` hook.
 export function Sidescroller({
   view,
   me,
@@ -49,69 +31,41 @@ export function Sidescroller({
   me: SessionId;
   onInput: (held: Held) => void;
 }) {
-  const heldRef = useRef<Held>({ left: false, right: false, jump: false });
-  const onInputRef = useRef(onInput);
-  onInputRef.current = onInput;
+  useHeldKeys(onInput);
 
-  useEffect(() => {
-    const set = (code: string, down: boolean) => {
-      const key = KEY_MAP[code];
-      if (!key) return;
-      if (heldRef.current[key] === down) return; // only emit on an actual change
-      heldRef.current = { ...heldRef.current, [key]: down };
-      onInputRef.current(heldRef.current);
-    };
-    const kd = (e: KeyboardEvent) => {
-      if (e.code in KEY_MAP) e.preventDefault();
-      set(e.code, true);
-    };
-    const ku = (e: KeyboardEvent) => set(e.code, false);
-    window.addEventListener('keydown', kd);
-    window.addEventListener('keyup', ku);
-    return () => {
-      window.removeEventListener('keydown', kd);
-      window.removeEventListener('keyup', ku);
-    };
-  }, []);
-
-  const players = Object.entries(view.players);
+  const { minX, maxX, groundY } = view.world;
   const myCoins = view.players[me]?.coins ?? 0;
 
+  // Map snapshot → flat boxes. Ground plane, the (untaken) coin, then every player ("me" tinted).
+  const entities: Entity[] = [
+    { key: 'ground', x: 0, y: groundY - 0.5, w: maxX - minX + 4, h: 1, color: '#3a4a5a' },
+    ...(!view.coin.taken
+      ? [{ key: 'coin', x: view.coin.x, y: view.coin.y, w: 0.7, h: 0.7, color: '#ffcf3f' } as Entity]
+      : []),
+    ...Object.entries(view.players).map(
+      ([sid, p]): Entity => ({
+        key: sid,
+        x: p.x,
+        y: p.y,
+        w: 1,
+        h: 1,
+        color: sid === me ? '#4fd1c5' : '#e07a5f',
+      }),
+    ),
+  ];
+
+  const hud = (
+    <p className="muted">
+      Arrows / WASD to move · Space / ↑ to jump · your coins: {myCoins}
+      {view.coin.taken && ' · coin gone!'}
+    </p>
+  );
+
   return (
-    <div className="sidescroller">
-      <p className="muted">
-        Arrows / WASD to move · Space / ↑ to jump · your coins: {myCoins}
-        {view.coin.taken && ' · coin gone!'}
-      </p>
-      <div className="sidescrollerCanvas">
-        <Canvas orthographic>
-          <OrthographicCamera makeDefault position={[0, 4, 10]} zoom={22} />
-          <ambientLight intensity={0.8} />
-          <directionalLight position={[5, 10, 5]} intensity={0.6} />
-
-          {/* Ground plane: a wide, thin box centered just below y=groundY. */}
-          <mesh position={[0, view.world.groundY - 0.5, 0]}>
-            <boxGeometry args={[view.world.maxX - view.world.minX + 4, 1, 2]} />
-            <meshStandardMaterial color="#3a4a5a" />
-          </mesh>
-
-          {/* The collectible coin (hidden once taken). */}
-          {!view.coin.taken && (
-            <mesh position={[view.coin.x, view.coin.y, 0]}>
-              <boxGeometry args={[0.7, 0.7, 0.7]} />
-              <meshStandardMaterial color="#ffcf3f" emissive="#8a6a00" />
-            </mesh>
-          )}
-
-          {/* Every player as a box; "me" is highlighted. */}
-          {players.map(([sid, p]) => (
-            <mesh key={sid} position={[p.x, p.y, 0]}>
-              <boxGeometry args={[1, 1, 1]} />
-              <meshStandardMaterial color={sid === me ? '#4fd1c5' : '#e07a5f'} />
-            </mesh>
-          ))}
-        </Canvas>
-      </div>
-    </div>
+    <OrthoWorld
+      bounds={{ minX, maxX, minY: groundY - 1, maxY: groundY + 6 }}
+      entities={entities}
+      hud={hud}
+    />
   );
 }
