@@ -19,6 +19,7 @@ export interface TriviaState {
   qIndex: number;
   answers: Record<string, number>; // sessionId -> chosen option (current question)
   scores: Record<string, number>; // sessionId -> total score
+  bonusGuesses: Record<string, number>; // crossover: extra guesses granted by using a coin here
 }
 
 export const trivia: PlaceDef<TriviaState> = {
@@ -33,9 +34,19 @@ export const trivia: PlaceDef<TriviaState> = {
     capabilities: ['enter', 'exit', 'resolve', 'vitality'],
   },
 
-  createInitialState: () => ({ phase: 'question', qIndex: 0, answers: {}, scores: {} }),
+  createInitialState: () => ({ phase: 'question', qIndex: 0, answers: {}, scores: {}, bonusGuesses: {} }),
 
   reduce(state, action, ctx) {
+    // Crossover: apply an effect emitted by an item interpreter (design §10).
+    if (action.verb === 'applyEffect') {
+      const eff = action.payload as { kind?: string; target?: string; n?: number } | undefined;
+      if (eff?.kind === 'trivia:grantGuess' && eff.target) {
+        const prev = state.bonusGuesses[eff.target] ?? 0;
+        return { ...state, bonusGuesses: { ...state.bonusGuesses, [eff.target]: prev + (eff.n ?? 0) } };
+      }
+      return state;
+    }
+
     if (state.phase !== 'question' || action.verb !== 'answer') return state;
 
     const payload = action.payload as { option?: number } | undefined;
@@ -54,9 +65,16 @@ export const trivia: PlaceDef<TriviaState> = {
 
     const nextIndex = state.qIndex + 1;
     if (nextIndex >= QUESTIONS.length) {
-      return { phase: 'done', qIndex: state.qIndex, answers, scores }; // `resolve`
+      return { phase: 'done', qIndex: state.qIndex, answers, scores, bonusGuesses: state.bonusGuesses }; // `resolve`
     }
-    return { phase: 'question', qIndex: nextIndex, answers: {}, scores };
+    return { phase: 'question', qIndex: nextIndex, answers: {}, scores, bonusGuesses: state.bonusGuesses };
+  },
+
+  // Crossover interpreter: the coin's abstract `fortune` becomes a Trivia "extra guess" (design D7).
+  interpretItem({ item, actor }) {
+    const fortune = item.getAffordance('use')?.confers?.fortune ?? 0;
+    if (fortune <= 0) return []; // decline → tolerant-reader degradation (item inert here)
+    return [{ kind: 'trivia:grantGuess', target: actor, n: fortune }];
   },
 
   view: (state) => {
@@ -69,6 +87,7 @@ export const trivia: PlaceDef<TriviaState> = {
       options: q?.options ?? [],
       answeredBy: Object.keys(state.answers),
       scores: state.scores,
+      bonusGuesses: state.bonusGuesses,
     };
   },
 };

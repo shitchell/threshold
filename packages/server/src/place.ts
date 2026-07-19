@@ -1,4 +1,4 @@
-import type { PlaceManifest, SessionId } from '@threshold/core';
+import type { PlaceManifest, SessionId, InterpretCtx, Effect } from '@threshold/core';
 
 export interface ReduceCtx {
   actor: SessionId;
@@ -20,6 +20,13 @@ export interface PlaceDef<S = unknown> {
   reduce(state: S, action: { verb: string; payload?: unknown }, ctx: ReduceCtx): S;
   /** What clients see (POC: a projection of the whole state). */
   view(state: S): unknown;
+
+  // --- Crossover (design §10/§11; DECISIONS D7). ---
+  // Interpret a backpack item's affordance INTO this Game's effects. PURE `ctx => Effect[]`; the
+  // item is read only via the opaque ItemHandle. Return [] to decline (tolerant-reader degradation:
+  // the item stays inert + unconsumed here). The returned effects are applied by re-entering
+  // `reduce` with `{ verb: 'applyEffect', payload: effect }`.
+  interpretItem?(ctx: InterpretCtx): Effect[];
 
   // --- Optional real-time hook (netcode tier 2: authoritative-snapshot, design §13). ---
   // A Place that declares a `tickRateHz` gets stepped `tickRateHz` times/second by the server's

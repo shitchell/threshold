@@ -16,6 +16,8 @@ export const WORLD_MAX_X = 12;
 export const PLAYER_HALF = 0.5; // half-extent of a player's AABB (a 1×1 box).
 export const COIN_HALF = 0.5; // half-extent of the coin's AABB.
 export const SPAWN_X = 0; // where a joining player materializes.
+export const BOOST_SPEED = 6; // extra horizontal units/s per `fortune` while a coin boost is active.
+export const BOOST_TICKS = 90; // boost duration in ticks (~3s at 30 Hz).
 
 // Held-input state, one per player. Discrete edges (a jump press) are derived from held `jump`
 // transitioning false→true, so a client only ever sends its current button state.
@@ -39,6 +41,9 @@ export interface PlayerBody {
   jumpLatched: boolean;
   /** Minimal inventory seam: coins this player has collected this Room. */
   coins: number;
+  /** Crossover: extra horizontal speed while active (set by using a coin), ticking down. */
+  boost?: number;
+  boostTicks?: number;
 }
 
 export interface Coin {
@@ -63,6 +68,8 @@ function spawnBody(): PlayerBody {
     held: { ...NO_INPUT },
     jumpLatched: false,
     coins: 0,
+    boost: 0,
+    boostTicks: 0,
   };
 }
 
@@ -84,9 +91,13 @@ function stepBody(
   dt: number,
   coin: Coin,
 ): { body: PlayerBody; pickedCoin: boolean } {
+  // Coin boost ticks down; while active it adds to horizontal speed (crossover effect).
+  const boostTicks = Math.max(0, (b.boostTicks ?? 0) - 1);
+  const boost = boostTicks > 0 ? (b.boost ?? 0) : 0;
+
   // Horizontal velocity comes straight from held input (no momentum — keep it simple).
   const dir = (b.held.right ? 1 : 0) - (b.held.left ? 1 : 0);
-  let vx = dir * MOVE_SPEED;
+  let vx = dir * (MOVE_SPEED + boost);
   let vy = b.vy - GRAVITY * dt;
 
   // Jump only fires on a fresh press (held & not already latched) AND only when grounded — the
@@ -110,7 +121,7 @@ function stepBody(
   const coins = pickedCoin ? b.coins + 1 : b.coins;
 
   return {
-    body: { x, y, vx, vy, onGround, held: b.held, jumpLatched, coins },
+    body: { x, y, vx, vy, onGround, held: b.held, jumpLatched, coins, boost, boostTicks },
     pickedCoin,
   };
 }
@@ -144,6 +155,19 @@ export const sidescroller: RealtimePlaceDef<SidescrollerState> = {
   }),
 
   reduce(state, action, ctx) {
+    // Crossover: apply an effect emitted by an item interpreter (design §10).
+    if (action.verb === 'applyEffect') {
+      const eff = action.payload as { kind?: string; target?: string; amount?: number } | undefined;
+      if (eff?.kind === 'sidescroller:boost' && eff.target) {
+        const p = state.players[eff.target] ?? spawnBody();
+        return {
+          ...state,
+          players: { ...state.players, [eff.target]: { ...p, boost: eff.amount ?? 0, boostTicks: BOOST_TICKS } },
+        };
+      }
+      return state;
+    }
+
     // The only input is the held-button state; `move`/`jump` collapse into one `input` verb.
     if (action.verb !== 'input') return state;
     const payload = action.payload as Partial<Held> | undefined;
@@ -182,11 +206,18 @@ export const sidescroller: RealtimePlaceDef<SidescrollerState> = {
     return { players, coin };
   },
 
+  // Crossover interpreter: the coin's abstract `fortune` becomes a Coin-Dash speed boost (design D7).
+  interpretItem({ item, actor }) {
+    const fortune = item.getAffordance('use')?.confers?.fortune ?? 0;
+    if (fortune <= 0) return []; // decline → tolerant-reader degradation (item inert here)
+    return [{ kind: 'sidescroller:boost', target: actor, amount: fortune * BOOST_SPEED }];
+  },
+
   view: (state) => ({
     players: Object.fromEntries(
       Object.entries(state.players).map(([sid, b]) => [
         sid,
-        { x: b.x, y: b.y, vx: b.vx, vy: b.vy, onGround: b.onGround, coins: b.coins },
+        { x: b.x, y: b.y, vx: b.vx, vy: b.vy, onGround: b.onGround, coins: b.coins, boostTicks: b.boostTicks ?? 0 },
       ]),
     ),
     coin: state.coin,

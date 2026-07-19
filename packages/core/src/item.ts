@@ -62,3 +62,18 @@ export interface InterpretCtx {
 }
 
 export type InterpretFn = (ctx: InterpretCtx) => Effect[];
+
+// Build the opaque ItemHandle over a definition + instance. Game code only ever gets this — never
+// the raw records — so it can't choke on unexpected fields (tolerant reader by construction).
+// `getProp` reads per-instance state first, then the ItemType's open `props` bag; missing → undefined.
+export function makeItemHandle(type: ItemType, instance: ItemInstance): ItemHandle {
+  return {
+    hasTag: (tag) => type.tags.includes(tag),
+    getAffordance: (verb) => type.affordances.find((a) => a.verb === verb),
+    getProp: <T>(key: string): T | undefined => {
+      const fromInstance = instance.state[key];
+      if (fromInstance !== undefined) return fromInstance as T;
+      return type.props?.[key] as T | undefined;
+    },
+  };
+}

@@ -1,5 +1,5 @@
 import { WebSocketServer, WebSocket } from 'ws';
-import { asRoomId } from '@threshold/core';
+import { asRoomId, asInstanceId, itemType, makeItemHandle } from '@threshold/core';
 import type {
   ClientMsg,
   ServerMsg,
@@ -9,6 +9,7 @@ import type {
   RealmSummary,
   RoomView,
   PlaceCard,
+  ItemInstance,
 } from '@threshold/core';
 import { PLACES, placeById } from './places';
 import type { AnyPlaceDef } from './place';
@@ -41,6 +42,10 @@ interface ServerState {
   roomsByPlace: Map<PlaceId, Room>; // POC: one Room per Place, auto-created on first entry.
   roomsById: Map<RoomId, Room>;
   roomSeq: number;
+  // Realm-scoped backpacks, keyed by session (design §9: Inventory persists across Places). Not
+  // tied to any Room, so an item carried in Coin Dash is still there in Trivia.
+  backpacks: Map<SessionId, ItemInstance[]>;
+  instanceSeq: number;
 }
 
 function send(ws: WebSocket, msg: ServerMsg): void {
@@ -75,6 +80,11 @@ function broadcastRoom(s: ServerState, room: Room): void {
     const ws = s.sessionWs.get(sid);
     if (ws) send(ws, { t: 'roomState', room: view });
   }
+}
+
+function sendBackpack(s: ServerState, sid: SessionId): void {
+  const ws = s.sessionWs.get(sid);
+  if (ws) send(ws, { t: 'backpack', items: s.backpacks.get(sid) ?? [] });
 }
 
 function getOrCreateRoom(s: ServerState, placeId: PlaceId): Room | undefined {
@@ -133,12 +143,20 @@ function handle(s: ServerState, ws: WebSocket, msg: ClientMsg): void {
     const conn: Conn = { ws, sessionId: msg.sessionId, username: msg.username };
     s.conns.set(ws, conn);
     s.sessionWs.set(msg.sessionId, ws);
+    // Grant a starter coin on first sight of this session (POC). The backpack persists across
+    // Places and reconnects within the server, so this only happens once per session.
+    if (!s.backpacks.has(msg.sessionId)) {
+      s.backpacks.set(msg.sessionId, [
+        { instanceId: asInstanceId(`inst-${++s.instanceSeq}`), typeId: 'coin', state: {} },
+      ]);
+    }
     send(ws, {
       t: 'welcome',
       you: { sessionId: msg.sessionId, username: msg.username },
       realm: REALM,
       places: placeCards(s),
     });
+    sendBackpack(s, msg.sessionId);
     return;
   }
 
@@ -183,6 +201,55 @@ function handle(s: ServerState, ws: WebSocket, msg: ClientMsg): void {
       broadcastRoom(s, room);
       return;
     }
+    case 'useItem': {
+      // Crossover pipeline (design §10): trigger → guard → interpret → apply → consume.
+      if (!conn.roomId) {
+        send(ws, { t: 'error', message: 'not in a room' });
+        return;
+      }
+      const room = s.roomsById.get(conn.roomId);
+      if (!room || !room.participants.has(conn.sessionId)) return; // provenance
+      const bag = s.backpacks.get(conn.sessionId) ?? [];
+      const inst = bag.find((i) => i.instanceId === msg.instanceId);
+      if (!inst) {
+        send(ws, { t: 'error', message: 'no such item in backpack' });
+        return;
+      }
+      const type = itemType(inst.typeId);
+      if (!type) {
+        send(ws, { t: 'error', message: `unknown item type: ${inst.typeId}` });
+        return;
+      }
+      // Interpret the item's abstract affordance INTO this Game's effects. The Game reads the item
+      // only via the opaque ItemHandle and returns effects (or [] to decline).
+      const effects = room.def.interpretItem
+        ? room.def.interpretItem({
+            item: makeItemHandle(type, inst),
+            actor: conn.sessionId,
+            participants: [...room.participants],
+            matchState: room.state,
+          })
+        : [];
+      if (effects.length === 0) {
+        // Tolerant-reader degradation: this Game declines the item — it stays inert AND unconsumed.
+        send(ws, { t: 'error', message: `can't use ${type.id} here` });
+        return;
+      }
+      // Apply each effect by re-entering the Game's reducer, then consume the item.
+      for (const effect of effects) {
+        room.state = room.def.reduce(room.state, { verb: 'applyEffect', payload: effect }, {
+          actor: conn.sessionId,
+          participants: [...room.participants],
+        });
+      }
+      s.backpacks.set(
+        conn.sessionId,
+        bag.filter((i) => i.instanceId !== inst.instanceId),
+      );
+      broadcastRoom(s, room);
+      sendBackpack(s, conn.sessionId);
+      return;
+    }
   }
 }
 
@@ -200,6 +267,8 @@ export function createServer(port = 8787): Promise<RunningServer> {
     roomsByPlace: new Map(),
     roomsById: new Map(),
     roomSeq: 0,
+    backpacks: new Map(),
+    instanceSeq: 0,
   };
 
   return new Promise((resolve) => {

@@ -63,9 +63,9 @@ Keep this updated as things land.
 | 6 | 2D = orthographic Three render | canvas renders (non-zero size, real pixels) | ✅ | e2e canvas + pixel sample |
 | 7 | Falsifiable testing discipline | break-it-see-red discriminates | ✅ | shown on trivia + sidescroller |
 | 8 | Headless render verification | console-error + canvas assertions | ✅ | Playwright e2e (post React-19 fix) |
-| 9 | **Crossover: affordance→interpreter→effect** | **same item, two Games, two effects** | 🏗️ | building now (the coin) |
-| 10 | Tolerant-reader degradation | unknown affordance → inert, no crash | 🏗️ | crossover tests |
-| 11 | Realm-scoped backpack persistence | an item survives a Place transition | 🏗️ | crossover integration test |
+| 9 | **Crossover: affordance→interpreter→effect** | **same item, two Games, two effects** | ✅ | `crossover.test.ts` — coin → +guess (Trivia) / speed boost (Coin Dash) |
+| 10 | Tolerant-reader degradation | unknown affordance → inert, no crash | ✅ | `crossover.test.ts` — a pebble is declined ([]) by both Games |
+| 11 | Realm-scoped backpack persistence | an item survives a Place transition | ✅ | `crossover.test.ts` — coin carried Coin Dash → Trivia |
 | 12 | Component reuse (~90% composition) | a 3rd game reuses extracted parts | ⬜ | — |
 | 13 | Engine facade (games avoid Three) | a game built without touching Three | ⬜ | — |
 | 14 | Scoped shared-state tree (D34) | a Realm-level value read by a Game | ⏸️ | deferred |
