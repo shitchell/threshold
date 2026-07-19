@@ -66,8 +66,8 @@ Keep this updated as things land.
 | 9 | **Crossover: affordance→interpreter→effect** | **same item, two Games, two effects** | ✅ | `crossover.test.ts` — coin → +guess (Trivia) / speed boost (Coin Dash) |
 | 10 | Tolerant-reader degradation | unknown affordance → inert, no crash | ✅ | `crossover.test.ts` — a pebble is declined ([]) by both Games |
 | 11 | Realm-scoped backpack persistence | an item survives a Place transition | ✅ | `crossover.test.ts` — coin carried Coin Dash → Trivia |
-| 12 | Component reuse (~90% composition) | a 3rd game reuses extracted parts | ⬜ | — |
-| 13 | Engine facade (games avoid Three) | a game built without touching Three | ⬜ | — |
+| 12 | Component reuse (~90% composition) | a 3rd game reuses extracted parts | 🏗️ | server mechanics reused: `physics2d` powers both sidescroller + Coin Rain (3rd game), sidescroller tests still green after the refactor. Rules are (correctly) bespoke. Full "~90%" claim needs the client facade (row 13) — that's where the rendering boilerplate reuse is |
+| 13 | Engine facade (games avoid Three) | a game built without touching Three | ⬜ | next — extract an `OrthoWorld` R3F facade from the sidescroller; Coin Rain renders through it |
 | 14 | Scoped shared-state tree (D34) | a Realm-level value read by a Game | ⏸️ | deferred |
 | 15 | Engine perf spike (Three+WebGPU) | Unturned/Minecraft-tier frame-time | ⏸️ | deferred (before V1) |
 | 16 | Forward-compat client (Unity) | a non-Three client reads state | ⏸️ | V1+ |

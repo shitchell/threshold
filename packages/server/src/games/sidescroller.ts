@@ -1,6 +1,7 @@
 import { asPlaceId } from '@threshold/core';
 import type { SessionId } from '@threshold/core';
 import type { PlaceDef } from '../place';
+import { clamp, heldDir, applyGravity, step, groundClamp, overlaps } from '../physics2d';
 
 // A tiny real-time 2D sidescroller — the second, deliberately-dissimilar POC slice: per-player-view
 // + real-time (netcode tier 2, authoritative-snapshot, design §13) versus trivia's shared-screen
@@ -73,16 +74,6 @@ function spawnBody(): PlayerBody {
   };
 }
 
-const clamp = (v: number, lo: number, hi: number): number => (v < lo ? lo : v > hi ? hi : v);
-
-// AABB overlap between a player (centered at px,py) and the coin (centered at cx,cy).
-function overlapsCoin(px: number, py: number, coin: Coin): boolean {
-  return (
-    Math.abs(px - coin.x) <= PLAYER_HALF + COIN_HALF &&
-    Math.abs(py - coin.y) <= PLAYER_HALF + COIN_HALF
-  );
-}
-
 // Advance a single body by dt. PURE: returns a fresh body; never mutates its input. `coinRef` is
 // the shared coin — pickup is signalled back via the returned `pickedCoin` so the caller can flip
 // the single coin atomically (a lone coin can only be taken once, by whoever reaches it first).
@@ -95,33 +86,25 @@ function stepBody(
   const boostTicks = Math.max(0, (b.boostTicks ?? 0) - 1);
   const boost = boostTicks > 0 ? (b.boost ?? 0) : 0;
 
-  // Horizontal velocity comes straight from held input (no momentum — keep it simple).
-  const dir = (b.held.right ? 1 : 0) - (b.held.left ? 1 : 0);
-  let vx = dir * (MOVE_SPEED + boost);
-  let vy = b.vy - GRAVITY * dt;
+  // Horizontal from held input; vertical from gravity, with a grounded-only jump — all via physics2d.
+  const vx = heldDir(b.held.left, b.held.right) * (MOVE_SPEED + boost);
+  let vy = applyGravity(b.vy, dt, GRAVITY);
+  const jumpLatched = b.held.jump;
+  if (b.held.jump && !b.jumpLatched && b.onGround) vy = JUMP_VELOCITY; // mid-air jump does nothing
 
-  // Jump only fires on a fresh press (held & not already latched) AND only when grounded — the
-  // load-bearing rule: a mid-air jump does nothing.
-  let jumpLatched = b.held.jump;
-  if (b.held.jump && !b.jumpLatched && b.onGround) {
-    vy = JUMP_VELOCITY;
-  }
+  const x = clamp(step(b.x, vx, dt), WORLD_MIN_X, WORLD_MAX_X);
+  const g = groundClamp(step(b.y, vy, dt), vy, GROUND_Y);
 
-  let x = clamp(b.x + vx * dt, WORLD_MIN_X, WORLD_MAX_X);
-  let y = b.y + vy * dt;
-
-  let onGround = false;
-  if (y <= GROUND_Y) {
-    y = GROUND_Y; // ground clamps the fall.
-    vy = 0;
-    onGround = true;
-  }
-
-  const pickedCoin = !coin.taken && overlapsCoin(x, y, coin);
+  const pickedCoin =
+    !coin.taken &&
+    overlaps(
+      { x, y: g.y, halfW: PLAYER_HALF, halfH: PLAYER_HALF },
+      { x: coin.x, y: coin.y, halfW: COIN_HALF, halfH: COIN_HALF },
+    );
   const coins = pickedCoin ? b.coins + 1 : b.coins;
 
   return {
-    body: { x, y, vx, vy, onGround, held: b.held, jumpLatched, coins, boost, boostTicks },
+    body: { x, y: g.y, vx, vy: g.vy, onGround: g.onGround, held: b.held, jumpLatched, coins, boost, boostTicks },
     pickedCoin,
   };
 }
