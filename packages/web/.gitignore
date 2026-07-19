@@ -1,0 +1,5 @@
+# Playwright e2e artifacts (regenerated each run)
+/test-results/
+/playwright-report/
+/blob-report/
+/e2e/screenshots/
