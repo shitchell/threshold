@@ -130,5 +130,19 @@ true limiter is *draw calls*, not instance count — which this didn't model); W
   *real-GPU WebGPU* test are unmeasured. **Do a follow-up spike (on real hardware, modeling draw-call
   diversity) before committing to that specific ambition** — flagged, not a V1 blocker.
 
+**Further analysis (from the spike agent) — sharpens the read:**
+- The instancing scene's high-count cost was largely a **CPU JS matrix-rebuild** (it re-uploads *all*
+  N every frame), not GPU. A real game only moves what actually moved (culling, sleeping bodies) — so
+  the *practical* moving-entity ceiling is **higher** than the naive floor suggests.
+- **Rendering is only ~30–60% of a real frame budget** (the rest is physics/AI/netcode/streaming) —
+  so read the headroom accordingly, but even so the entity-count and batched-geometry axes came back
+  comfortably green on floor-tier hardware.
+- **WebGL2 beat WebGPU here at every count** → the WebGPU escape hatch (D33) is *headroom, not
+  urgent*; WebGL2 is the reliable path for now.
+- **The one untested axis** = a *varied* world: many distinct meshes/materials + transparency +
+  dynamic lights/shadows (stresses **draw-call count** + **fill-rate/overdraw**, the real killers).
+  A 3rd "draw-call stress" scene would close the gap between "100k identical boxes is cheap" and "an
+  actual game world renders well." Flagged for the before-ambitious-3D follow-up spike.
+
 **V1 go/no-go on the engine: GO for the vision as scoped.** The ambitious-3D ceiling stays a
 before-that-game spike, not a V1 gate.
