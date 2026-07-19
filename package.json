@@ -1,0 +1,16 @@
+{
+  "name": "threshold",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.11.0",
+  "description": "A local multi-game 'shared universe' framework (POC). See docs/plans/2026-07-19-threshold-design.md.",
+  "scripts": {
+    "dev": "pnpm -r --parallel run dev",
+    "typecheck": "pnpm -r run typecheck",
+    "build": "pnpm -r run build"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3"
+  }
+}
