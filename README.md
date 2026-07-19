@@ -16,20 +16,24 @@ The thinnest real vertical slice of the architecture:
 - **Authoritative server** — the single source of truth; browsers are the only clients; all state
   mutation happens server-side via a Place's reducer.
 - **Manifest-driven hub** — the "Holiday Doors" hub renders a door per Place from its Manifest.
-- **One trivial Game** — a tiny shared-screen **Trivia** (RoomState + reducer + scoring/`resolve`).
+- **Two deliberately-dissimilar Games** (to keep the abstractions honest):
+  - **Trivia** — shared-screen, turn-based (RoomState reducer + scoring/`resolve`).
+  - **Coin Dash** — a real-time 2D sidescroller (per-player-view; a 30 Hz authoritative-snapshot
+    **tick loop**; rendered via **Three/react-three-fiber** with an orthographic 2D camera; coin
+    pickup = the minimal inventory seam).
 - **enter Realm → hub → Game → back** end-to-end over WebSocket.
 
-Deliberately **not** here yet (next increments): Three/R3F world rendering + engine facade, the
-items/affordances/effects pipeline, PlayerState/Vitals, netcode prediction, surfaces/roles. See
-the design doc.
+Deliberately **not** here yet (next increments): the engine facade, the items/affordances/effects
+pipeline, PlayerState/Vitals, netcode prediction, ORM persistence, surfaces/roles. See the design
+doc.
 
 ## Layout
 
 ```
 packages/
   core/     # durable, engine-agnostic shared types (ids, nodes, manifest, protocol, item model)
-  server/   # Node/TS authoritative WebSocket server + Place registry + the trivia Game
-  web/      # React + Vite client (hub + room views)
+  server/   # Node/TS authoritative WebSocket server + Place registry + Games (trivia, sidescroller)
+  web/      # React + Vite client (hub + room views; Three/R3F for the sidescroller)
 ```
 
 ## Run

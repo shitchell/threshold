@@ -22,6 +22,8 @@ interface Room {
   def: AnyPlaceDef;
   state: unknown;
   participants: Set<SessionId>;
+  /** Real-time tick loop (netcode tier 2); undefined for turn-based Places. Reaped with the Room. */
+  tickTimer?: ReturnType<typeof setInterval>;
 }
 
 interface Conn {
@@ -89,7 +91,27 @@ function getOrCreateRoom(s: ServerState, placeId: PlaceId): Room | undefined {
   };
   s.roomsByPlace.set(placeId, room);
   s.roomsById.set(room.roomId, room);
+  startTick(s, room);
   return room;
+}
+
+// If the Place declares a real-time tier (design §13 tier 2), run an authoritative tick loop:
+// step the server-owned RoomState each tick and broadcast the snapshot. This is the ONLY place
+// the world advances without an input; turn-based Places declare no tickRate and get no loop.
+function startTick(s: ServerState, room: Room): void {
+  const { def } = room;
+  if (def.tickRateHz === undefined || !def.tick) return;
+  const dtSeconds = 1 / def.tickRateHz;
+  room.tickTimer = setInterval(() => {
+    room.state = def.tick!(room.state, dtSeconds, { participants: [...room.participants] });
+    broadcastRoom(s, room);
+  }, dtSeconds * 1000);
+}
+
+function reapRoom(s: ServerState, room: Room): void {
+  if (room.tickTimer) clearInterval(room.tickTimer);
+  s.roomsByPlace.delete(room.placeId);
+  s.roomsById.delete(room.roomId);
 }
 
 function leaveRoom(s: ServerState, conn: Conn): void {
@@ -99,9 +121,8 @@ function leaveRoom(s: ServerState, conn: Conn): void {
   if (!room) return;
   room.participants.delete(conn.sessionId);
   if (room.participants.size === 0) {
-    // POC reap policy: empty Room removed immediately.
-    s.roomsByPlace.delete(room.placeId);
-    s.roomsById.delete(room.roomId);
+    // POC reap policy: empty Room removed immediately (also stops any tick loop).
+    reapRoom(s, room);
   } else {
     broadcastRoom(s, room);
   }
@@ -187,7 +208,14 @@ export function createServer(port = 8787): Promise<RunningServer> {
       const actualPort = typeof addr === 'object' && addr ? addr.port : port;
       resolve({
         port: actualPort,
-        close: () => new Promise<void>((res) => wss.close(() => res())),
+        close: () =>
+          new Promise<void>((res) => {
+            // Stop every live tick loop so a closed server leaks no intervals (test isolation).
+            for (const room of s.roomsById.values()) {
+              if (room.tickTimer) clearInterval(room.tickTimer);
+            }
+            wss.close(() => res());
+          }),
       });
     });
 

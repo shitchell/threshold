@@ -5,6 +5,12 @@ export interface ReduceCtx {
   participants: SessionId[];
 }
 
+// Context handed to the real-time tick (design §13 tier 2). Same shape a reducer sees,
+// minus a single `actor` (a tick has no originating input source).
+export interface TickCtx {
+  participants: SessionId[];
+}
+
 // A Place definition = its Manifest + an authoritative reducer (design §9c/§10).
 // POC uses a direct reducer; the effects-as-data interpreter pipeline is the next increment.
 export interface PlaceDef<S = unknown> {
@@ -14,6 +20,15 @@ export interface PlaceDef<S = unknown> {
   reduce(state: S, action: { verb: string; payload?: unknown }, ctx: ReduceCtx): S;
   /** What clients see (POC: a projection of the whole state). */
   view(state: S): unknown;
+
+  // --- Optional real-time hook (netcode tier 2: authoritative-snapshot, design §13). ---
+  // A Place that declares a `tickRateHz` gets stepped `tickRateHz` times/second by the server's
+  // per-Room tick loop; each step broadcasts the resulting snapshot. Turn-based Places (e.g.
+  // trivia) declare neither and are untouched by the loop — they still broadcast on change.
+  /** Ticks per second. Omit for a purely turn-based Place. */
+  tickRateHz?: number;
+  /** Pure: advance the world by `dtSeconds`. Only the server ever calls this. */
+  tick?(state: S, dtSeconds: number, ctx: TickCtx): S;
 }
 
 // Registries are heterogeneous over state type; `any` is intentional at the boundary.

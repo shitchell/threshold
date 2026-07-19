@@ -72,4 +72,43 @@ describe('server (authority) integration', () => {
 
     expect(message).toMatch(/not in a room/);
   });
+
+  it('drives the real-time tick loop: server broadcasts snapshots and moves a held player right', async () => {
+    srv = await createServer(0);
+    const port = srv.port;
+
+    // Enter the sidescroller, hold "right", and collect authoritative snapshots as they arrive.
+    // We assert the SERVER moved the player (x increased over time) — not a log, the broadcast x.
+    const xs = await new Promise<number[]>((resolve, reject) => {
+      const sid = asSessionId('int-tick');
+      const ws = new WebSocket(`ws://localhost:${port}`);
+      const timer = setTimeout(() => reject(new Error('tick test timed out')), 5000);
+      const samples: number[] = [];
+      ws.on('error', reject);
+      ws.on('open', () => ws.send(JSON.stringify({ t: 'hello', sessionId: sid, username: 'T' })));
+      ws.on('message', (data) => {
+        const m = JSON.parse(String(data)) as ServerMsg;
+        if (m.t === 'welcome') {
+          ws.send(JSON.stringify({ t: 'enterPlace', placeId: asPlaceId('sidescroller') }));
+          ws.send(JSON.stringify({ t: 'action', verb: 'input', payload: { right: true } }));
+        } else if (m.t === 'roomState') {
+          const st = m.room.state as { players: Record<string, { x: number }> };
+          const me = st.players[sid];
+          if (me) samples.push(me.x);
+          if (samples.length >= 6) {
+            clearTimeout(timer);
+            ws.close();
+            resolve(samples);
+          }
+        } else if (m.t === 'error') {
+          clearTimeout(timer);
+          reject(new Error('server error: ' + m.message));
+        }
+      });
+    });
+
+    // Snapshots arrived from the tick loop (tier 2) and x strictly increased while "right" was held.
+    expect(xs.length).toBeGreaterThanOrEqual(6);
+    expect(xs[xs.length - 1]!).toBeGreaterThan(xs[0]!);
+  });
 });
