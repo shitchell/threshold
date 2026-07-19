@@ -131,7 +131,7 @@ captures the *why + alternatives* that the spec alone doesn't preserve.
   to add, but we are tied to this library which can't execute the vision.' ... it'd be nice to
   maximize the possibility space :p"
 - **Maps to:** V3, G2, V1
-- **Refs:** design §8
+- **Refs:** design §8 · **Reaffirmed** after engine due-diligence (perf, AI-authoring) — see **D33**.
 
 **Considered:**
 
@@ -592,6 +592,61 @@ captures the *why + alternatives* that the spec alone doesn't preserve.
 | Hand-roll maximal bit-packing for ALL messages | discussed | pack every field to declared bit-widths | fiddly (endianness/alignment/versioning) for marginal gain; reserved for hot paths only |
 | MessagePack / CBOR | claude considered | drop-in binary, ~half JSON | chosen as the first binary tier |
 | protobuf / FlatBuffers | claude considered | schema binary, smaller | option if more compression is later needed |
+
+---
+
+### D33: Stay on Three/R3F; client-agnostic contract for forward-compat; escape hatch = Babylon/PlayCanvas (not Unity)
+
+> After engine due-diligence (perf ranking, PlayCanvas-vs-Three, AI-authoring, Unity cost/Linux/fit):
+> keep Three/R3F; keep the client boundary language-neutral so other clients (incl. Unity) can plug
+> in later; the realistic *in-page* renderer swap for one extreme game is Babylon/PlayCanvas, not Unity.
+
+- **Chosen:** Three/R3F stays the framework default; revisit only on heavy perf issues
+  (Unturned/Minecraft-tier). Hold a **client-agnostic contract**: all authoritative state lives on
+  the server as plain serializable data behind a language-neutral protocol; the client is a thin
+  `render(state)+sendInput` that persists only its own **identity** (localStorage in browser,
+  PlayerPrefs in Unity); no browser-only assumptions in the contract; no game-deciding logic in the
+  client.
+- **Rationale:** user said, "i think we'll stay with Three.js for now lol unless we hit heavy
+  performance issues for an unturned/minecraft style game... and we'll try to design in ways that do
+  make unity integration easier." AI-authoring is the deciding factor — user said, "AI authoring is a
+  big one for me" — and Three/R3F is the best AI-authoring substrate (all text/code, strong types,
+  headless CI loop, huge training presence), whereas native editor-engines (Unity/Unreal) are weak
+  for AI *authoring* (fine for C# scripting, poor at editor/scene/prefab composition).
+- **Consequence:** because logic is server-side, a Unity "version" of a game is mostly a **re-skin**
+  (rendering+input in C#) reusing the same server logic — not a logic rewrite (except the prediction
+  tier, which needs the reducer in-language). Engine feasibility: Three is fine up through a modest
+  FPS; Halo/Minecraft-tier is the extreme where native (Unity-WASM) or hand-WebGPU wins, at a real
+  AI-authoring cost.
+- **Maps to:** G3, V3, V7, G5 · **Refs:** D5, D28, D32; `docs/POC-CHARTER.md` (perf spike)
+
+**Considered:**
+
+| Alternative | Source | Description | Why not? |
+|---|---|---|---|
+| PlayCanvas | discussed | more perf out-of-box; ECS + editor | not React → loses R3F composability + the AI-authoring/breadth edge |
+| Babylon.js | discussed | more perf features, WebGPU | Three's ecosystem + R3F composability win for the suite; kept as escape-hatch option |
+| Unity / native to WASM | discussed | highest perf | editor-centric = weak AI authoring; a separate world, heavy to bridge to React HUD |
+| Re-platform the framework | claude considered | swap Three out wholesale | inverts the vision (optimizes the extreme, taxes the breadth) |
+
+---
+
+### D34: Scoped shared-state tree (world state) — read-up access, authority-controlled writes
+
+> Generalize PlayerState scoping to *shared* (non-player) state at each tier
+> (Server/Realm/Game/Room). A Game/Room reads its own + **ancestor** tiers' shared state (read-up);
+> only the owning tier (server authority) writes. Enables cross-game unification and is
+> client-agnostic.
+
+- **Chosen:** a **read-up** scoped shared-state tree (NOT an any-to-any DAG).
+- **Rationale:** user said, "a dag with Server at the root, and any game/room can access the state
+  across any of them. e.g.: we could feasibly then ... say that the 'world' is in a state where ...
+  time has slowed down lmao, so all games render at 0.5x ... just to help with the unification."
+  (Refined DAG → read-up tree to preserve Realm/Room isolation: arbitrary sibling/cross-Realm reads
+  would break isolation and couple games.)
+- **Maps to:** V4, V2, G1 · **Refs:** design §9d; generalizes D15 (PlayerState scoping)
+- **Deferred:** build incrementally — the POC needs no above-Room shared state yet; the crossover
+  experiment's Realm-scoped backpack is the first above-Room scoped state.
 
 ---
 

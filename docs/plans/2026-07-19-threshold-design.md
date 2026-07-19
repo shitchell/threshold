@@ -253,6 +253,24 @@ State has three first-class legs. **Everything is server-authoritative.**
   travels; a Game may extend (a Room-scoped loadout container) or restrict usability, but may
   never `isolate` or `ignore` it. Unified experience enforced at the data layer.
 
+### 9d. Scoped shared/world state + the client-agnostic contract
+
+- **Scoped shared state (read-up tree).** Beyond per-player PlayerState, each tier
+  (Server/Realm/Game/Room) may hold **shared** state (non-player: a clock, `timeScale`, weather). A
+  Game/Room reads its own **+ ancestor** tiers' shared state (read *up* the tree); only the owning
+  tier (server authority) **writes**. Enables cross-game unification — e.g. a Realm-level `timeScale`
+  every game renders at — without the coupling/isolation problems of arbitrary any-to-any reads.
+  (Decision D34; generalizes PlayerState scoping. Deferred — build when first needed.)
+- **Client-agnostic contract (forward-compat for Unity / any client).** All authoritative state
+  lives on the **server** as plain serializable data, exposed via a **language-neutral protocol**
+  (JSON now; if binary, a cross-language format — protobuf/MessagePack, §13 — so C# types can be
+  generated). The client is a thin **`render(state) + sendInput`** that persists only its own
+  **identity** (browser localStorage, Unity PlayerPrefs, …). **Nothing in the contract assumes a
+  browser; no authoritative state or game-deciding logic lives in the client.** Consequence: a
+  non-Three client (e.g. Unity) is mostly a **re-skin** — new rendering/input reusing the same
+  server-side logic — not a logic rewrite (except the prediction tier, which needs the reducer
+  in-language). (Decision D33.)
+
 ## 10. The interpreter / effects pipeline
 
 Using an item affordance runs server-side through **trigger → guard → interpret → apply**:

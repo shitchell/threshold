@@ -39,6 +39,15 @@ exercises ItemType/Instance/Handle + tolerant reader + affordance→interpreter�
 integration + cross-game backpack persistence *at once*. Clean ⇒ the core bet is validated; awkward
 ⇒ we learn it now, cheaply.
 
+### Later de-risk (before V1, not now)
+
+- **Engine perf spike** — render an Unturned/Minecraft-tier worst case in **Three + WebGPU** (N
+  instanced entities + culling + a Rapier character controller; measure frame-time; optionally
+  compare Babylon). Decides whether the demanding-3D extreme needs the escape hatch (Decision D33).
+- **Forward-compat is designed, not proven** — the client-agnostic contract (D33) + scoped
+  shared-state tree (D34) make a Unity/other client *possible*; actually standing one up is a V1+
+  question, not a POC one.
+
 ## What the POC can NOT tell us (don't chase these now)
 
 - Whether it's **fun**.
