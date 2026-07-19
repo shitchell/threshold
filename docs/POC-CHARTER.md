@@ -48,6 +48,33 @@ integration + cross-game backpack persistence *at once*. Clean ⇒ the core bet 
   shared-state tree (D34) make a Unity/other client *possible*; actually standing one up is a V1+
   question, not a POC one.
 
+## Validation tracker — what the POC tests + status
+
+Legend: ✅ validated · 🏗️ in progress · ⬜ not started · ⏸️ deferred (before-V1, not now).
+Keep this updated as things land.
+
+| # | Bet / capability | How we know (test / experiment) | Status | Evidence |
+|---|---|---|---|---|
+| 1 | Hierarchy `Server→Realm→Place→Room` | two dissimilar Games run under one model | ✅ | trivia + sidescroller; integration tests |
+| 2 | Server authority (only server mutates) | non-participant action is rejected | ✅ | integration provenance test |
+| 3 | Manifest-driven hub | doors render from Manifests | ✅ | Playwright e2e (hub doors) |
+| 4 | Shared-screen turn-based topology | trivia plays end-to-end | ✅ | trivia unit + integration + e2e |
+| 5 | Per-player-view real-time + tick loop | a held player moves via the server tick | ✅ | sidescroller unit + integration tick test |
+| 6 | 2D = orthographic Three render | canvas renders (non-zero size, real pixels) | ✅ | e2e canvas + pixel sample |
+| 7 | Falsifiable testing discipline | break-it-see-red discriminates | ✅ | shown on trivia + sidescroller |
+| 8 | Headless render verification | console-error + canvas assertions | ✅ | Playwright e2e (post React-19 fix) |
+| 9 | **Crossover: affordance→interpreter→effect** | **same item, two Games, two effects** | 🏗️ | building now (the coin) |
+| 10 | Tolerant-reader degradation | unknown affordance → inert, no crash | 🏗️ | crossover tests |
+| 11 | Realm-scoped backpack persistence | an item survives a Place transition | 🏗️ | crossover integration test |
+| 12 | Component reuse (~90% composition) | a 3rd game reuses extracted parts | ⬜ | — |
+| 13 | Engine facade (games avoid Three) | a game built without touching Three | ⬜ | — |
+| 14 | Scoped shared-state tree (D34) | a Realm-level value read by a Game | ⏸️ | deferred |
+| 15 | Engine perf spike (Three+WebGPU) | Unturned/Minecraft-tier frame-time | ⏸️ | deferred (before V1) |
+| 16 | Forward-compat client (Unity) | a non-Three client reads state | ⏸️ | V1+ |
+
+Rows 1–8 are the **skeleton** (done — stop building more of the same). Rows 9–11 are the **crossover
+experiment** (the current payload). Rows 12–13 are the remaining POC bets. Rows 14–16 are deferred.
+
 ## What the POC can NOT tell us (don't chase these now)
 
 - Whether it's **fun**.

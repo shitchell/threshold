@@ -47,3 +47,18 @@ export interface Effect {
   target?: string; // subject/target ref
   [k: string]: unknown;
 }
+
+// A player's backpack (design §9: Inventory is Realm-scoped and travels between Games).
+export type Backpack = ItemInstance[];
+
+// The interpreter context (design §10; DECISIONS D18). PURE: `ctx => Effect[]`, no mutation.
+// The item is read only through the opaque ItemHandle; `matchState` is the Game's own typed
+// RoomState (opaque here — each Game narrows it). Effects name their target (widened-ctx, D18).
+export interface InterpretCtx {
+  item: ItemHandle;
+  actor: string; // SessionId of the acting player
+  participants: string[];
+  matchState: unknown;
+}
+
+export type InterpretFn = (ctx: InterpretCtx) => Effect[];
