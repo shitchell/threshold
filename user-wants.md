@@ -7,8 +7,9 @@ promised; it's a parking lot. Three buckets:
 ## 1. Known future wants (V1+ candidates — deliberately NOT built in the POC)
 - **Accounts** — an account claims exactly one session (login replaces the device's guest
   session); guest play always remains. Strong future want.
-- **Durable backpack/PlayerState persistence** — survive server restarts (SQLite/file).
-  POC uses in-memory-per-Realm.
+- **Durable backpack/PlayerState persistence** — via an **ORM** (swappable local ↔ production DBs;
+  DECISIONS D30). POC scaffold is still in-memory-per-Realm; the ORM seam goes in when persistence
+  is first needed.
 - **Immersive walkable "Holiday Doors" hub** — a navigable Three-rendered hub where the
   traveler physically walks to doors (the hub is itself just a special Game). POC uses a
   simple placard grid.
