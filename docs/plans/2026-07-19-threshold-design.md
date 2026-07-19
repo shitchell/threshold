@@ -355,6 +355,27 @@ payoff is free: because the reducer is shared TypeScript, client prediction re-r
 server logic — the bug-prone part of prediction (keeping client/server sims identical) is already
 solved.
 
+### Message codec (deferred design)
+
+The serialization seam is a **schema-defined codec**: each wire message is declared **once** (a Zod
+schema — which also yields runtime validation + the TS type), and a pluggable encoder turns an
+instance into the configured format. A single config flag (`THRESH_WIRE=json|binary`) flips the
+*whole* wire between **readable JSON** (default; debuggable, incl. in prod when something breaks) and
+a compact binary encoding — **zero per-call-site effort**, since send/receive already go through one
+choke point. (This realizes the user's "threshpacket" idea: one dataclass-like schema → `.encode()`
+to JSON or compressed bits via a flag → decode back to a validated instance.)
+
+Binary tier — prefer an **established format** over hand-rolled bit-packing, cheapest-first:
+- **MessagePack / CBOR** — near-drop-in, ~half of JSON, still tool-decodable. First choice.
+- **protobuf / FlatBuffers** — schema-driven, smaller (varints, numeric field tags).
+- **Custom bit-packing** (declared field bit-widths, packed to the bit) — maximal, but fiddly
+  (endianness/alignment/versioning). **Reserve for hot, high-frequency message types only** (e.g.
+  movement snapshots); hand-rolling *all* serialization is a maintenance tax + a reinvention our
+  "right tools over vanilla hacks" rule warns against.
+
+None built now (JSON only). Schema-once keeps adding a codec localized — it never touches game or
+view logic.
+
 ## 14. Room lifecycle & connection state
 
 - **Admission (two axes):** *Concurrency* — single-room vs **multi-room**; *Admission* —

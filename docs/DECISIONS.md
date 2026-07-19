@@ -568,6 +568,31 @@ captures the *why + alternatives* that the spec alone doesn't preserve.
 
 ---
 
+### D32: Schema-defined message codec (JSON↔binary toggle); established binary lib except hot paths
+
+> Wire messages are declared once (schema → type + validation + JSON); a pluggable codec flipped by
+> a config flag encodes JSON (debug) or binary; hand-rolled bit-packing is reserved for hot message
+> types. Deferred (JSON-only in the POC).
+
+- **Chosen:** schema-defined codec seam with a `THRESH_WIRE=json|binary` toggle; established binary
+  format (MessagePack/CBOR first) for the general case; custom bit-packing only for hot paths.
+- **Rationale:** user proposed the mechanism — user said, "create a `@threshpacket` decorator or
+  class ... server sends, calling a `.encode()` ... which converts the dataclass to json or the most
+  compressed possible bits based on some config flag ... then we can also flip visibility back on for
+  0 effort if something ever goes wrong in prod." (Claude added: prefer established binary formats
+  over hand-rolled bit-packing except hot paths — per P5, "right tools over vanilla hacks.")
+- **Maps to:** V3, V5, P5, P1 · **Refs:** design §13 (Message codec)
+
+**Considered:**
+
+| Alternative | Source | Description | Why not? |
+|---|---|---|---|
+| Hand-roll maximal bit-packing for ALL messages | discussed | pack every field to declared bit-widths | fiddly (endianness/alignment/versioning) for marginal gain; reserved for hot paths only |
+| MessagePack / CBOR | claude considered | drop-in binary, ~half JSON | chosen as the first binary tier |
+| protobuf / FlatBuffers | claude considered | schema binary, smaller | option if more compression is later needed |
+
+---
+
 ### Decisions Requiring Rationale
 
 > Remaining `TBD` rationale (Claude-proposed or arising from review; user hasn't stated a *why*).
