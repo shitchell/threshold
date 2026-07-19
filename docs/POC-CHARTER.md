@@ -69,7 +69,7 @@ Keep this updated as things land.
 | 12 | Component reuse (composition) | a 3rd game reuses extracted parts | ✅ | Coin Rain reuses `physics2d` (all motion) + `OrthoWorld` (all rendering) + `useHeldKeys` (input); only its rules + a ~22-line snapshot→entities mapping are bespoke. Sidescroller stayed green after being refactored onto the shared parts. (Honest: game *rules* are bespoke by design; the *engine/mechanics/rendering* layers are ~fully reused.) |
 | 13 | Engine facade (games avoid Three) | a game built without touching Three | ✅ | `OrthoWorld` is the ONLY web file importing Three (grep-verified); sidescroller + Coin Rain render 2D worlds from plain data; e2e asserts both canvases render with zero console errors |
 | 14 | Scoped shared-state tree (D34) | a Realm-level value read by a Game | ⏸️ | deferred |
-| 15 | Engine perf spike (Three+WebGPU) | Unturned/Minecraft-tier frame-time | ⏸️ | deferred (before V1) |
+| 15 | Engine perf spike (Three) | Unturned/Minecraft-tier frame-time | 🏗️ | FLOOR measured (integrated Intel, WebGL2): ~60 FPS to ~50k *moving* instanced entities, ~40 at 100k; static worlds cheap. GREEN for the scoped vision. Ambitious-3D not fully de-risked (draw-call diversity + real GPU + a reliable WebGPU number unmeasured) → follow-up spike before that game. See `LESSONS.md`. |
 | 16 | Forward-compat client (Unity) | a non-Three client reads state | ⏸️ | V1+ |
 
 Rows 1–8 are the **skeleton** (done — stop building more of the same). Rows 9–11 are the **crossover

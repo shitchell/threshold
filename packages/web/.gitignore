@@ -3,3 +3,6 @@
 /playwright-report/
 /blob-report/
 /e2e/screenshots/
+
+# perf spike build output
+perf/dist/

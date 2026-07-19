@@ -102,5 +102,33 @@ POC into V1 in place — the POC earned the right to be thrown away by teaching 
 
 Gate the V1 go/no-go (and any engine reconsideration) on the **perf spike result** below.
 
-### Perf spike result
-_PENDING — a subagent is measuring; results will be appended here._
+### Perf spike result (measured 2026-07-19)
+
+Harness: `packages/web/perf/` (isolated; imperative Three; Playwright-measured FPS; re-runnable).
+**Machine: Librem 14, integrated Intel UHD (CML GT2)** — treat as a **FLOOR**; a discrete GPU does
+materially better. Numbers are cap-free "tight FPS" on the real iGPU via WebGL2 (headless chromium
+needs Vulkan flags or it silently falls back to SwiftShader/CPU — a real gotcha the spike caught).
+
+- **Instancing (worst case — all N entities *moving*, per-frame matrix re-upload):** ~60 FPS up to
+  **~50k**; ~40 FPS at 100k; ~17 FPS at 250k. CPU-bound on the JS matrix rebuild as much as GPU —
+  this is the genuine dynamic-entity ceiling.
+- **Static world (props as one InstancedMesh + orbiting camera):** pinned at 60 across 1k–250k (one
+  draw call, whole-object culling).
+- **WebGPU:** ran but was *slower* than WebGL2 here and its backing adapter was **unverified** (likely
+  a software/unoptimized path) — so there is **no reliable WebGPU number yet**.
+
+**Honest caveats:** integrated Intel = floor; the "world" scene **understates** a real FPS world
+(one InstancedMesh = one draw call; a real world has many distinct meshes/materials/draw-calls — the
+true limiter is *draw calls*, not instance count — which this didn't model); WebGPU adapter unverified.
+
+**What it tells us:**
+- **For the actual threshold vision (breadth + modest FPS): huge headroom.** Even weak hardware
+  renders far more dynamic entities than these games need → **engine choice (Three) is GREEN for V1.**
+- **For a genuine Unturned/Minecraft-tier game: encouraging floor, but NOT fully de-risked.** Tens of
+  thousands of moving instanced entities at 60 FPS on *weak* HW is a good sign, and static worlds via
+  instancing are cheap — but draw-call diversity, a real character controller, chunk streaming, and a
+  *real-GPU WebGPU* test are unmeasured. **Do a follow-up spike (on real hardware, modeling draw-call
+  diversity) before committing to that specific ambition** — flagged, not a V1 blocker.
+
+**V1 go/no-go on the engine: GO for the vision as scoped.** The ambitious-3D ceiling stays a
+before-that-game spike, not a V1 gate.
