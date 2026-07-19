@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "pnpm -r --parallel run dev",
     "typecheck": "pnpm -r run typecheck",
+    "test": "pnpm -r run test",
     "build": "pnpm -r run build"
   },
   "devDependencies": {
