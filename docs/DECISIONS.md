@@ -508,7 +508,9 @@ captures the *why + alternatives* that the spec alone doesn't preserve.
   i think it'd make sense to at least design this in ways where, even if we don't implement all of
   them now, they are trivially added as need arises." (Claude added: JSON-now for debuggability;
   shared-TS reducer makes client prediction cheap.)
-- **Maps to:** G4, P3, P6, P1 · **Refs:** design §13 (seam table); `user-wants.md` (tier-3 deferral)
+- **Maps to:** G4, P3, P6, P1 · **Refs:** design §13 (seam table); `user-wants.md` (tier-3 deferral);
+  tier-2 now implemented — `packages/server/src/place.ts` (tick hook), `src/index.ts` (`startTick`
+  loop), `src/games/sidescroller.ts`
 
 ---
 
