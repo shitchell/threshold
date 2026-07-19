@@ -500,10 +500,15 @@ captures the *why + alternatives* that the spec alone doesn't preserve.
 
 - **Chosen:** three tiers — (1) turn-based/lockstep, (2) authoritative-snapshot, (3) prediction +
   reconciliation; tier-3 deferred. Reconciles with D2: the server is *always* the sole authority;
-  tiers only vary the optional *client-side* latency-hiding layer.
-- **Rationale:** TBD (Claude-proposed tiering; user endorsed the "strict superset" framing without
-  stating a reason).
-- **Maps to:** G4, P3, P6 · **Refs:** design §13; `user-wants.md` (tier-3 deferral)
+  tiers only vary the optional *client-side* latency-hiding layer. Each standard lag-mitigation
+  technique is **design-ready but unbuilt** — it slots into a named layer (serialization codec,
+  broadcast diffs, client-reducer prediction, interpolation buffer, server ring-buffer). Wire stays
+  **JSON** for POC observability; binary/bit-packing is a later, localized codec swap.
+- **Rationale:** user said, "we can use any lag-fighting techniques you think are reasonable :p and
+  i think it'd make sense to at least design this in ways where, even if we don't implement all of
+  them now, they are trivially added as need arises." (Claude added: JSON-now for debuggability;
+  shared-TS reducer makes client prediction cheap.)
+- **Maps to:** G4, P3, P6, P1 · **Refs:** design §13 (seam table); `user-wants.md` (tier-3 deferral)
 
 ---
 
@@ -568,8 +573,7 @@ captures the *why + alternatives* that the spec alone doesn't preserve.
 > Remaining `TBD` rationale (Claude-proposed or arising from review; user hasn't stated a *why*).
 > Honest `TBD` — fill anytime.
 
-- **D27** (netcode tiers) · **D28** (renderer boundary) · **D29** (Containers / acquisition) ·
-  **D31** (Status).
+- **D28** (renderer boundary) · **D29** (Containers / acquisition) · **D31** (Status).
 
 > **Resolved 2026-07-19:** D6, D7, D18 (user + Claude rationale), D19, D20, and D30 now carry
 > verbatim rationale.

@@ -333,6 +333,28 @@ Turn-based games broadcast on change; real-time games add periodic snapshots (ti
 about the architecture — so it's a strict superset, and **deferred for the POC** (POC stays
 latency-tolerant: LAN / local server). The authority means no client-side drift is possible.
 
+### Lag-mitigation seams (design-ready, deferred)
+
+Per the user's direction — "design this in ways where, even if we don't implement all of them now,
+they are trivially added as need arises" — the netcode is structured so each standard lag-fighting
+technique drops into a specific layer without touching game logic. **None are built in the POC.**
+
+| Technique | Slots into | Already enabled by |
+|---|---|---|
+| Binary / bit-packed wire | the serialization **codec** (one choke point; JSON today) | typed `ClientMsg`/`ServerMsg` |
+| Snapshot delta-compression | server broadcast (diffs vs full state) | authoritative snapshots |
+| Client prediction + reconciliation | client re-runs the **same reducer** on pending inputs (needs input sequence numbers) | **TS-everywhere + shared `core` reducers (§3, §9c)** |
+| Entity interpolation | client renders from a past-buffered snapshot | per-player-view topology |
+| Lag compensation | server keeps a ring-buffer of past authoritative states | server authority |
+| Fixed tick + input batching | server tick loop | authoritative server |
+
+**Deliberately JSON for now:** a POC is build-to-learn, and a *readable* wire is worth more than
+saved bytes while diagnosing behavior — a binary protocol fights observability. Swap to a binary
+codec only when a real-time cross-network game actually feels bad (the tier-3 trigger). Biggest
+payoff is free: because the reducer is shared TypeScript, client prediction re-runs the *exact*
+server logic — the bug-prone part of prediction (keeping client/server sims identical) is already
+solved.
+
 ## 14. Room lifecycle & connection state
 
 - **Admission (two axes):** *Concurrency* — single-room vs **multi-room**; *Admission* —
