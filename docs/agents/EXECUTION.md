@@ -1,0 +1,109 @@
+# threshold — V1 Execution Playbook (gated phase-workflows + GVP)
+
+**How we build V1.** Read alongside `AGENTS.md` (the values/testing charter), the V1 plan
+(`docs/plans/2026-07-19-v1-plan.md`, the phases), and the `.gvp/` library (the guidance +
+decisions). This doc is the *method*: how work flows, where the gates are, and who reviews what.
+
+## Two layers
+
+1. **Guidance (GVP / cairn).** The `.gvp/` library holds **guiding elements** — goals, values,
+   constraints, principles, heuristics, rules — plus **decisions** (the *guided output*). Guidance
+   is durable and small; decisions scale freely beneath it, each `maps_to` the guidance it follows
+   and `refs` the code it produced.
+2. **Execution (phase-workflows).** Each V1 phase is built by a **gated workflow** — deterministic
+   orchestration (implement → test → review, with retry/escalate) over agents, with the gates below.
+
+## The keystone: the guiding-element gate (cairn `personal:H5`)
+
+**Humans review the guidance, not the decisions.** When any work needs a decision:
+
+```
+Do the existing guiding elements yield a SINGLE reasonable decision?
+├─ YES → record it, CITE the element(s) it follows from (maps_to), proceed. No human review.
+└─ NO (multiple reasonable options) →
+     1. weigh the options against existing guidance,
+     2. pick one,
+     3. AUTHOR the guiding element(s) that make that choice unambiguous next time (a cairn patch),
+     4. surface THAT guiding-element patch — not the decision — for human review,
+     5. on approval, apply it; the decision now follows unambiguously.
+```
+
+**The deliverable when guidance is silent/ambiguous is a guiding-element patch — never "please bless
+this decision."** If you're about to ask the human to approve a *decision* or a *diff*, stop: either
+it already follows from guidance (cite it) or you owe a guiding-element patch that makes it follow.
+
+## Human touchpoints (small + stable — the whole point)
+
+The human reviews exactly two things:
+1. **Guiding-element patches** — new/changed goals/values/constraints/principles/heuristics/rules.
+2. **Phase go/no-go** — proceed from one phase to the next.
+
+**Not** individual decisions, **not** code diffs, **not** each agent's output. Review attention is a
+scarce, high-leverage resource; it belongs on the guidance that shapes *all future* work.
+
+## Per-phase flow
+
+Each phase (V1 plan) runs this loop:
+
+1. **Kickoff.** Write a *detailed* implementation plan for the phase (superpowers:writing-plans).
+   Each chunk **cites the decision IDs** it implements (`### Task 3: manifest validator [D12, D17]`).
+   Deterministic check: `grep` the plan's decision IDs against the library — every phase-relevant
+   decision is covered.
+2. **Run the phase-workflow.** A deterministic pipeline over the chunks; each chunk passes the gates
+   below; failures loop (retry ≤3) then escalate.
+3. **After each chunk:** add cairn **`refs`** (decision → the file/identifier it produced), commit,
+   `cairn validate`.
+4. **Phase close:** `cairn validate --coverage` (no orphan code, no ref-less decisions), a phase
+   review, then the human **go/no-go** to the next phase.
+
+## The gates (every chunk passes these, in order)
+
+1. **Guidance gate** — run the guiding-element gate (above). Decision follows guidance → cite +
+   proceed; ambiguous → emit a guiding-element patch and pause for human review.
+2. **Implementation gate** — built through `core` types + the facade; matches the design/model;
+   reads like the surrounding code. No engine leakage into game logic.
+3. **Test gate** — real tests through real interfaces, **negative counterparts**, **break-it-see-red**
+   confirmed. No `return true`, no logs-as-proof, no coverage theater (`AGENTS.md §2`).
+4. **Review gate** — an **adversarial reviewer** tries to break the claim; the orchestrator
+   **independently re-runs** verification (typecheck / tests / e2e) and reads the code before
+   accepting. Ask: *does the evidence support the claim, or just accompany it?* Check GVP alignment.
+5. **Traceability gate** — cairn `refs` added (decision ↔ code); `cairn validate --coverage` clean
+   (or the gap is logged).
+
+## Escalation (fail → loop → escalate)
+
+On a gate failure: loop back to implement with the specific defect. **Max 3 attempts.** On the 3rd,
+**escalate to the human** with:
+1. the failure **pattern** (the class, not the instance),
+2. a root-cause hypothesis,
+3. a **systemic fix** — usually a **guiding-element patch** or an infra/instruction change (nip the
+   pattern, not the symptom),
+4. a recommended next action.
+
+## Agents in a phase-workflow (depth ≤ 4: human → orchestrator → manager → worker → sub-worker)
+
+- **Orchestrator (me)** holds the vision + guidance + context; delegates to preserve it; runs the
+  gates; **independently verifies** before accepting.
+- **Manager** (optional) owns a large chunk and may launch its own implement/test workflows.
+- **Worker** implements/tests one unit. **Sub-worker** (e.g. an adversarial reviewer) verifies.
+- **Every delegated unit receives:** `AGENTS.md`, the relevant `.gvp/` guidance + decision IDs, an
+  explicit deliverable, and **acceptance criteria + how they'll be verified** — up front.
+- **Right-size it.** Small/mechanical → direct or one subagent; architectural → the orchestrator's
+  context. Don't spin a fleet for a one-file change.
+
+## Traceability discipline (GVP)
+
+- After each chunk: `cairn` **refs** link the decision to the code it produced (bidirectional).
+- Periodically: `cairn diff main HEAD` (what decisions did these changes touch?), `cairn review`
+  (stale guidance?), `cairn validate --coverage` (**W012** orphan code not traced to a decision;
+  **W013** decision with no code).
+- Changed guidance → `cairn edit …` with a rationale → `cairn review` token to stamp `reviewed_by`.
+
+## Anti-patterns (earned — do not repeat)
+
+- **Surfacing decisions (or a diff) for approval.** Review the *guidance*; decisions follow. Calling
+  a batch of new *decisions* "the guiding-element patch" is the classic miss.
+- **Fake/always-green tests, logs-as-proof, coverage theater** (`AGENTS.md`).
+- **Claiming "works" from inference** rather than an independently-verified observation.
+- **Agents self-extending scope.** An agent does *exactly* its brief; a scope change means returning
+  to the orchestrator, not autonomously building more (and burning tokens). Briefs say so explicitly.
