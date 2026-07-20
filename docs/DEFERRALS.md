@@ -1,0 +1,34 @@
+# threshold — Deferral Ledger
+
+The mechanism behind rule **R6 (No silent or untracked deferral)**. **Everything** we choose not to
+do now — a bug, a review finding, tech-debt, "polish later", *no matter how small* — is logged here
+with a **concrete trigger/condition** for when it gets fixed. The **deferral gate** (`EXECUTION.md`,
+run at every review + phase-close) enforces: no untracked deferral; any entry whose trigger has
+**fired** is actioned before its phase can close. This is how *for-funsies* (V6) stays funsies
+without the framework accumulating silent debt (V9).
+
+> Scope: this ledger holds **deferred findings/debt** and **trigger-gated future work**. Planned V1
+> build work lives in `docs/plans/2026-07-19-v1-plan.md` (phases); feature *wants* live in
+> `user-wants.md`. Nothing is deferred *only* by living in those — it lives here too if it needs a
+> guaranteed fix trigger.
+
+Status: `open` · `done` · `superseded`.
+
+## Deferred findings / debt (with fix triggers)
+
+| # | Item | Why deferred | Trigger / condition | Logged | Status |
+|---|---|---|---|---|---|
+| DL1 | GVP library is a single document → 48× `W005` (self-document mapping) noise on every `cairn validate` | Splitting docs is org work; noise is not yet obscuring real warnings | **Before Phase 1 close** — split `.gvp/` into guidance + decisions documents (read `cairn/organization.md`), which clears W005 honestly (vs. suppressing) | 2026-07-20 | open |
+| DL2 | `D17` ref points at the `trivia` const, not the `capabilities` property it means (parser can't resolve a nested object key) | cairn ref resolves exported symbols, not literal-object keys | **When the Manifest validator is built (Phase 1)** — re-ref to the real validated structure | 2026-07-20 | open |
+| DL3 | `cairn validate --coverage` shows 546× `W012` (repo identifiers not traced to any decision) | Refs accumulate as we build; POC code predates the GVP lib | **Each phase adds `refs`** (traceability gate); condition: W012 count trends *down* per phase, not up | 2026-07-20 | open |
+| DL4 | Guidance mapping questions from the conversion (e.g. `P1` "smallest-real-slice" mapped to V3 — should it be POC-scoped / re-mapped now that V6 is scoped and V9 exists?) | Needs a human guidance call | **This guidance review** (in progress) — resolve during the pane review | 2026-07-20 | open |
+
+## Trigger-gated future work (pulled in on demand — not phased)
+
+| # | Item | Trigger / condition | Logged | Status |
+|---|---|---|---|---|
+| DL5 | Netcode tier 3 (client prediction + reconciliation) | First real-time cross-network game that measurably feels laggy | 2026-07-20 | open |
+| DL6 | Scoped shared-state tree (D34) | First cross-game shared value needed (e.g. a Realm clock / timeScale) | 2026-07-20 | open |
+| DL7 | Ambitious-3D draw-call follow-up perf spike (real GPU + shadows + a reliable WebGPU number) | **Before** building an Unturned/Minecraft-tier game (not before) | 2026-07-20 | open |
+| DL8 | Unity / other non-Three client (D33 makes it possible) | A concrete need for a native/other client (V1+) | 2026-07-20 | open |
+| DL9 | Feature flex-points: teams/factions, Realm clock, Game-level persistent world state, Server-scope PlayerState, Status stacking/immunity (see `user-wants.md`) | When a concrete game needs each | 2026-07-20 | open |

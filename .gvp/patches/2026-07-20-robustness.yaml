@@ -1,0 +1,30 @@
+values:
+  - id: V6
+    name: For-funsies
+    statement: >-
+      Fun/enjoyment is a driver — but it shapes ONLY the personality/theming of games and the build
+      experience, NOT the framework's rigor. The framework itself stays robust, well-tested, and
+      coherent regardless of how playful the games on top are.
+  - id: "?v_robust"
+    name: Framework robustness
+    statement: >-
+      The framework is a highly polished, well-oiled machine: robust, well-tested, coherent, strong.
+      Small deferred bugs compound into painful debugging — the opposite of fun — so framework
+      quality is non-negotiable, independent of the for-funsies nature of the games.
+
+rules:
+  - id: "?r_defer"
+    name: No silent or untracked deferral
+    statement: >-
+      Nothing is deferred indefinitely or silently. Every deferral records (a) a concrete
+      trigger/condition or timeline for when it will be fixed, and (b) an entry in the deferral
+      ledger that guarantees it resurfaces and is actioned at that trigger — no matter how small it
+      seems.
+    maps_to: ["project:G5", "?v_robust"]
+  - id: "?r_surface"
+    name: Surface every finding — if you see it, say it
+    statement: >-
+      Every finding — especially from a review — is reported in full; low-priority or minor items are
+      never silently omitted or dropped. Deferral happens in the open (via "No silent or untracked
+      deferral"), never by omission or by an agent quietly judging something not worth mentioning.
+    maps_to: ["project:G5", "project:V5", "?v_robust"]

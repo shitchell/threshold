@@ -105,7 +105,7 @@ values:
         note: Imported from threshold-gvp-import.patch.yaml
   - id: V6
     name: For-funsies
-    statement: For-funsies.
+    statement: Fun/enjoyment is a driver — but it shapes ONLY the personality/theming of games and the build experience, NOT the framework's rigor. The framework itself stays robust, well-tested, and coherent regardless of how playful the games on top are.
     tags:
       - inferred-gvp
     maps_to: []
@@ -133,6 +133,13 @@ values:
       - id: f6d8b85a-8560-49bb-8917-af9505b0450b
         date: '2026-07-20T04:09:28.457Z'
         note: Imported from threshold-gvp-import.patch.yaml
+  - id: V9
+    name: Framework robustness
+    statement: 'The framework is a highly polished, well-oiled machine: robust, well-tested, coherent, strong. Small deferred bugs compound into painful debugging — the opposite of fun — so framework quality is non-negotiable, independent of the for-funsies nature of the games.'
+    origin:
+      - id: d3d777a5-a422-40ee-b795-1b6b1c9ee083
+        date: '2026-07-20T04:39:19.947Z'
+        note: Imported from 2026-07-20-robustness.yaml
 constraints:
   - id: C1
     name: Browsers are the only clients
@@ -312,6 +319,27 @@ rules:
       - id: 8d64e0b6-0b12-415e-b6e2-7e2b179cc8d1
         date: '2026-07-20T04:09:28.457Z'
         note: Imported from threshold-gvp-import.patch.yaml
+  - id: R6
+    name: No silent or untracked deferral
+    statement: Nothing is deferred indefinitely or silently. Every deferral records (a) a concrete trigger/condition or timeline for when it will be fixed, and (b) an entry in the deferral ledger that guarantees it resurfaces and is actioned at that trigger — no matter how small it seems.
+    maps_to:
+      - project:G5
+      - project:V9
+    origin:
+      - id: 248a5b9c-a220-4af2-bb97-3652f0e478f5
+        date: '2026-07-20T04:39:19.947Z'
+        note: Imported from 2026-07-20-robustness.yaml
+  - id: R7
+    name: Surface every finding — if you see it, say it
+    statement: Every finding — especially from a review — is reported in full; low-priority or minor items are never silently omitted or dropped. Deferral happens in the open (via "No silent or untracked deferral"), never by omission or by an agent quietly judging something not worth mentioning.
+    maps_to:
+      - project:G5
+      - project:V5
+      - project:V9
+    origin:
+      - id: c2811827-a5f8-40a8-944e-898932b9233d
+        date: '2026-07-20T04:39:19.947Z'
+        note: Imported from 2026-07-20-robustness.yaml
 decisions:
   - id: D1
     name: One engine, not party-vs-buddy

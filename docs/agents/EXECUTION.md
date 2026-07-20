@@ -67,8 +67,24 @@ Each phase (V1 plan) runs this loop:
 4. **Review gate** — an **adversarial reviewer** tries to break the claim; the orchestrator
    **independently re-runs** verification (typecheck / tests / e2e) and reads the code before
    accepting. Ask: *does the evidence support the claim, or just accompany it?* Check GVP alignment.
-5. **Traceability gate** — cairn `refs` added (decision ↔ code); `cairn validate --coverage` clean
-   (or the gap is logged).
+5. **Surface-everything + deferral gate (rules R6, R7)** — **every** finding is reported in full;
+   nothing "minor" is silently dropped. Each finding is either **fixed now** or **logged in the
+   deferral ledger with a concrete trigger** — never omitted, never deferred indefinitely. The
+   framework value (V9) is non-negotiable regardless of how for-funsies (V6) the games are.
+6. **Traceability gate** — cairn `refs` added (decision ↔ code); `cairn validate --coverage` clean
+   (or the gap is logged in the ledger with a trigger).
+
+## Deferral ledger (the mechanism behind R6)
+
+`docs/DEFERRALS.md` is the single ledger for **everything** we choose not to do now — a bug, a
+review finding, tech-debt, "polish later" — *no matter how small*. Each entry records: the item, why
+it's deferred, a **concrete trigger/condition or date** for when it will be fixed, and status. The
+**deferral gate** (run at every review and every phase-close) enforces:
+- nothing is deferred without a ledger entry **and** a trigger;
+- any deferral whose trigger has **fired** is actioned **before** its phase can close;
+- "18 of 20 findings are minor, defer them" is fine **only** if all 18 are logged with triggers.
+
+This is how *for-funsies* stays funsies: the framework never accumulates silent debt (V9).
 
 ## Escalation (fail → loop → escalate)
 
@@ -105,5 +121,8 @@ On a gate failure: loop back to implement with the specific defect. **Max 3 atte
   a batch of new *decisions* "the guiding-element patch" is the classic miss.
 - **Fake/always-green tests, logs-as-proof, coverage theater** (`AGENTS.md`).
 - **Claiming "works" from inference** rather than an independently-verified observation.
+- **Silently dropping "minor" findings, or deferring without a tracked trigger** (violates R7/R6).
+  A review report is relayed *in full*; deferral is a decision made in the open + logged, never by
+  omission or an agent quietly deciding something isn't worth mentioning.
 - **Agents self-extending scope.** An agent does *exactly* its brief; a scope change means returning
   to the orchestrator, not autonomously building more (and burning tokens). Briefs say so explicitly.
