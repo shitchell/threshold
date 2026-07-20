@@ -1,5 +1,11 @@
 # threshold — Decisions
 
+> ⚠️ **CONVERTED TO GVP (2026-07-20).** All 63 elements (G/V/C/P/R + D1–D35) now live in the
+> tool-managed cairn library at **`.gvp/`** — that is now **canonical**. **Edit decisions via `cairn`**
+> (`cairn add`/`edit`/`import`), *not* this markdown. This file is the historical source it was
+> converted from; regenerate a fresh markdown view any time with `cairn export --format markdown`.
+> (Import provenance: `.gvp/patches/2026-07-20-initial-import.yaml`.)
+
 > Interim decision record (decision-tracking-markdown format). GVP is **inferred inline** and
 > marked as such; at V1 we migrate to a real cairn `.gvp/` library. Rationale is **verbatim user
 > quotes** or `TBD` — never paraphrased. `Maps to` = inferred GVP ids; `Refs` = artifacts produced.

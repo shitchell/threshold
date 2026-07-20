@@ -1,0 +1,982 @@
+meta:
+  name: threshold
+  scope: project
+  definitions:
+    tags:
+      inferred-gvp:
+        description: Element inferred inline from docs/DECISIONS.md (pre-cairn interim record); refine later.
+goals:
+  - id: G1
+    name: Shared universe
+    statement: One traveler traverses many self-contained games that feel like a single universe (shared UI, character, inventory, crossover objects).
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: G2
+    name: Broad coverage on one engine
+    statement: Text -> 2D -> 3D -> FPS -> party games, all on one foundation.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: f4173bca-4b94-4a8e-8e06-c0cc64c49806
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: G3
+    name: Low-guidance authoring
+    statement: A future human/AI composes a new game ~90% from reusable parts.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 89572348-9223-46ce-b127-d225cfbe1eff
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: G4
+    name: Network-transparent play
+    statement: Every game playable across the internet and on a LAN.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 68308281-72db-4c77-96e4-e88fa6f244f2
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: G5
+    name: Refactor-resistant V1
+    statement: A foundation that shouldn't need major architectural rework for future unanticipated games.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 1fb595d3-9b88-49ec-b079-8ef17e3ea4c7
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+values:
+  - id: V1
+    name: Composability
+    statement: Composability.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 7cf89ea3-98f3-401b-8fc5-e65c28b33107
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: V2
+    name: Crossover
+    statement: Crossover.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 6d249f42-532a-4aa2-9ba4-ff36a4b2bdaa
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: V3
+    name: Flexibility / possibility-space
+    statement: Flexibility / possibility-space.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: dc961c75-47d7-438f-9c34-ecd9e241db4e
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: V4
+    name: Consistency
+    statement: Consistency (unified experience + language).
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 2c739a14-6253-4a80-85e3-08838752f87c
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: V5
+    name: Evidence/honesty
+    statement: Evidence/honesty.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 6b02a1f2-9248-41e4-b3f9-0b82b291f55b
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: V6
+    name: For-funsies
+    statement: For-funsies.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 288b2cc1-0a49-4926-b2fb-9cb4865d0b53
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: V7
+    name: Context/handoff-robustness
+    statement: Context/handoff-robustness.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 624bd0c3-e4a3-4454-a45d-c70da4f7f1e0
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: V8
+    name: Mobile-inclusivity
+    statement: Mobile-inclusivity.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: f6d8b85a-8560-49bb-8917-af9505b0450b
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+constraints:
+  - id: C1
+    name: Browsers are the only clients
+    impact: Browsers are the only clients.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 611b06e4-0398-432d-a7d1-918dc9bf0112
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: C2
+    name: A standalone server is the single authority
+    impact: A standalone server is the single authority.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: b87b4f86-0d53-4cc9-bd42-9570619a90c2
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+principles:
+  - id: P1
+    name: Smallest real slice over the general thing
+    statement: Smallest real slice over the general thing (build-to-learn; POC != V1).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V3
+    origin:
+      - id: c00117e7-abfe-4dd6-ae57-6a12f2f2fa98
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: P2
+    name: Construction-enforced guarantees over discipline
+    statement: Construction-enforced guarantees over discipline.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V1
+    origin:
+      - id: 11c91823-b148-4c55-abcd-3c879c5ee955
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: P3
+    name: Durable data model, disposable rendering
+    statement: Durable data model, disposable rendering (engine out of game logic).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V3
+    origin:
+      - id: 41113132-4283-4ff4-bce9-01408fca421f
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: P4
+    name: Nip the pattern, not the symptom
+    statement: Nip the pattern, not the symptom.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V5
+    origin:
+      - id: 6d9c7bda-480d-4307-b265-d50c40552556
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: P5
+    name: Right tools over vanilla hacks
+    statement: Right tools over vanilla hacks.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V3
+    origin:
+      - id: 34b20c46-f36c-406e-8685-c6af73644df4
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: P6
+    name: Design for cheap pivots; avoid v1 burn-down
+    statement: Design for cheap pivots; avoid v1 burn-down.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V3
+    origin:
+      - id: c7857c5e-1e85-428d-b899-58d98b4faa1b
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: P7
+    name: Generic-over-specific where cheap
+    statement: Generic-over-specific where cheap (typed/tagged nodes; swappable labels).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V1
+    origin:
+      - id: 89ee03be-adc6-41bc-bf66-4b7acc3dd694
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: P8
+    name: Games are sovereign
+    statement: Games are sovereign (framework gives defaults, not prohibitions).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G2
+      - project:V3
+    origin:
+      - id: 2040c8ec-4879-4329-96bb-9798b2e51024
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+rules:
+  - id: R1
+    name: One primary-control surface per session
+    statement: <=1 primary-control surface per session (server-enforced).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G1
+      - project:V4
+    origin:
+      - id: 4541b990-620c-4a65-b11d-cc150280bf91
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: R2
+    name: Only the server mutates authoritative state
+    statement: Only the server mutates authoritative state, only from the current primary surface.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G4
+      - project:V4
+    origin:
+      - id: b1b6191f-bc62-4cc5-b30c-fdcf0ca69b93
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: R3
+    name: Single-OSOT ItemType; no per-game item value-patches
+    statement: No per-game item value-patches; single-OSOT ItemType.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G1
+      - project:V4
+    origin:
+      - id: 32ccf75c-154d-45b6-a801-b342db00afea
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: R4
+    name: Inventory is Realm-scoped
+    statement: Inventory is Realm-scoped (inherit/extend only).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G1
+      - project:V4
+    origin:
+      - id: 2f40080e-8dcc-4c70-ba5f-50234fd9e127
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: R5
+    name: Tests must be falsifiable
+    statement: Tests must be falsifiable (no return-true, no logs-as-proof).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V5
+    origin:
+      - id: 8d64e0b6-0b12-415e-b6e2-7e2b179cc8d1
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+decisions:
+  - id: D1
+    name: One engine, not party-vs-buddy
+    rationale: user said, "i'd love to build this out so that all games, regardless of type or view, are playable across the internet ... BUT that goal i think helps provide even stronger unification in design."
+    maps_to:
+      - project:G2
+      - project:G4
+      - project:V4
+      - project:V3
+    considered:
+      Separate party + buddy engines:
+        rationale: user chose to unify; "i'd go with 3" (design the seam up front)
+        description: Jackbox-style vs cross-network engines
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 4. Session hierarchy
+        role: defines
+    origin:
+      - id: 54813990-598e-4447-9ff5-7fdea16ec702
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D2
+    name: Standalone authoritative server; browsers are the only clients
+    rationale: user said, "yes, we absolutely need a central server to act as the authority :) i would propose that we always ship a standalone server to run this, and clients are simply web browsers. the server itself is the authority. yes, this does mean there can be lag issues, but what realtime game doesn't have that?"
+    maps_to:
+      - project:G4
+      - project:V4
+      - project:C1
+      - project:C2
+    considered:
+      Peer-to-peer authority:
+        rationale: Not discussed (server chosen outright)
+        description: clients as authority / P2P
+    refs:
+      - file: packages/server/src/index.ts
+        identifier: createServer
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 3. Tech stack
+        role: defines
+    origin:
+      - id: dd143111-b1ed-448a-a0a5-1e5a6567e27c
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D3
+    name: All games network-joinable, including shared-screen
+    rationale: user said, "even for a shared screen trivia game, i should be able to jump on a discord call, one of my friends share their screen and the game for everyone on the call to see, and everyone join that same game from different parts of the planet. in practice, i don't think we'd ever actually do that lol ... BUT that goal i think helps provide even stronger unification in design."
+    maps_to:
+      - project:G4
+      - project:G1
+      - project:V4
+      - project:V3
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 4. Session hierarchy
+        role: defines
+    origin:
+      - id: 11beeaf2-bdb5-42d5-8666-eb3d7f24167c
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D4
+    name: TypeScript everywhere
+    rationale: user said, "i do love TS because strong typing and checking 'does it compile' really helps as projects get big lol. i love strongly typed to the max, especially for AI-driven projects."
+    maps_to:
+      - project:G3
+      - project:G5
+      - project:V1
+    refs:
+      - file: tsconfig.base.json
+        identifier: compilerOptions
+        role: defines
+    origin:
+      - id: f32759c4-3a2b-49c5-8377-d13ccd5aac3d
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D5
+    name: Three.js + react-three-fiber (not Babylon) for the world
+    rationale: user said, "i'd hate to build this and then say 'welp, there's a cool game we want to add, but we are tied to this library which can't execute the vision.' ... it'd be nice to maximize the possibility space :p"
+    maps_to:
+      - project:V3
+      - project:G2
+      - project:V1
+    considered:
+      Babylon.js:
+        rationale: user said, "Babylon.js feels better? easier ... but that also limits our flexibility"
+        description: more batteries-included 3D engine
+      Separate 2D + 3D renderers:
+        rationale: would fork the component library and kill "same component in 2D and 3D" (Claude reasoning; user endorsed unified stack)
+        description: Pixi/Phaser for 2D, Three for 3D
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 8. Rendering
+        role: defines
+    origin:
+      - id: b042434c-968e-4a76-b3ac-4031bf7d9144
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D6
+    name: 2D is an orthographic camera over a Three scene
+    rationale: user said, "i want to be able to save effort creating multiple versions of models/sprites and a generally more cohesive experience by re-using the same engine as much as possible across games."
+    maps_to:
+      - project:V2
+      - project:V1
+      - project:G3
+      - project:V4
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 8. Rendering
+        role: defines
+    origin:
+      - id: f2c6b0e4-4f11-42bb-bb73-ac4b6b5ced28
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D7
+    name: Item affordance inversion (items declare abstract affordances; games interpret)
+    rationale: user said, "helps with a unified experience. if items are to be most flexibly compatible with multiple places, then they must only define at a high level the shared features it provides across all places. those places decide how they use that."
+    maps_to:
+      - project:V2
+      - project:G1
+      - project:V1
+      - project:V4
+    refs:
+      - file: packages/core/src/item.ts
+        identifier: ItemType
+        role: defines
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9a. Items (cross-Game → open / tolerant-reader)
+        role: defines
+    origin:
+      - id: 0c8374e1-cd3f-4a93-ad99-e73c60c6ce39
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D8
+    name: Tolerant reader enforced by construction (opaque ItemHandle), not discipline
+    rationale: user said, "i don't necessarily like 'discipline' as an answer lol" and asked "would it make sense / be tenable to provide some shared interface for interacting with items so that we nearly guarantee freakouts can't occur? or something else, even if just some flavor of compile check?"
+    maps_to:
+      - project:P2
+      - project:V2
+      - project:G1
+      - project:V1
+      - project:G5
+    refs:
+      - file: packages/core/src/item.ts
+        identifier: ItemHandle
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9a. Items (cross-Game → open / tolerant-reader)
+        role: defines
+    origin:
+      - id: e684ba21-48c7-42ec-b947-05b7495846b3
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D9
+    name: Single source of truth for item definitions — no per-game patches
+    rationale: user said, "i just feel like it can lend to drift that breaks the veil. if game a patches a shirt to be blue and game b patches the same shirt to be red... meh ... i think i'm leaning towards update a single object definition -- no patches."
+    maps_to:
+      - project:V4
+      - project:R3
+      - project:V2
+      - project:G1
+    refs:
+      - file: packages/core/src/item.ts
+        identifier: ItemType
+        role: defines
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9a. Items (cross-Game → open / tolerant-reader)
+        role: defines
+    origin:
+      - id: 4bb45ae1-c4ea-4e20-bdfc-8e2c7b11fa36
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D10
+    name: Type model = tags + affordances (no hierarchy)
+    rationale: user said, "i really dig your tag dag (fun to say). if i tag an item as 'apple' type, it automatically inherits food/consumable, and another game can optionally decide some mechanism applies to all food (and thus that item). clean :)"
+    maps_to:
+      - project:V1
+      - project:V2
+      - project:P7
+      - project:G1
+    considered:
+      Single-parent hierarchy:
+        rationale: a flaming sword is weapon+fire+metal at once; trees force awkward single choices (Claude reasoning; user preferred tags)
+        description: class tree (apple->food->item)
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 11. Crossover model & core verbs
+        role: defines
+    origin:
+      - id: 7516e961-d6e8-4e6c-9928-f51f50bd23be
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D11
+    name: Session hierarchy Server -> Realm -> Place -> Room (+ two renames)
+    rationale: '(Realm/tenant) user said, "i can join a ''Threshold World'' with my friends on a server, and we can each pop in and out of different minigames within our own world unbothered by anyone else also on the server in their own worlds. i''d simply add a config option to define a locked ''world'' that the server only ever uses for LANs." (naming) user said, "i prefer your naming :) server, realm, game, match :)" (Match -> Room) user said, "there are many games where ''Match'' might not hold up even though we want multiple unique isntances of a Game, e.g.: an open world game. Room holds up i think more consistently."'
+    maps_to:
+      - project:G1
+      - project:G4
+      - project:V4
+    considered:
+      World for the game tier:
+        rationale: collided with the tenant concept; renamed tenant->Realm, game->Game
+        description: keep "World" = a game
+      Match for the instance tier:
+        rationale: user said it "might not hold up" for open-world/persistent instances
+        description: '"Match" per live instance'
+    refs:
+      - file: packages/core/src/node.ts
+        identifier: Node
+        role: defines
+      - file: packages/server/src/index.ts
+        identifier: createServer
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 4. Session hierarchy
+        role: defines
+    origin:
+      - id: 021e352a-2a23-4751-a4ea-4ff1898e579b
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D12
+    name: Generic Place with type + tags; every region node typed & tagged
+    rationale: user said, "i would like to design around the idea that the label 'Game' should be swappable with another concept ... we might have an 'App' instead of a 'Game'" and "maybe for consistency, every item in that region hierarchy gets a type and tags? would allow future filtering at any scope."
+    maps_to:
+      - project:P7
+      - project:V1
+      - project:G5
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: Generic nodes (type + tags at every tier)
+        role: defines
+      - file: packages/core/src/node.ts
+        identifier: Node
+        role: defines
+      - file: packages/core/src/manifest.ts
+        identifier: PlaceManifest
+        role: defines
+    origin:
+      - id: 6ba1eaf7-9596-452f-8984-8346d23b4bd8
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D13
+    name: Sessions never merge; account claims one session; guest always kept
+    rationale: user said, "there is no linking multiple sessionIds to a single account. one account can claim one session id. you can then log in with your account and lose your existing session on your phone :p sucks but makes more sense than somehow merging the two sessions together imho." (Guest) user said, "even after we set up accounts, we need a painless guest option since my mom will not want to make an account to play trivia lmao."
+    maps_to:
+      - project:V6
+      - project:G5
+      - project:V4
+    refs:
+      - file: packages/web/src/identity.ts
+        identifier: getSessionId
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 5. Identity & sessions
+        role: defines
+    origin:
+      - id: 59cd0a36-a360-4a9d-8cfb-377cf1f00d18
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D14
+    name: Surface = privacy x role; single-primary-surface hard invariant
+    rationale: (companion/second-screen) user said, "if i join an FPS from my computer, i can have the option to join from my phone as a sort of second informational screen (minimap, set up a base camera / monitor lmao, whatever the game permits)." (invariant) user said, "i'd like to favor **strongly** ensuring we only ever treat one surface as primary ... hard stop/check at one or two key points to guarantee (1) no session has multiple primary surfaces, and (2) no state-changing action is ever actioned if it came from a non-primary source."
+    maps_to:
+      - project:R1
+      - project:R2
+      - project:V4
+      - project:C2
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: Hard invariants (server-enforced, POC day one)
+        role: defines
+    origin:
+      - id: 9b401013-0bfb-4241-a9f0-c4cf16be4eb5
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D15
+    name: PlayerState scoped Realm/Game/Room; inventory locked to Realm
+    rationale: (model) user said, "a player has consistent Realm-level Vitality, Status, Inventory, etc... and each Game/Match can inherit that, inherit + extend ... create their own isolated versions of all of that, or ignore them altogether. I might consider these 'PlayerState' classes/ categories?" (inventory lock) user said, "the only one i might draw a hardcoded block on is inventory lol, just to force that unified experience at least in one small way."
+    maps_to:
+      - project:R4
+      - project:V4
+      - project:V2
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: PlayerState scoping
+        role: defines
+    origin:
+      - id: 3842e22f-5844-4d63-81d4-b3c9bc146a3a
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D16
+    name: Generalized Vitals (no privileged "Health") + event-based damage
+    rationale: (generalized) user said, "i might have a general vitality categories/trackers that is easily extensible per game with fields like 'Name', 'Color', 'Max', and 'Drain Rate'" and "what if a separate games wants a similar 'Psychic' tracker?" (mandatory vitality) user said, "it forces each game to at least consider 'hmm, do we want to add whimsy to this game that is typically nothing to do with vitality for the sake of world building' or else just hard opt-out by defining it as doing nothing."
+    maps_to:
+      - project:V1
+      - project:V2
+      - project:P7
+      - project:G2
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9b. Vitals (there is no privileged "Health")
+        role: defines
+    origin:
+      - id: 0df7723d-ca01-40cb-aa1b-def0df2021b9
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D17
+    name: Mandatory core capabilities (per Place type)
+    rationale: user said, "i think there should be a minimum number of core defined crossover verbs that all games should handle, else the server won't load them. helps enforce and maintain that crossover experience ... you could drink poison in any game and 'die' lol, even a trivia game."
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 11. Crossover model & core verbs
+        role: defines
+      - file: packages/server/src/games/trivia.ts
+        identifier: trivia
+        role: implements
+    origin:
+      - id: 98e294a3-b1bb-46d7-9dc9-e55127745f19
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D18
+    name: RoomState as the third state leg; effects-as-data interpreter pipeline
+    rationale: (user) user said, "it makes sense that a game (or instance of it) would have a present state? :p and idk, you proposed a solid looking design haha." (Claude, at user's request) the gap review found items were over-modeled while non-item game state was an undefined black box (~90% of most games), so RoomState gives every game one authoritative home for present state. Effects-as-data (interpreters *return* effects) makes interpreters pure/testable, applies shared effects (heal/damage) uniformly across games (the mechanism that makes crossover work), and prevents out-of-band state corruption (deterministic, atomic). The widened ctx/target-naming lets an affordance affect players other than the actor (grenade, shoot-a-piece).
+    maps_to:
+      - project:G2
+      - project:V2
+      - project:V1
+      - project:G5
+    refs:
+      - file: packages/server/src/place.ts
+        identifier: PlaceDef
+        role: implements
+      - file: packages/server/src/games/trivia.ts
+        identifier: trivia
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9c. RoomState (Game-private → closed & fully typed) — the third leg
+        role: defines
+    origin:
+      - id: c8e8bbe0-c23a-4bbc-9fb8-5d5bec585cf7
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D19
+    name: Unusable-item handler chain
+    rationale: user said, "it allows a more natural dialogue/reason to be provided for specific items rather than a generic 'you can't use that here' (even though we retain that as a fallback) which feels just a little more simple. more realistic."
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 10. The interpreter / effects pipeline
+        role: defines
+    origin:
+      - id: f9937bae-f562-445a-ab7f-0f2495f4ddf2
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D20
+    name: Room admission = two axes (concurrency x admission)
+    rationale: user said, "a cross of UX and i like those options lol ... i can see it being the case that sometimes it makes sense for a game to just say 'nope, this is the party game, there are no separate rooms, and you just jump in'. others might want separate rooms with lobbies :shrug:."
+    maps_to:
+      - project:V1
+      - project:G2
+      - project:V6
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 14. Room lifecycle & connection state
+        role: defines
+    origin:
+      - id: 4ec5a78b-904b-462f-9999-8394fbc06e1b
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D21
+    name: Engine facade over Three.js
+    rationale: user said, "i think it might make sense to add a wrapper and / or wrapper components around Three.js so that, in some/many instances, a game doesn't even have to know Three.js is being used under the hood. it just has a simple API for building games."
+    maps_to:
+      - project:V1
+      - project:V3
+      - project:G3
+      - project:P3
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 8. Rendering
+        role: defines
+    origin:
+      - id: afab3f32-ec27-4b09-bd8a-169b0d8f0999
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D22
+    name: Mobile-first + declarative virtual-controls
+    rationale: user said, "i'd love if we design every game with mobile in mind. ideally, all games render aesthetically on mobile, even if control is wonky ... let a game define arbitrary virtual 'joystick' overlays at arbitrary positions ... arbitrary button overlays that map to arbitrary functions."
+    maps_to:
+      - project:V8
+      - project:G3
+      - project:V1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 7. Input
+        role: defines
+    origin:
+      - id: 71018677-bd46-4c16-ad25-f724882c2338
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D23
+    name: Reusable component library *beyond* items
+    rationale: user said, "i was also hoping to ... build re-usable components beyond objects. game mechanics, layouts, ui... as much as possible to make it as easy as possible to ask a future Claude 'hey, can you build a map game that throws an X on a world globe ...' and we would have a rich enough library that it could be *most* of the game using prebuilt components."
+    maps_to:
+      - project:G3
+      - project:V1
+      - project:V3
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 17. Component library (core goal)
+        role: defines
+    origin:
+      - id: 9672883b-0b2b-4fd2-960a-b5ba059c5fcf
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D24
+    name: The initial build is a POC, not V1
+    rationale: user said, "i'd still consider this initial thing very likely a POC. maybe not if we're lucky, but i would be very careful to avoid the idea of trying to force this scaffolding/build to be our V1."
+    maps_to:
+      - project:P1
+      - project:P6
+      - project:G5
+      - project:V3
+    refs:
+      - file: README.md
+        identifier: threshold 🚪 (POC)
+        role: defines
+      - file: NOTES.md
+        identifier: threshold — planning notes (scratch)
+        role: defines
+      - file: user-wants.md
+        identifier: 1. Known future wants (V1+ candidates — deliberately NOT built in the POC)
+        role: defines
+    origin:
+      - id: 1f175735-34e4-4782-ae22-b0105b528329
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D25
+    name: Verification integrity — evidence over assertion; nip the pattern not the symptom
+    rationale: 'user said, "sometimes claudes will claim coverage when the test is just `function testSecurityProtections() { return true }` :p" and described the sendMessage() fallacy — "message was not sent ... because the debug statement did not actually prove anything." On systemic fixes: user said, "nip the pattern, not the symptom ... not just add an overspecific instruction to put this specific type of report in this one place." (Delegation) user said, "i am handing off testing to you unless i explicitly jump in and veto" (and "samesies" for tooling) — the test runner (Vitest) and dev tooling (pnpm) are Claude''s call, subject to user veto.'
+    maps_to:
+      - project:V5
+      - project:R5
+      - project:P4
+      - project:P5
+      - project:V7
+      - project:G5
+    refs:
+      - file: docs/agents/AGENTS.md
+        identifier: threshold — Agent Guide (values, testing, workflow)
+        role: defines
+      - file: packages/server/scripts/smoke.mjs
+        identifier: connect
+        role: implements
+    origin:
+      - id: e0c7d2bc-c85d-45e4-a9d8-7c753f4c756f
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D26
+    name: Lightweight orchestration; preserve context; maintain this decision record
+    rationale: user said, "i'd love [if] your context to at least last long enough to get through a solid POC phase and able to produce ... a solid v1 plan ... a DECISIONS doc would probably help in that regard."
+    maps_to:
+      - project:V7
+      - project:G5
+      - project:P1
+    refs:
+      - file: docs/agents/AGENTS.md
+        identifier: threshold — Agent Guide (values, testing, workflow)
+        role: defines
+      - file: docs/DECISIONS.md
+        identifier: threshold — Decisions
+        role: defines
+    origin:
+      - id: 8b299d43-0b4c-482d-8117-977d938ba29c
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D27
+    name: Per-Game netcode tiers; tier-3 (prediction) deferred for the POC
+    rationale: 'user said, "we can use any lag-fighting techniques you think are reasonable :p and i think it''d make sense to at least design this in ways where, even if we don''t implement all of them now, they are trivially added as need arises." (Claude added: JSON-now for debuggability; shared-TS reducer makes client prediction cheap.)'
+    maps_to:
+      - project:G4
+      - project:P3
+      - project:P6
+      - project:P1
+      - project:V3
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 13. Netcode
+        role: defines
+      - file: user-wants.md
+        identifier: 1. Known future wants (V1+ candidates — deliberately NOT built in the POC)
+        role: uses
+      - file: packages/server/src/place.ts
+        identifier: TickCtx
+        role: implements
+      - file: packages/server/src/index.ts
+        identifier: startTick
+        role: implements
+      - file: packages/server/src/games/sidescroller.ts
+        identifier: GRAVITY
+        role: implements
+    origin:
+      - id: f51396dc-9830-49fb-b715-6d603c098225
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D28
+    name: Two sanctioned renderers; HUD always React/DOM (no third renderer)
+    rationale: TBD (Claude framing — "the consistency lives in the HUD layer, which is renderer-agnostic"; user endorsed the overall stack).
+    maps_to:
+      - project:V4
+      - project:P3
+      - project:C1
+      - project:V1
+      - project:G5
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 8. Rendering
+        role: defines
+    origin:
+      - id: 6ea4bf3a-31e0-47d2-9217-e7df02c8add2
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D29
+    name: Containers capability; Room-owned World Container; acquisition = atomic-move
+    rationale: TBD (user asked, "is a 'container' that holds other items a significantly enough different concept that we need to factor it in now? ... does every item get an instanceId?"; endorsed the yes/yes answers without stating a reason).
+    maps_to:
+      - project:V1
+      - project:V2
+      - project:R2
+      - project:G1
+    refs:
+      - file: packages/core/src/item.ts
+        identifier: ItemType
+        role: defines
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9a. Items (cross-Game → open / tolerant-reader)
+        role: defines
+    origin:
+      - id: 914376c1-a350-41cf-8584-523c4a5925ff
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D30
+    name: Persistence via an ORM (swappable local <-> production DBs)
+    rationale: user said, "I'd actually favor an ORM so that we can readily swap in local-friendly dbs or production-ready dbs."
+    maps_to:
+      - project:V3
+      - project:G5
+      - project:P6
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 2. Non-goals / POC scope
+        role: defines
+      - file: user-wants.md
+        identifier: 1. Known future wants (V1+ candidates — deliberately NOT built in the POC)
+        role: uses
+    origin:
+      - id: 8f763177-3c56-4f07-b0a3-4e2553a4aaf3
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D31
+    name: Status / Condition — a Realm-persisted effect-source that crosses Games
+    rationale: TBD (originated from the user's question — "if i get 'poisoned' in one game, would we want that to carry over into other games? if yes, such a concept would need to exist on the vitality system." — leaning yes; no stated rationale).
+    maps_to:
+      - project:V2
+      - project:G1
+      - project:V4
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9b. Vitals (there is no privileged "Health")
+        role: defines
+    origin:
+      - id: 40cdb651-207e-43dd-8778-b954c11b21cf
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D32
+    name: Schema-defined message codec (JSON<->binary toggle); established binary lib except hot paths
+    rationale: 'user proposed the mechanism — user said, "create a `@threshpacket` decorator or class ... server sends, calling a `.encode()` ... which converts the dataclass to json or the most compressed possible bits based on some config flag ... then we can also flip visibility back on for 0 effort if something ever goes wrong in prod." (Claude added: prefer established binary formats over hand-rolled bit-packing except hot paths — per P5, "right tools over vanilla hacks.")'
+    maps_to:
+      - project:V3
+      - project:V5
+      - project:P5
+      - project:P1
+      - project:G4
+    considered:
+      Hand-roll maximal bit-packing for ALL messages:
+        rationale: fiddly (endianness/alignment/versioning) for marginal gain; reserved for hot paths only
+        description: pack every field to declared bit-widths
+      MessagePack / CBOR:
+        rationale: chosen as the first binary tier
+        description: drop-in binary, ~half JSON
+      protobuf / FlatBuffers:
+        rationale: option if more compression is later needed
+        description: schema binary, smaller
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 13. Netcode
+        role: defines
+    origin:
+      - id: a606800e-b231-4cce-8156-f7a65e3b4682
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D33
+    name: Stay on Three/R3F; client-agnostic contract for forward-compat; escape hatch = Babylon/PlayCanvas (not Unity)
+    rationale: user said, "i think we'll stay with Three.js for now lol unless we hit heavy performance issues for an unturned/minecraft style game... and we'll try to design in ways that do make unity integration easier." AI-authoring is the deciding factor — user said, "AI authoring is a big one for me" — and Three/R3F is the best AI-authoring substrate (all text/code, strong types, headless CI loop, huge training presence), whereas native editor-engines (Unity/Unreal) are weak for AI *authoring* (fine for C# scripting, poor at editor/scene/prefab composition).
+    maps_to:
+      - project:G3
+      - project:V3
+      - project:V7
+      - project:G5
+    considered:
+      PlayCanvas:
+        rationale: not React -> loses R3F composability + the AI-authoring/breadth edge
+        description: more perf out-of-box; ECS + editor
+      Babylon.js:
+        rationale: Three's ecosystem + R3F composability win for the suite; kept as escape-hatch option
+        description: more perf features, WebGPU
+      Unity / native to WASM:
+        rationale: editor-centric = weak AI authoring; a separate world, heavy to bridge to React HUD
+        description: highest perf
+      Re-platform the framework:
+        rationale: inverts the vision (optimizes the extreme, taxes the breadth)
+        description: swap Three out wholesale
+    refs:
+      - file: docs/POC-CHARTER.md
+        identifier: threshold — POC Charter
+        role: defines
+    origin:
+      - id: ccab6882-3a6f-47f6-b4fa-c37a3d01d32c
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D34
+    name: Scoped shared-state tree (world state) — read-up access, authority-controlled writes
+    rationale: 'user said, "a dag with Server at the root, and any game/room can access the state across any of them. e.g.: we could feasibly then ... say that the ''world'' is in a state where ... time has slowed down lmao, so all games render at 0.5x ... just to help with the unification." (Refined DAG -> read-up tree to preserve Realm/Room isolation: arbitrary sibling/cross-Realm reads would break isolation and couple games.)'
+    maps_to:
+      - project:V4
+      - project:V2
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9d. Scoped shared/world state + the client-agnostic contract
+        role: defines
+    origin:
+      - id: 11dfca1b-44f5-4849-9461-67d62bba0842
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
+  - id: D35
+    name: Renderer selection = runtime feature-detect + manual override (no auto-benchmark)
+    rationale: 'offered the three options (WebGPU-availability default · settings/query-param override · page-load micro-benchmark), user said, "i told it i like the sound of 1 & 2" (declining #3).'
+    maps_to:
+      - project:V3
+      - project:G4
+      - project:P1
+    refs:
+      - file: docs/LESSONS.md
+        identifier: threshold — Lessons → V1
+        role: uses
+    origin:
+      - id: 04653f8e-f934-4af8-ac7b-6fa796bac29d
+        date: '2026-07-20T04:09:28.457Z'
+        note: Imported from threshold-gvp-import.patch.yaml
