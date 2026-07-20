@@ -1,4 +1,7 @@
 project_id: 0cbf451e-8492-4beb-a43b-9df44898e22a
+user:
+  name: "shaun mitchell"
+  email: "shaun@shitchell.com"
 # W005 ("maps only to elements within its own document") is a FALSE POSITIVE for our split
 # library: enduring `project`-scope elements are intentionally self-contained (mapping them
 # cross-document would reintroduce the backward project->implementation dependency we deliberately

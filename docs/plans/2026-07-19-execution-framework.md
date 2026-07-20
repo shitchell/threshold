@@ -33,13 +33,13 @@ Forked thread "lets-discuss-execution". Directive + follow-ups:
 
 ### threshold (this project) — `~/code/git/github.com/shitchell/threshold/`
 - `docs/plans/2026-07-19-threshold-design.md` — the **frozen design spec** (canonical).
-- `docs/DECISIONS.md` — decision record **D1–D35** (verbatim rationale, inferred GVP, refs).
-- `docs/POC-CHARTER.md` — POC purpose + **validation tracker** (rows 1–15; 1–13 ✅, 15 ✅-floor).
+- `docs/archive/DECISIONS.md` — decision record **D1–D35** (verbatim rationale, inferred GVP, refs).
+- `docs/archive/POC-CHARTER.md` — POC purpose + **validation tracker** (rows 1–15; 1–13 ✅, 15 ✅-floor).
 - `docs/LESSONS.md` — lessons → V1 + the **perf-spike results**.
 - `docs/agents/AGENTS.md` — the **agent charter** (values / testing / workflow-escalation / conventions).
 - `docs/plans/2026-07-19-v1-plan.md` — the **V1 phase roadmap** (Phase 0→6+).
 - `packages/{core,server,web}` — the POC code; `packages/web/perf/` — the Three.js perf harness.
-- `NOTES.md` / `GLOSSARY.md` — historical brainstorm scratch (superseded banners).
+- `docs/archive/NOTES.md` / `GLOSSARY.md` — historical brainstorm scratch (superseded banners).
 - `user-wants.md` — deferred-wants parking lot.
 - Branch: `build/poc-scaffold` (~26 commits). POC complete; at the V1 decision.
 
@@ -63,7 +63,7 @@ Staged role-pipelines with **structural gates**:
 
 ### Cairn / GVP — `~/.claude/skills/cairn/`
 - `SKILL.md` (read), `workflow-full.md`, `guiding-element-review.md`, `schema-reference.md`,
-  `import-patch.md` (import-patch deferred until we migrate `DECISIONS.md` → `.gvp/`).
+  `import-patch.md` (import-patch deferred until we migrate `docs/archive/DECISIONS.md` → `.gvp/`).
 - GVP = **G**oals/**V**alues/**C**onstraints (root) → **P**rinciples/**H**euristics/**R**ules (guiding) →
   **D**ecisions (guided) → code via `refs`. Core stance: **humans review guiding elements, not decisions.**
 
@@ -167,7 +167,7 @@ A drop-in kit (repo or skill) with six parts:
    single-agent vs Workflow), **Planner** (brainstorm → GVP/decisions patch).
 
 ### 4c. Applied to threshold V1
-- **Phase 0 installs the kit:** migrate `docs/DECISIONS.md → .gvp/` (Cairn `import`); install the
+- **Phase 0 installs the kit:** migrate `docs/archive/DECISIONS.md → .gvp/` (Cairn `import`); install the
   deterministic hooks as the floor; V1 phases (from `v1-plan.md`) become epics/tickets in the store.
 - **Small/sequential phases (0–2):** manual **SDD** (fresh subagent per task; hooks gate; orchestrator
   reviews between). Don't Workflow it — overkill.

@@ -1,7 +1,7 @@
 # threshold — Design (v1, POC-targeted)
 
 **Status:** frozen design, ready to scaffold. Canonical spec — supersedes the scratch
-`NOTES.md` (chronological rationale) and `GLOSSARY.md` for correctness.
+`docs/archive/NOTES.md` (chronological rationale) and `GLOSSARY.md` for correctness.
 **Working name:** *threshold* — the doorway you pass through into each world.
 **Date:** 2026-07-19.
 
@@ -30,7 +30,8 @@ North stars:
 
 ## 2. Non-goals / POC scope
 
-**In the POC:** one server; the `Server → Realm → Game → Room` skeleton; two deliberately
+**In the POC:** one server; the `Server → Realm → Place → Room` skeleton (a **Game** is a Place of
+`type:'game'`, the only type the POC builds); two deliberately
 dissimilar Games — **trivia** (shared-screen, thin controllers) and a **tiny 2D sidescroller**
 (per-player-view, inventory) — plus the thinnest `enter Realm → hub → one Game → back` path; the
 durable engine-agnostic core types; a starter slice of the component library extracted bottom-up.
@@ -256,8 +257,8 @@ State has three first-class legs. **Everything is server-authoritative.**
 ### 9d. Scoped shared/world state + the client-agnostic contract
 
 - **Scoped shared state (read-up tree).** Beyond per-player PlayerState, each tier
-  (Server/Realm/Game/Room) may hold **shared** state (non-player: a clock, `timeScale`, weather). A
-  Game/Room reads its own **+ ancestor** tiers' shared state (read *up* the tree); only the owning
+  (Server/Realm/Place/Room) may hold **shared** state (non-player: a clock, `timeScale`, weather). A
+  Place/Room reads its own **+ ancestor** tiers' shared state (read *up* the tree); only the owning
   tier (server authority) **writes**. Enables cross-game unification — e.g. a Realm-level `timeScale`
   every game renders at — without the coupling/isolation problems of arbitrary any-to-any reads.
   (Decision D34; generalizes PlayerState scoping. Deferred — build when first needed.)

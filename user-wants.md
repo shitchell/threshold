@@ -1,7 +1,7 @@
 # threshold — user wants & deferrals
 
 Running capture of wants/desires/thoughts to review **before** committing to a real V1.
-The initial build is a **POC** (build-to-learn, disposable) — see NOTES.md. Nothing here is
+The initial build is a **POC** (build-to-learn, disposable) — see docs/archive/NOTES.md. Nothing here is
 promised; it's a parking lot. Three buckets:
 
 ## 1. Known future wants (V1+ candidates — deliberately NOT built in the POC)
@@ -23,7 +23,7 @@ promised; it's a parking lot. Three buckets:
 - **Bespoke 2D sprite authoring** — deliberately-styled 2D art. POC reuses flattened 3D meshes.
 - **Rich reusable-component library (beyond items)** — world primitives, HUD, layouts, mechanic
   systems, input schemes — so future games are ~90% composition + thin glue (e.g. globe
-  country-quiz). Core goal, elevated to a first-class principle in NOTES.md. POC **seeds** it
+  country-quiz). Core goal, elevated to a first-class principle in docs/archive/NOTES.md. POC **seeds** it
   bottom-up from the first two games; the *rich* library is a V1+ accumulation, not pre-built.
 
 - **Full engine-facade surface** — the complete simple-API coverage over Three so nearly all

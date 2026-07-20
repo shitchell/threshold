@@ -32,6 +32,16 @@ Do the existing guiding elements yield a SINGLE reasonable decision?
 this decision."** If you're about to ask the human to approve a *decision* or a *diff*, stop: either
 it already follows from guidance (cite it) or you owe a guiding-element patch that makes it follow.
 
+### Deriving guidance — the "twinsies" heuristic
+
+The guiding element(s) that make a decision **unambiguous** are *twinsies* with that decision's
+**rationale** — especially the part of the rationale that favors *this* choice over the
+**alternatives** (its `considered` / "why-not"). So to find missing guidance: read each decision's
+rationale + alternative-rejections; the "why this over that" reasoning *is* a latent value /
+principle / heuristic. If it isn't yet an explicit guiding element, that's the gap to author. (This
+is how the convergence workflow fills gaps — mine decisions' rationale to derive the guidance that
+would have produced them.)
+
 ## Human touchpoints (small + stable — the whole point)
 
 The human reviews exactly two things:

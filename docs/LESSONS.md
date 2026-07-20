@@ -1,12 +1,13 @@
 # threshold — Lessons → V1
 
 What the POC taught us, and what it means for V1. This is the "lessons → V1 list" the POC charter's
-exit criteria call for (`docs/POC-CHARTER.md`). Companion to `DECISIONS.md` (the *why*) and the
-design doc (the *spec*).
+exit criteria call for (`docs/archive/POC-CHARTER.md`). Companion to the `.gvp/` library (the *why* —
+canonical; pre-GVP record archived at `docs/archive/DECISIONS.md`) and the design doc (the *spec*).
 
 > **Framing:** the POC's job was to *de-risk the architecture cheaply* — and it did. All 13 core
 > bets validated (tracker rows 1–13 ✅). The POC **code** is disposable; the **learning + the model
-> + these docs** are what carry into V1. V1 is likely a fresh build that keeps the validated model.
+> + these docs** are what carry into V1. **V1 is a fresh build from scratch** that keeps the validated
+> model and *selectively borrows* proven POC pieces only where they already fit the long-term vision.
 
 ---
 
@@ -66,6 +67,13 @@ These bets were validated with falsifiable tests; V1 keeps them:
   verification and reading the code before committing* caught nothing broken but kept trust honest.
 - **Evidence-over-assertion is the load-bearing cultural rule.** Break-it-see-red repeatedly proved
   tests were falsifiable; observation-over-inference kept reports trustworthy. Non-negotiable for V1.
+- **Observation-not-inference caught the orchestrator itself, twice (concrete instances of the rule).**
+  (1) The orchestrator asserted an *inference as fact* and wrongly labeled a real user decision a
+  "hallucination" — a reminder that the rule binds the main agent, not just workers, and that
+  "I don't remember deciding X" is not evidence X didn't happen. (2) A `grep` returning empty led the
+  orchestrator to wrongly *doubt a sub-agent's report* before re-checking — an empty search is
+  evidence about the *search*, not the claim; verify the search before disbelieving the observation.
+  Both are exactly the failure `AGENTS.md §Observation-not-inference` warns about, lived in-session.
 - **Right-sized orchestration.** Small/mechanical → direct or a single subagent; architectural →
   kept in the main context. Heavy multi-agent workflows were never needed at POC scale.
 
@@ -85,20 +93,36 @@ Roughly in priority order:
 
 ## 5. Deferred / open (before-V1 or V1+)
 
-- **Engine perf spike (rows 14–15)** — *in progress* (measuring Three+WebGPU on an Unturned/
-  Minecraft-tier scene). **Results: PENDING — fold in when the spike lands.** This is the one item
-  that could still change the engine story before V1 commitment.
+- **Engine perf spike (rows 14–15)** — **DONE** (results in the "Perf spike result" block below).
+  Verdict: **engine choice (Three/WebGL2) is GO** — comfortable for the scoped vision, and even the
+  ambitious-3D end is feasible with standard draw-call discipline. A real-GPU + shadows run is the
+  only remaining polish before shipping a Minecraft-tier world (tracked as DEFERRALS DL7).
+- **Ambitious-3D (Unturned/Minecraft-tier) engineering playbook — the *how*, when that game is built
+  (DL7).** Three is a *renderer*, not an engine; a demanding-3D game brings, in code (all
+  AI-authorable, no editor): **Rapier** (wasm physics + character controller — "the modern pick");
+  **pointer-lock** for FPS input; an **imperative `useFrame` hot path** (mutate objects directly —
+  do NOT render hundreds of moving entities as R3F components; R3F is for structure/UI); a
+  **chunked/streamed world** (never one giant scene); **object pooling / zero per-frame allocations**
+  (JS GC hitches are the enemy); **LOD + frustum culling**; **`InstancedMesh`/`BatchedMesh`** +
+  **`three-mesh-bvh`**. The bottleneck is **draw calls, not polygons** — budget ~1k distinct draw
+  calls/frame on floor HW, instance/batch everything repeated, minimize transparent surfaces (the #1
+  cost). WebGPU raises the ceiling but is *headroom, not urgent* (WebGL2 beat it on floor HW here).
 - **Unity / other client (row 16)** — the client-agnostic contract makes it *possible*; standing one
-  up is V1+.
+  up is V1+. Note: Unity is a *separate world* (own runtime/editor), NOT an in-page threshold
+  renderer — the realistic in-page escape hatch is **Babylon/PlayCanvas** (JS beside React), not Unity
+  (D33). Unity is weak for AI *authoring* (editor/prefab-centric); that's the deciding reason we stay
+  on Three/R3F.
 - **Flex points (not built):** teams/factions, a Realm clock, Game-level persistent world state,
   Server-scope PlayerState, Status stacking rules. (See `user-wants.md`.)
 
 ## 6. Transition recommendation
 
-The POC met its exit criteria. **Recommendation:** treat V1 as a **fresh build** that carries
-forward the validated model + these docs, reusing the POC's `core` types, `physics2d`, and the
-facade/interpreter patterns as *references*, not necessarily verbatim. Do **not** try to grow the
-POC into V1 in place — the POC earned the right to be thrown away by teaching us what's true.
+The POC met its exit criteria. **Decision (confirmed):** V1 is a **fresh build from scratch** that
+carries forward the validated model + these docs. We **selectively borrow** the POC's `core` types,
+`physics2d`, and the facade/interpreter patterns *only where we already know they fit the long-term
+vision perfectly* — as references to lift, never verbatim-by-default; anything uncertain is rebuilt.
+Do **not** grow the POC into V1 in place — the POC earned the right to be thrown away by teaching us
+what's true.
 
 Gate the V1 go/no-go (and any engine reconsideration) on the **perf spike result** below.
 

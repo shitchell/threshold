@@ -10,7 +10,7 @@ AI-heavy build **honest, aligned with the vision, and resistant to rot.**
   Vitals, PlayerState, Manifest, surface role, hard invariants). Flag any deviation; don't invent
   parallel terms.
 - **Deferred wants:** `user-wants.md` — do NOT build these; they're parked for a pre-V1 review.
-- **Historical rationale:** `NOTES.md` (batches 1–10) — *why* decisions were made. Superseded for
+- **Historical rationale:** `docs/archive/NOTES.md` (batches 1–10) — *why* decisions were made. Superseded for
   correctness by the design doc.
 - **This is a POC** — build-to-learn, disposable, not V1. Prefer the smallest real slice over the
   polished general thing. Do not gold-plate.

@@ -6,27 +6,6 @@ meta:
     tags:
       inferred-gvp:
         description: Element inferred inline from docs/DECISIONS.md (pre-cairn interim record); refine later.
-constraints:
-  - id: C1
-    name: Browsers are the only clients
-    impact: For this implementation the only client is a web browser — no native app. (A client-agnostic contract keeps a future non-browser client possible, but v0 targets browsers exclusively.)
-    tags:
-      - inferred-gvp
-    maps_to: []
-    origin:
-      - id: 40836aae-7fcf-47be-87f1-65bf2f1ac642
-        date: '2026-07-20T05:13:20.031Z'
-        note: Imported from 2026-07-20-split-v0.yaml
-  - id: C2
-    name: A standalone server is the single authority
-    impact: For this implementation a standalone server process holds all authoritative state and is the sole mutator; clients render authoritative state and send input. This is the architectural spine that makes network-transparency and cross-client consistency work.
-    tags:
-      - inferred-gvp
-    maps_to: []
-    origin:
-      - id: f7ec62f6-56e0-46d8-9ab5-c66f2000c554
-        date: '2026-07-20T05:13:20.031Z'
-        note: Imported from 2026-07-20-split-v0.yaml
 principles:
   - id: P1
     name: Plan ahead — YMNI (You Might Need It)
@@ -128,8 +107,6 @@ decisions:
     maps_to:
       - project:G4
       - project:V4
-      - implementations/v0:C1
-      - implementations/v0:C2
     considered:
       Peer-to-peer authority:
         rationale: Not discussed (server chosen outright)
@@ -366,7 +343,7 @@ decisions:
       - implementations/v0:R1
       - implementations/v0:R2
       - project:V4
-      - implementations/v0:C2
+      - implementations/v0:D2
       - project:G1
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
@@ -536,7 +513,7 @@ decisions:
       - file: README.md
         identifier: threshold 🚪 (POC)
         role: defines
-      - file: NOTES.md
+      - file: docs/archive/NOTES.md
         identifier: threshold — planning notes (scratch)
         role: defines
       - file: user-wants.md
@@ -578,7 +555,7 @@ decisions:
       - file: docs/agents/AGENTS.md
         identifier: threshold — Agent Guide (values, testing, workflow)
         role: defines
-      - file: docs/DECISIONS.md
+      - file: docs/archive/DECISIONS.md
         identifier: threshold — Decisions
         role: defines
     origin:
@@ -620,7 +597,7 @@ decisions:
     maps_to:
       - project:V4
       - project:P3
-      - implementations/v0:C1
+      - implementations/v0:D2
       - project:V1
       - project:G5
     refs:
@@ -732,7 +709,7 @@ decisions:
         rationale: inverts the vision (optimizes the extreme, taxes the breadth)
         description: swap Three out wholesale
     refs:
-      - file: docs/POC-CHARTER.md
+      - file: docs/archive/POC-CHARTER.md
         identifier: threshold — POC Charter
         role: defines
     origin:

@@ -1,12 +1,21 @@
 # threshold — Glossary
 
-> ⚠️ **HISTORICAL / SUPERSEDED.** The canonical glossary is §20 of
-> `docs/plans/2026-07-19-threshold-design.md` (and the design doc overall). This file predates
-> the **`Match` → `Room`** rename (Server → Realm → Game → **Room**) and the RoomState additions —
-> read it through the design doc.
+> **CANONICAL — living single-source-of-truth for shared language.** This root glossary is the
+> central vocabulary for the whole project; use these terms consistently across design, plan, GVP,
+> and code (value V4: Consistency). The design doc (`docs/plans/2026-07-19-threshold-design.md`) is
+> canonical for *mechanics*; this file is canonical for *terms*. When they disagree, fix the drift
+> (they must not).
+>
+> Canonical hierarchy: **`Server → Realm → Place → Room`** — a **Game** is a Place of `type:'game'`
+> (the only type built so far); every tier node carries `{ type, tags }` for filtering at any scope.
+> (Supersedes the earlier `Match`→`Room` and `Game`-tier→`Place` renames.)
+>
+> ⚠️ *Refresh pending:* some entries below predate the `Place`/`RoomState` additions and are being
+> reconciled term-by-term against design §20 during the V1 design/plan re-review. Where an entry here
+> conflicts with the design doc, the design doc wins until this file is updated.
 
-Concrete, coherent language so terms stay consistent across design + code. Seeded during
-brainstorming; keep authoritative as concepts solidify. Add terms as we coin them.
+Concrete, coherent language so terms stay consistent across design + code. Keep authoritative as
+concepts solidify. Add terms as we coin them.
 
 ---
 
