@@ -31,10 +31,15 @@ const COUNTS = (process.env.PERF_COUNTS ?? '1000,10000,50000,100000,250000').spl
 const RENDERERS = (process.env.PERF_RENDERERS ?? 'webgl2,webgpu').split(',');
 const HEADFUL = process.env.PERF_HEADFUL === '1';
 
-const SCENES = [
+const ALL_SCENES = [
   { key: 'instancing', page: 'instancing.html', label: 'instancing (all-moving)' },
   { key: 'world', page: 'world.html', label: 'world (static props, orbit cam)' },
+  { key: 'drawcalls', page: 'drawcalls.html', label: 'drawcalls (N distinct meshes/materials, transparency, dynamic lights)' },
 ];
+// PERF_SCENES lets a run target a subset (e.g. just the new draw-call scene). Default = all.
+const SCENES = process.env.PERF_SCENES
+  ? ALL_SCENES.filter((s) => process.env.PERF_SCENES.split(',').includes(s.key))
+  : ALL_SCENES;
 
 function waitForPort(port, timeoutMs = 60000) {
   const start = Date.now();
@@ -73,8 +78,12 @@ function stats(deltas) {
   };
 }
 
+// PERF_EXTRA_QS appends extra query params to every scene URL (e.g. "noalpha=1&nolights=1") so a run
+// can A/B a scene variant without editing the driver. It's echoed into the report header for provenance.
+const EXTRA_QS = process.env.PERF_EXTRA_QS ? `&${process.env.PERF_EXTRA_QS}` : '';
+
 async function measureOne(browser, scene, count, renderer) {
-  const url = `${BASE}/${scene.page}?count=${count}&renderer=${renderer}`;
+  const url = `${BASE}/${scene.page}?count=${count}&renderer=${renderer}${EXTRA_QS}`;
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
   const consoleErrors = [];
   page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
@@ -213,7 +222,7 @@ async function main() {
 
   // ---- Report ----
   console.log('\n\n================= PERF SPIKE RESULTS =================');
-  console.log(`warmup=${WARMUP_MS}ms  sample=${SAMPLE_MS}ms  viewport=1280x720  headful=${HEADFUL}  backend=${BACKEND}`);
+  console.log(`warmup=${WARMUP_MS}ms  sample=${SAMPLE_MS}ms  viewport=1280x720  headful=${HEADFUL}  backend=${BACKEND}  extraQS=${EXTRA_QS || '(none)'}`);
   console.log('\nGPU / renderer strings actually measured:');
   const seen = new Set();
   for (const r of rows) {

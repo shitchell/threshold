@@ -18,6 +18,7 @@ export default defineConfig({
       input: {
         instancing: resolve(__dirname, 'instancing.html'),
         world: resolve(__dirname, 'world.html'),
+        drawcalls: resolve(__dirname, 'drawcalls.html'),
       },
     },
   },

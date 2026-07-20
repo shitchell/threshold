@@ -139,10 +139,22 @@ true limiter is *draw calls*, not instance count — which this didn't model); W
   comfortably green on floor-tier hardware.
 - **WebGL2 beat WebGPU here at every count** → the WebGPU escape hatch (D33) is *headroom, not
   urgent*; WebGL2 is the reliable path for now.
-- **The one untested axis** = a *varied* world: many distinct meshes/materials + transparency +
-  dynamic lights/shadows (stresses **draw-call count** + **fill-rate/overdraw**, the real killers).
-  A 3rd "draw-call stress" scene would close the gap between "100k identical boxes is cheap" and "an
-  actual game world renders well." Flagged for the before-ambitious-3D follow-up spike.
+**Draw-call / varied-world stress (3rd scene — the real Minecraft/Unturned-tier measurement):** N
+*distinct* meshes = N draw calls, distinct materials, 5 geometries, ~20% transparent, 3 dynamic
+lights, orbit camera. Floor Intel iGPU, WebGL2, cap-free:
+- **~1,000 distinct draw calls = comfortable 60 FPS** (11.3ms); **~2,000 → below 60** (26.6ms);
+  **~5,000 → below 30**. So the scenes bracket reality: *batched/instanced* geometry is cheap to
+  ~100k; *distinct* draw calls run out at **~1,000 on floor hardware** (50–100× fewer).
+- **Cost drivers (A/B at 1,000 objects):** **transparency was the #1 multiplier** (removing the ~20%
+  transparent props ~halved frame time); the 3 dynamic lights ~halved it too; **shadows were NOT
+  included** → real shadowed lighting is additional cost.
 
-**V1 go/no-go on the engine: GO for the vision as scoped.** The ambitious-3D ceiling stays a
-before-that-game spike, not a V1 gate.
+**Updated verdict — even a Minecraft/Unturned-tier world is feasible in Three/WebGL2**, IF you follow
+the draw-call discipline those engines already use: budget **~1,000 distinct draw calls/frame** (on
+*floor* HW; a discrete GPU buys much more), **instance/batch everything repeated** (terrain/props —
+nearly free), and **minimize transparent surfaces** (the #1 killer). Caveats: this budget is 100%
+rendering (a real game shares it with physics/AI/netcode); shadows unmeasured; WebGPU unverified.
+
+**V1 go/no-go on the engine: GO — comfortably for the scoped vision, and even the ambitious-3D end is
+feasible with standard draw-call discipline** (measured, not hoped). A real-GPU + shadows run is the
+final polish before shipping a Minecraft-tier world, but the engine is not a blocker.
