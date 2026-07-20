@@ -158,3 +158,8 @@ rendering (a real game shares it with physics/AI/netcode); shadows unmeasured; W
 **V1 go/no-go on the engine: GO — comfortably for the scoped vision, and even the ambitious-3D end is
 feasible with standard draw-call discipline** (measured, not hoped). A real-GPU + shadows run is the
 final polish before shipping a Minecraft-tier world, but the engine is not a blocker.
+
+*(WebGPU note for V1: it's a **runtime feature-detect + WebGL2 fallback**, not a build-time fork —
+`WebGPU.isAvailable()` + a real `requestAdapter()`, one codebase, prefer-WebGPU-when-present. But
+"available ≠ faster" (driver-dependent); a first-run micro-benchmark could auto-pick, though
+prefer-when-present is usually fine. A V1 detail, not a decision now.)*
