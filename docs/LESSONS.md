@@ -161,5 +161,6 @@ final polish before shipping a Minecraft-tier world, but the engine is not a blo
 
 *(WebGPU note for V1: it's a **runtime feature-detect + WebGL2 fallback**, not a build-time fork —
 `WebGPU.isAvailable()` + a real `requestAdapter()`, one codebase, prefer-WebGPU-when-present. But
-"available ≠ faster" (driver-dependent); a first-run micro-benchmark could auto-pick, though
-prefer-when-present is usually fine. A V1 detail, not a decision now.)*
+"available ≠ faster" (driver-dependent). **Decided (D35):** runtime feature-detect
+(prefer-WebGPU-when-present, WebGL2 fallback) **+** a `?renderer=`/settings override; the first-run
+micro-benchmark auto-pick was declined.)*

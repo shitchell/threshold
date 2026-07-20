@@ -650,6 +650,21 @@ captures the *why + alternatives* that the spec alone doesn't preserve.
 
 ---
 
+### D35: Renderer selection = runtime feature-detect + manual override (no auto-benchmark)
+
+> How the client picks WebGPU vs WebGL2: at runtime, not build time.
+
+- **Chosen:** (1) **runtime feature-detect** — prefer WebGPU when a real adapter is present
+  (`WebGPU.isAvailable()` + a non-null `requestAdapter()`), else fall back to WebGL2, one codebase;
+  **+ (2)** a **`?renderer=` / settings override** to force GL or GPU. **Declined (3):** a first-run
+  micro-benchmark that auto-picks the *faster* one.
+- **Rationale:** offered the three options (WebGPU-availability default · settings/query-param override
+  · page-load micro-benchmark), user said, "i told it i like the sound of 1 & 2" (declining #3).
+- **Maps to:** V3, G4, P1 · **Refs:** D33; `docs/LESSONS.md` (perf/WebGPU note); the perf harness's
+  `?renderer=` override (the tier-2 seed). *(A V1-facing decision; WebGPU deferred for the POC.)*
+
+---
+
 ### Decisions Requiring Rationale
 
 > Remaining `TBD` rationale (Claude-proposed or arising from review; user hasn't stated a *why*).
