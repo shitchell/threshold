@@ -244,11 +244,12 @@ State has three first-class legs. **Everything is server-authoritative.**
 
 ### PlayerState scoping
 - **PlayerState** = umbrella for a player's mutable state (**Vitals, Statuses, Inventory**, …).
-  Each category is scoped to a session tier: **Realm** (persists across Games — default home for
-  health/status/backpack), **Game** (persists across a Game's Rooms, no leak to other Games), or
+  Each category is scoped to a session tier: **Realm** (persists across Places — default home for
+  health/status/backpack), **Place** (persists across a Place's Rooms, no leak to other Places), or
   **Room** (ephemeral). (**Server** scope exists but crosses Realm isolation → reserved for
-  global/account data; **deferred**.)
-- **Resolution strategy** per category, per Game/Room: `inherit` (use the Realm instance) ·
+  global/account data; **deferred**.) (Scope tiers mirror the region hierarchy — Realm/Place/Room;
+  a **Game** being a `type:'game'` Place, "Place scope" = the per-Game-persistence a Game gets.)
+- **Resolution strategy** per category, per Place/Room: `inherit` (use the Realm instance) ·
   `extend` (Realm + local additions) · `isolate` (fresh local copy; no propagation) · `ignore`.
 - **Inventory is locked** to `inherit`/`extend` — the Realm backpack is always present and always
   travels; a Game may extend (a Room-scoped loadout container) or restrict usability, but may
@@ -487,7 +488,7 @@ See `user-wants.md` — the running parking lot reviewed before any V1 commitmen
 - **Vital / Status** — a tracked quantity / a persistent traveler-attached effect-source.
 - **RoomState** — Game-private, typed, authoritative reducer state (board/question/turn/entities).
 - **RoomOutcome** — per-participant result + room winner/draw, emitted on `resolve`.
-- **PlayerState** — umbrella (Vitals/Statuses/Inventory) scoped Realm/Game/Room via
+- **PlayerState** — umbrella (Vitals/Statuses/Inventory) scoped Realm/Place/Room via
   inherit/extend/isolate/ignore.
 - **Game Manifest** — a Game's declarative contract (validated per-Game; drives the door placard).
 - **Netcode tier** — turn-based / authoritative-snapshot / prediction+reconciliation.

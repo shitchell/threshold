@@ -354,7 +354,7 @@ decisions:
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
   - id: D15
-    name: PlayerState scoped Realm/Game/Room; inventory locked to Realm
+    name: PlayerState scoped Realm/Place/Room; inventory locked to Realm
     rationale: (model) user said, "a player has consistent Realm-level Vitality, Status, Inventory, etc... and each Game/Match can inherit that, inherit + extend ... create their own isolated versions of all of that, or ignore them altogether. I might consider these 'PlayerState' classes/ categories?" (inventory lock) user said, "the only one i might draw a hardcoded block on is inventory lol, just to force that unified experience at least in one small way."
     maps_to:
       - implementations/v0:R4
@@ -369,6 +369,13 @@ decisions:
       - id: fa09f5b3-ad65-4a84-a1f8-dfd688534a81
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    updated_by:
+      - id: 1dc62500-d022-471b-aeb8-2471376efc83
+        date: '2026-07-20T07:28:10.385Z'
+        rationale: Canonical scope-tier naming is Realm/Place/Room (mirrors the region hierarchy), per user — a Game is a type:'game' Place, so 'Place scope' is the per-Game persistence. Historical user quote in the rationale (Game/Match) left verbatim.
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
   - id: D16
     name: Generalized Vitals (no privileged "Health") + event-based damage
     rationale: (generalized) user said, "i might have a general vitality categories/trackers that is easily extensible per game with fields like 'Name', 'Color', 'Max', and 'Drain Rate'" and "what if a separate games wants a similar 'Psychic' tracker?" (mandatory vitality) user said, "it forces each game to at least consider 'hmm, do we want to add whimsy to this game that is typically nothing to do with vitality for the sake of world building' or else just hard opt-out by defining it as doing nothing."
