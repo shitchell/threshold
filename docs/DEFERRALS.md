@@ -18,10 +18,12 @@ Status: `open` · `done` · `superseded`.
 
 | # | Item | Why deferred | Trigger / condition | Logged | Status |
 |---|---|---|---|---|---|
-| DL1 | GVP library is a single document → 48× `W005` (self-document mapping) noise on every `cairn validate` | Splitting docs is org work; noise is not yet obscuring real warnings | **Before Phase 1 close** — split `.gvp/` into guidance + decisions documents (read `cairn/organization.md`), which clears W005 honestly (vs. suppressing) | 2026-07-20 | open |
+| DL1 | GVP library is a single document → 48× `W005` noise | — | Resolved 2026-07-20: split into `project` + `implementations/v0`; residual 9× W005 (project elements intentionally self-contained) suppressed with a documented reason in `.gvp/config.yaml` | 2026-07-20 | **done** |
 | DL2 | `D17` ref points at the `trivia` const, not the `capabilities` property it means (parser can't resolve a nested object key) | cairn ref resolves exported symbols, not literal-object keys | **When the Manifest validator is built (Phase 1)** — re-ref to the real validated structure | 2026-07-20 | open |
 | DL3 | `cairn validate --coverage` shows 546× `W012` (repo identifiers not traced to any decision) | Refs accumulate as we build; POC code predates the GVP lib | **Each phase adds `refs`** (traceability gate); condition: W012 count trends *down* per phase, not up | 2026-07-20 | open |
-| DL4 | Guidance mapping questions from the conversion (e.g. `P1` "smallest-real-slice" mapped to V3 — should it be POC-scoped / re-mapped now that V6 is scoped and V9 exists?) | Needs a human guidance call | **This guidance review** (in progress) — resolve during the pane review | 2026-07-20 | open |
+| DL4 | Guidance mapping questions (e.g. `P1` scoping) | — | Resolved 2026-07-20: `P1` moved into `implementations/v0` and REVERSED to "Plan ahead — YMNI" per user; guidance reviewed in the pane | 2026-07-20 | **done** |
+| DL10 | `C1`/`C2` are typed as GVP **constraints** but are chosen DECISIONS (constraints are *external*; browsers-only + server-authority are decided, already captured by `D2`) | cairn has no in-place category change / element delete → needs a small v0 rebuild; the convergence workflow is about to reshape guiding elements anyway | **Library finalization, after the convergence loop (steps 4–5)** — reclassify (likely fold into/near `D2`; empty the Constraints category) | 2026-07-20 | open |
+| DL11 | `project` has a cosmetic ID gap at principle `P6` (`W009`), since P1/P6 moved to v0 | Closing it means renumbering + rewiring all P-references — not worth it now | **Next full guidance restructure** (low priority) — renumber project principles contiguously, or leave | 2026-07-20 | open |
 
 ## Trigger-gated future work (pulled in on demand — not phased)
 

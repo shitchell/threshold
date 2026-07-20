@@ -1,0 +1,47 @@
+constraints:
+  - id: C1
+    impact: >-
+      For this implementation the only client is a web browser — no native app. (A client-agnostic
+      contract keeps a future non-browser client possible, but v0 targets browsers exclusively.)
+  - id: C2
+    impact: >-
+      For this implementation a standalone server process holds all authoritative state and is the
+      sole mutator; clients render authoritative state and send input. This is the architectural
+      spine that makes network-transparency and cross-client consistency work.
+
+principles:
+  - id: P1
+    statement: >-
+      Especially in this alpha, prefer the smallest slice that genuinely proves or delivers the thing
+      over the polished general version. Build-to-learn: get a real, working vertical slice, learn
+      from it, and generalize only what the slices prove is needed — avoiding speculative
+      over-building. (Scoped to the build phase; this does NOT license framework sloppiness — see
+      project robustness / V9.)
+  - id: P2
+    statement: >-
+      Structure work so course-corrections are cheap: keep seams clean and the durable model
+      separable, so a wrong turn costs a local change, not a ground-up rebuild. The explicit aim is
+      to avoid the "burn it all down and restart" outcome the prior Pente builds hit.
+
+rules:
+  - id: R1
+    statement: >-
+      At most one primary-control surface drives a session at a time. The server enforces this via a
+      verified hand-off handshake and rejects any state-changing action from a non-primary surface.
+      Companion surfaces may hold read/secondary roles, but never a second controller.
+  - id: R2
+    statement: >-
+      All authoritative state changes happen on the server, and only in response to input from a
+      session's current primary surface. Clients never mutate authoritative state directly — they
+      render it and request changes.
+  - id: R3
+    statement: >-
+      An item has ONE canonical definition (single source of truth). Games never patch a shared
+      item's intrinsic values; they extend additively (namespaced) or, for a genuinely different
+      value, define a different item. Per-instance variation lives in instance state, not in forked
+      definitions.
+  - id: R4
+    statement: >-
+      The backpack/inventory is locked to Realm scope — it always travels with the traveler across
+      games. A game may extend it (temporary/loadout items) or restrict usability, but may never
+      isolate or ignore it — enforcing the unified-experience value at the data layer.

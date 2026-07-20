@@ -1,0 +1,29 @@
+meta:
+  multi_document: true
+
+p7_update:
+  document: project
+  patch:
+    principles:
+      - id: P7
+        statement: >-
+          Don't over-YAGNI. When making something generic/extensible costs little now — or even
+          might plausibly be needed later — prefer it over a narrow special-case (typed+tagged
+          nodes, a swappable label, a general event system). The reflexive "you aren't gonna need
+          it" is often wrong on a project this broad; bias toward the cheap generalization that
+          avoids a foreseeable rework. (See also YMNI.)
+
+p1_update:
+  document: implementations/v0
+  patch:
+    principles:
+      - id: P1
+        name: Plan ahead — YMNI (You Might Need It)
+        statement: >-
+          Because of this project's scope and breadth, plan ahead and build in
+          modularity/flexibility/seams anywhere it might even remotely come up — do NOT wait until
+          present conditions prove you need it. By the time the need is proven you have often ALSO
+          just discovered monstrous rework. YAGNI ("you aren't gonna need it") is great right up
+          until you were wrong and are now paying for not planning ahead; here we bias the other way
+          — YMNI. (This is not license to build speculative FEATURES; it means never skimping on the
+          flexibility and seams that keep future needs cheap.)

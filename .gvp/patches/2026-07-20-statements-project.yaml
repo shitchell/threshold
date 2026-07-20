@@ -1,0 +1,104 @@
+goals:
+  - id: G2
+    statement: >-
+      A single foundation supports a wide spectrum of games — text adventures, 2D sidescrollers, 3D
+      worlds, FPS-style games, party/trivia — so any game we want to play can be built on it without
+      a separate engine per genre. Breadth of genre is first-class: the architecture must not
+      privilege one game type at the expense of others.
+  - id: G3
+    statement: >-
+      Building a new game should be mostly composition — a future human or AI assembles ~90% of a
+      game from prebuilt, reusable components (world primitives, HUD, mechanics, input schemes) plus
+      thin bespoke glue. Creating games stays fast and low-friction and does not require deep
+      framework expertise or heavy hand-holding.
+  - id: G4
+    statement: >-
+      Every game is playable across the internet and on a LAN with no per-game networking work; the
+      only difference between local and remote play is where the authoritative server runs.
+      Shared-screen and per-player-view games alike are joinable remotely.
+  - id: G5
+    statement: >-
+      The core architecture holds up for games we haven't imagined yet, so we rarely face a painful
+      ground-up refactor. New game types slot into the existing model (state legs, interpreters,
+      facade, hierarchy) rather than forcing structural change; when a genuine gap appears it is an
+      additive extension, not a rewrite.
+
+values:
+  - id: V1
+    statement: >-
+      We build from small, reusable, combinable parts rather than monoliths. Prefer components that
+      compose over bespoke one-offs; a new capability should usually be a new composition of existing
+      pieces plus minimal glue.
+  - id: V2
+    statement: >-
+      Objects, effects, and mechanics carry meaning ACROSS games — the same item or ability can
+      appear in many games, each interpreting it in its own way. This shared-object interplay is a
+      core source of the universe's magic, not a gimmick.
+  - id: V3
+    statement: >-
+      Favor choices that keep the possibility space open over ones that lock us in. When two options
+      are otherwise close, prefer the one that preserves future optionality and does not foreclose
+      game types or approaches we might later want.
+  - id: V4
+    statement: >-
+      A unified experience and a unified vocabulary across the whole system — shared UI, terminology
+      (Realm/Place/Room, affordance, …), and conventions stay coherent so the universe feels like one
+      thing and contributors share one mental model. Deviations are deliberate and themed, never
+      accidental.
+  - id: V5
+    statement: >-
+      Claims are backed by falsifiable evidence, and reports state observations, not inference.
+      "Works" means an independently-verified observation (a test that goes red when the behavior
+      breaks), never a log line or an optimistic guess; failures, skips, and unknowns are reported
+      plainly and scoped to exactly what was checked.
+  - id: V7
+    statement: >-
+      The project can be picked up — by a future Claude or human — without losing the reasoning
+      behind it. Decisions, rationale, and the alternatives that were weighed are captured durably
+      (GVP, design docs) so context survives beyond any one conversation or contributor.
+  - id: V8
+    statement: >-
+      Every game renders aesthetically on mobile, even where control is awkward for the genre. Mobile
+      is a first-class target for rendering and layout; controls adapt (virtual on-screen overlays)
+      rather than the game assuming a keyboard.
+
+principles:
+  - id: P2
+    statement: >-
+      Where possible, make the wrong thing IMPOSSIBLE by construction — types, encapsulation, opaque
+      interfaces — rather than relying on people or agents to remember a rule. A guarantee the
+      compiler or API enforces beats a convention everyone must uphold.
+  - id: P3
+    statement: >-
+      Keep the semantic/data model (state, items, effects) clean and engine-agnostic; treat rendering
+      as the replaceable layer. Game logic never leaks into the renderer, and the durable model
+      outlives any rendering-tech swap — so a pivot hits presentation, not the core.
+  - id: P4
+    statement: >-
+      When an undesirable state is found — a bug, a failure to follow procedure, etc. — try to
+      consider the overarching pattern: other ways that category of error might resurface, and create
+      generalized solutions rather than overspecific solutions that won't prevent future similar
+      issues.
+  - id: P5
+    statement: >-
+      Reach for (or build) the proper interface for a job rather than a throwaway hack that proves
+      little. If the project needs a real test harness, a real client, or a real abstraction, invest
+      in it and add it to the shared toolkit instead of faking around the gap.
+  - id: P7
+    statement: >-
+      When making something generic/extensible costs little now, prefer it over a narrow special-case
+      (typed+tagged nodes, a swappable label, a general event system). Don't over-abstract
+      speculatively, but take the cheap generalization that avoids a foreseeable rework.
+  - id: P8
+    statement: >-
+      The framework provides sensible defaults and capabilities, but each game has final say over how
+      it uses them. Framework "world capabilities" and defaults guide, they do not prohibit; a game
+      can always opt into interpreting an object or mechanic its own way (e.g. Checkers-with-guns).
+
+rules:
+  - id: R5
+    statement: >-
+      Every test exercises real behavior through real interfaces and asserts an observable outcome
+      that would go RED if the behavior broke. Banned: constant-true assertions, asserting on logs as
+      a proxy for behavior, and coverage without outcome checks. Critical tests get a negative
+      counterpart and a break-it-see-red confirmation.

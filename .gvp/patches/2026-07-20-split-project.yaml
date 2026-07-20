@@ -1,0 +1,182 @@
+# Split patch — ENDURING project-scope elements.
+# Import: cairn import .gvp/patches/2026-07-20-split-project.yaml --into project
+# Organized by category: goals, values, principles, rules.
+# All maps_to targets that remain in project are re-qualified `project:<id>`;
+# targets that moved to the v0 implementation doc are re-qualified `implementations/v0:<newid>`.
+goals:
+  - id: G1
+    name: Shared universe
+    statement: >-
+      One traveler traverses many self-contained games that feel like a single
+      universe — shared UI, character, inventory, and crossover objects. The
+      shared UI components are reusable/shareable but OPT-IN: each game may
+      customize, theme, or omit them per its needs; the default themed
+      components are a convenience, not a mandate.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: G2
+    name: Broad coverage on one engine
+    statement: Text -> 2D -> 3D -> FPS -> party games, all on one foundation.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: G3
+    name: Low-guidance authoring
+    statement: A future human/AI composes a new game ~90% from reusable parts.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: G4
+    name: Network-transparent play
+    statement: Every game playable across the internet and on a LAN.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: G5
+    name: Refactor-resistant foundation
+    statement: A foundation that shouldn't need major architectural rework for future unanticipated games.
+    tags:
+      - inferred-gvp
+    maps_to: []
+values:
+  - id: V1
+    name: Composability
+    statement: Composability.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: V2
+    name: Crossover
+    statement: Crossover.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: V3
+    name: Flexibility / possibility-space
+    statement: Flexibility / possibility-space.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: V4
+    name: Consistency
+    statement: Consistency (unified experience + language).
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: V5
+    name: Evidence/honesty
+    statement: Evidence/honesty.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: V6
+    name: For-funsies
+    statement: >-
+      Fun/enjoyment is a driver — but it shapes ONLY the personality/theming of
+      games and the build experience, NOT the framework's rigor. The framework
+      itself stays robust, well-tested, and coherent regardless of how playful
+      the games on top are.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: V7
+    name: Context/handoff-robustness
+    statement: Context/handoff-robustness.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: V8
+    name: Mobile-inclusivity
+    statement: Mobile-inclusivity.
+    tags:
+      - inferred-gvp
+    maps_to: []
+  - id: V9
+    name: Framework robustness
+    statement: >-
+      The framework is a highly polished, well-oiled machine: robust,
+      well-tested, coherent, strong. Small deferred bugs compound into painful
+      debugging — the opposite of fun — so framework quality is non-negotiable,
+      independent of the for-funsies nature of the games.
+    maps_to: []
+principles:
+  - id: P2
+    name: Construction-enforced guarantees over discipline
+    statement: Construction-enforced guarantees over discipline.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V1
+  - id: P3
+    name: Durable data model, disposable rendering
+    statement: Durable data model, disposable rendering (engine out of game logic).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V3
+  - id: P4
+    name: Nip the pattern, not the symptom
+    statement: Nip the pattern, not the symptom.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V5
+  - id: P5
+    name: Right tools over vanilla hacks
+    statement: Right tools over vanilla hacks.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V3
+  - id: P7
+    name: Generic-over-specific where cheap
+    statement: Generic-over-specific where cheap (typed/tagged nodes; swappable labels).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V1
+  - id: P8
+    name: Games are sovereign
+    statement: Games are sovereign (framework gives defaults, not prohibitions).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G2
+      - project:V3
+rules:
+  - id: R5
+    name: Tests must be falsifiable
+    statement: Tests must be falsifiable (no return-true, no logs-as-proof).
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V5
+  - id: R6
+    name: No silent or untracked deferral
+    statement: >-
+      Nothing is deferred indefinitely or silently. Every deferral records (a) a
+      concrete trigger/condition or timeline for when it will be fixed, and (b)
+      an entry in the deferral ledger that guarantees it resurfaces and is
+      actioned at that trigger — no matter how small it seems.
+    maps_to:
+      - project:G5
+      - project:V9
+  - id: R7
+    name: Surface every finding — if you see it, say it
+    statement: >-
+      Every finding — especially from a review — is reported in full;
+      low-priority or minor items are never silently omitted or dropped.
+      Deferral happens in the open (via "No silent or untracked deferral"),
+      never by omission or by an agent quietly judging something not worth
+      mentioning.
+    maps_to:
+      - project:G5
+      - project:V5
+      - project:V9

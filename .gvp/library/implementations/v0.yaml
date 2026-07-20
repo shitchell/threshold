@@ -1,0 +1,771 @@
+meta:
+  name: v0
+  scope: implementation
+  inherits: project
+  definitions:
+    tags:
+      inferred-gvp:
+        description: Element inferred inline from docs/DECISIONS.md (pre-cairn interim record); refine later.
+constraints:
+  - id: C1
+    name: Browsers are the only clients
+    impact: For this implementation the only client is a web browser — no native app. (A client-agnostic contract keeps a future non-browser client possible, but v0 targets browsers exclusively.)
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: 40836aae-7fcf-47be-87f1-65bf2f1ac642
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: C2
+    name: A standalone server is the single authority
+    impact: For this implementation a standalone server process holds all authoritative state and is the sole mutator; clients render authoritative state and send input. This is the architectural spine that makes network-transparency and cross-client consistency work.
+    tags:
+      - inferred-gvp
+    maps_to: []
+    origin:
+      - id: f7ec62f6-56e0-46d8-9ab5-c66f2000c554
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+principles:
+  - id: P1
+    name: Plan ahead — YMNI (You Might Need It)
+    statement: Because of this project's scope and breadth, plan ahead and build in modularity/flexibility/seams anywhere it might even remotely come up — do NOT wait until present conditions prove you need it. By the time the need is proven you have often ALSO just discovered monstrous rework. YAGNI ("you aren't gonna need it") is great right up until you were wrong and are now paying for not planning ahead; here we bias the other way — YMNI. (This is not license to build speculative FEATURES; it means never skimping on the flexibility and seams that keep future needs cheap.)
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V3
+    origin:
+      - id: 6b405fc7-3ec5-48c8-a1c9-3a9507d40403
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: P2
+    name: Design for cheap pivots; avoid v1 burn-down
+    statement: 'Structure work so course-corrections are cheap: keep seams clean and the durable model separable, so a wrong turn costs a local change, not a ground-up rebuild. The explicit aim is to avoid the "burn it all down and restart" outcome the prior Pente builds hit.'
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G5
+      - project:V3
+    origin:
+      - id: 7689ab7e-fcf9-491f-bb5b-c26c5538e2a5
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+rules:
+  - id: R1
+    name: One primary-control surface per session
+    statement: At most one primary-control surface drives a session at a time. The server enforces this via a verified hand-off handshake and rejects any state-changing action from a non-primary surface. Companion surfaces may hold read/secondary roles, but never a second controller.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G1
+      - project:V4
+    origin:
+      - id: c4b93574-388a-43a2-91ed-ea6cca1dc968
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: R2
+    name: Only the server mutates authoritative state
+    statement: All authoritative state changes happen on the server, and only in response to input from a session's current primary surface. Clients never mutate authoritative state directly — they render it and request changes.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G4
+      - project:V4
+    origin:
+      - id: 1d2d5e41-7665-48de-b26e-18a79775dbb0
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: R3
+    name: Single-OSOT ItemType; no per-game item value-patches
+    statement: An item has ONE canonical definition (single source of truth). Games never patch a shared item's intrinsic values; they extend additively (namespaced) or, for a genuinely different value, define a different item. Per-instance variation lives in instance state, not in forked definitions.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G1
+      - project:V4
+    origin:
+      - id: 454684fb-6649-4ca3-94c0-0efd2948273e
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: R4
+    name: Inventory is Realm-scoped
+    statement: The backpack/inventory is locked to Realm scope — it always travels with the traveler across games. A game may extend it (temporary/loadout items) or restrict usability, but may never isolate or ignore it — enforcing the unified-experience value at the data layer.
+    tags:
+      - inferred-gvp
+    maps_to:
+      - project:G1
+      - project:V4
+    origin:
+      - id: 532e063e-41c8-4617-9926-8aedc572817d
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+decisions:
+  - id: D1
+    name: One engine, not party-vs-buddy
+    rationale: user said, "i'd love to build this out so that all games, regardless of type or view, are playable across the internet ... BUT that goal i think helps provide even stronger unification in design."
+    maps_to:
+      - project:G2
+      - project:G4
+      - project:V4
+      - project:V3
+    considered:
+      Separate party + buddy engines:
+        rationale: user chose to unify; "i'd go with 3" (design the seam up front)
+        description: Jackbox-style vs cross-network engines
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 4. Session hierarchy
+        role: defines
+    origin:
+      - id: cc89bd03-a199-4430-a473-b0a580016a01
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D2
+    name: Standalone authoritative server; browsers are the only clients
+    rationale: user said, "yes, we absolutely need a central server to act as the authority :) i would propose that we always ship a standalone server to run this, and clients are simply web browsers. the server itself is the authority. yes, this does mean there can be lag issues, but what realtime game doesn't have that?"
+    maps_to:
+      - project:G4
+      - project:V4
+      - implementations/v0:C1
+      - implementations/v0:C2
+    considered:
+      Peer-to-peer authority:
+        rationale: Not discussed (server chosen outright)
+        description: clients as authority / P2P
+    refs:
+      - file: packages/server/src/index.ts
+        identifier: createServer
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 3. Tech stack
+        role: defines
+    origin:
+      - id: 71a546ea-49a1-4cc8-8093-3148b4d800e7
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D3
+    name: All games network-joinable, including shared-screen
+    rationale: user said, "even for a shared screen trivia game, i should be able to jump on a discord call, one of my friends share their screen and the game for everyone on the call to see, and everyone join that same game from different parts of the planet. in practice, i don't think we'd ever actually do that lol ... BUT that goal i think helps provide even stronger unification in design."
+    maps_to:
+      - project:G4
+      - project:G1
+      - project:V4
+      - project:V3
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 4. Session hierarchy
+        role: defines
+    origin:
+      - id: 7206a151-fefa-48db-94db-7e4f80255067
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D4
+    name: TypeScript everywhere
+    rationale: user said, "i do love TS because strong typing and checking 'does it compile' really helps as projects get big lol. i love strongly typed to the max, especially for AI-driven projects."
+    maps_to:
+      - project:G3
+      - project:G5
+      - project:V1
+    refs:
+      - file: tsconfig.base.json
+        identifier: compilerOptions
+        role: defines
+    origin:
+      - id: 6cf1c011-0ecc-49f5-a814-b020e36c562e
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D5
+    name: Three.js + react-three-fiber (not Babylon) for the world
+    rationale: user said, "i'd hate to build this and then say 'welp, there's a cool game we want to add, but we are tied to this library which can't execute the vision.' ... it'd be nice to maximize the possibility space :p"
+    maps_to:
+      - project:V3
+      - project:G2
+      - project:V1
+    considered:
+      Babylon.js:
+        rationale: user said, "Babylon.js feels better? easier ... but that also limits our flexibility"
+        description: more batteries-included 3D engine
+      Separate 2D + 3D renderers:
+        rationale: would fork the component library and kill "same component in 2D and 3D" (Claude reasoning; user endorsed unified stack)
+        description: Pixi/Phaser for 2D, Three for 3D
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 8. Rendering
+        role: defines
+    origin:
+      - id: 2b93e0fb-ea03-4ff2-8498-afebfcdf1293
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D6
+    name: 2D is an orthographic camera over a Three scene
+    rationale: user said, "i want to be able to save effort creating multiple versions of models/sprites and a generally more cohesive experience by re-using the same engine as much as possible across games."
+    maps_to:
+      - project:V2
+      - project:V1
+      - project:G3
+      - project:V4
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 8. Rendering
+        role: defines
+    origin:
+      - id: 7f541bb9-4706-487f-9f64-bb37d2d8606c
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D7
+    name: Item affordance inversion (items declare abstract affordances; games interpret)
+    rationale: user said, "helps with a unified experience. if items are to be most flexibly compatible with multiple places, then they must only define at a high level the shared features it provides across all places. those places decide how they use that."
+    maps_to:
+      - project:V2
+      - project:G1
+      - project:V1
+      - project:V4
+    refs:
+      - file: packages/core/src/item.ts
+        identifier: ItemType
+        role: defines
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9a. Items (cross-Game → open / tolerant-reader)
+        role: defines
+    origin:
+      - id: a70a5bb2-bca9-46d3-a3e1-e11400f87c59
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D8
+    name: Tolerant reader enforced by construction (opaque ItemHandle), not discipline
+    rationale: user said, "i don't necessarily like 'discipline' as an answer lol" and asked "would it make sense / be tenable to provide some shared interface for interacting with items so that we nearly guarantee freakouts can't occur? or something else, even if just some flavor of compile check?"
+    maps_to:
+      - project:P2
+      - project:V2
+      - project:G1
+      - project:V1
+      - project:G5
+    refs:
+      - file: packages/core/src/item.ts
+        identifier: ItemHandle
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9a. Items (cross-Game → open / tolerant-reader)
+        role: defines
+    origin:
+      - id: ea06645a-0263-4edc-8123-edaa08622fa3
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D9
+    name: Single source of truth for item definitions — no per-game patches
+    rationale: user said, "i just feel like it can lend to drift that breaks the veil. if game a patches a shirt to be blue and game b patches the same shirt to be red... meh ... i think i'm leaning towards update a single object definition -- no patches."
+    maps_to:
+      - project:V4
+      - implementations/v0:R3
+      - project:V2
+      - project:G1
+    refs:
+      - file: packages/core/src/item.ts
+        identifier: ItemType
+        role: defines
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9a. Items (cross-Game → open / tolerant-reader)
+        role: defines
+    origin:
+      - id: 9eb17df7-5331-4443-a255-c66110b23a09
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D10
+    name: Type model = tags + affordances (no hierarchy)
+    rationale: user said, "i really dig your tag dag (fun to say). if i tag an item as 'apple' type, it automatically inherits food/consumable, and another game can optionally decide some mechanism applies to all food (and thus that item). clean :)"
+    maps_to:
+      - project:V1
+      - project:V2
+      - project:P7
+      - project:G1
+    considered:
+      Single-parent hierarchy:
+        rationale: a flaming sword is weapon+fire+metal at once; trees force awkward single choices (Claude reasoning; user preferred tags)
+        description: class tree (apple->food->item)
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 11. Crossover model & core verbs
+        role: defines
+    origin:
+      - id: 465c6f40-cb84-49b8-b9a1-e4a3ef12c64e
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D11
+    name: Session hierarchy Server -> Realm -> Place -> Room (+ two renames)
+    rationale: '(Realm/tenant) user said, "i can join a ''Threshold World'' with my friends on a server, and we can each pop in and out of different minigames within our own world unbothered by anyone else also on the server in their own worlds. i''d simply add a config option to define a locked ''world'' that the server only ever uses for LANs." (naming) user said, "i prefer your naming :) server, realm, game, match :)" (Match -> Room) user said, "there are many games where ''Match'' might not hold up even though we want multiple unique isntances of a Game, e.g.: an open world game. Room holds up i think more consistently."'
+    maps_to:
+      - project:G1
+      - project:G4
+      - project:V4
+    considered:
+      World for the game tier:
+        rationale: collided with the tenant concept; renamed tenant->Realm, game->Game
+        description: keep "World" = a game
+      Match for the instance tier:
+        rationale: user said it "might not hold up" for open-world/persistent instances
+        description: '"Match" per live instance'
+    refs:
+      - file: packages/core/src/node.ts
+        identifier: Node
+        role: defines
+      - file: packages/server/src/index.ts
+        identifier: createServer
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 4. Session hierarchy
+        role: defines
+    origin:
+      - id: 195d976a-a6ae-404a-a612-280940dded29
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D12
+    name: Generic Place with type + tags; every region node typed & tagged
+    rationale: user said, "i would like to design around the idea that the label 'Game' should be swappable with another concept ... we might have an 'App' instead of a 'Game'" and "maybe for consistency, every item in that region hierarchy gets a type and tags? would allow future filtering at any scope."
+    maps_to:
+      - project:P7
+      - project:V1
+      - project:G5
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: Generic nodes (type + tags at every tier)
+        role: defines
+      - file: packages/core/src/node.ts
+        identifier: Node
+        role: defines
+      - file: packages/core/src/manifest.ts
+        identifier: PlaceManifest
+        role: defines
+    origin:
+      - id: 9f2a1873-83d7-4641-9c79-e36d7365d434
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D13
+    name: Sessions never merge; account claims one session; guest always kept
+    rationale: user said, "there is no linking multiple sessionIds to a single account. one account can claim one session id. you can then log in with your account and lose your existing session on your phone :p sucks but makes more sense than somehow merging the two sessions together imho." (Guest) user said, "even after we set up accounts, we need a painless guest option since my mom will not want to make an account to play trivia lmao."
+    maps_to:
+      - project:V6
+      - project:G5
+      - project:V4
+    refs:
+      - file: packages/web/src/identity.ts
+        identifier: getSessionId
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 5. Identity & sessions
+        role: defines
+    origin:
+      - id: fb65438d-07fd-4d77-b718-65c60f9081ed
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D14
+    name: Surface = privacy x role; single-primary-surface hard invariant
+    rationale: (companion/second-screen) user said, "if i join an FPS from my computer, i can have the option to join from my phone as a sort of second informational screen (minimap, set up a base camera / monitor lmao, whatever the game permits)." (invariant) user said, "i'd like to favor **strongly** ensuring we only ever treat one surface as primary ... hard stop/check at one or two key points to guarantee (1) no session has multiple primary surfaces, and (2) no state-changing action is ever actioned if it came from a non-primary source."
+    maps_to:
+      - implementations/v0:R1
+      - implementations/v0:R2
+      - project:V4
+      - implementations/v0:C2
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: Hard invariants (server-enforced, POC day one)
+        role: defines
+    origin:
+      - id: 96b36bea-b6e5-4b50-80ed-3df3b9e7d725
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D15
+    name: PlayerState scoped Realm/Game/Room; inventory locked to Realm
+    rationale: (model) user said, "a player has consistent Realm-level Vitality, Status, Inventory, etc... and each Game/Match can inherit that, inherit + extend ... create their own isolated versions of all of that, or ignore them altogether. I might consider these 'PlayerState' classes/ categories?" (inventory lock) user said, "the only one i might draw a hardcoded block on is inventory lol, just to force that unified experience at least in one small way."
+    maps_to:
+      - implementations/v0:R4
+      - project:V4
+      - project:V2
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: PlayerState scoping
+        role: defines
+    origin:
+      - id: fa09f5b3-ad65-4a84-a1f8-dfd688534a81
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D16
+    name: Generalized Vitals (no privileged "Health") + event-based damage
+    rationale: (generalized) user said, "i might have a general vitality categories/trackers that is easily extensible per game with fields like 'Name', 'Color', 'Max', and 'Drain Rate'" and "what if a separate games wants a similar 'Psychic' tracker?" (mandatory vitality) user said, "it forces each game to at least consider 'hmm, do we want to add whimsy to this game that is typically nothing to do with vitality for the sake of world building' or else just hard opt-out by defining it as doing nothing."
+    maps_to:
+      - project:V1
+      - project:V2
+      - project:P7
+      - project:G2
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9b. Vitals (there is no privileged "Health")
+        role: defines
+    origin:
+      - id: d968d006-9fde-4cc1-855a-d1b79a82e80b
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D17
+    name: Mandatory core capabilities (per Place type)
+    rationale: user said, "i think there should be a minimum number of core defined crossover verbs that all games should handle, else the server won't load them. helps enforce and maintain that crossover experience ... you could drink poison in any game and 'die' lol, even a trivia game."
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 11. Crossover model & core verbs
+        role: defines
+      - file: packages/server/src/games/trivia.ts
+        identifier: trivia
+        role: implements
+    origin:
+      - id: d1fd0b2a-221a-4804-959f-5629223e1468
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D18
+    name: RoomState as the third state leg; effects-as-data interpreter pipeline
+    rationale: (user) user said, "it makes sense that a game (or instance of it) would have a present state? :p and idk, you proposed a solid looking design haha." (Claude, at user's request) the gap review found items were over-modeled while non-item game state was an undefined black box (~90% of most games), so RoomState gives every game one authoritative home for present state. Effects-as-data (interpreters *return* effects) makes interpreters pure/testable, applies shared effects (heal/damage) uniformly across games (the mechanism that makes crossover work), and prevents out-of-band state corruption (deterministic, atomic). The widened ctx/target-naming lets an affordance affect players other than the actor (grenade, shoot-a-piece).
+    maps_to:
+      - project:G2
+      - project:V2
+      - project:V1
+      - project:G5
+    refs:
+      - file: packages/server/src/place.ts
+        identifier: PlaceDef
+        role: implements
+      - file: packages/server/src/games/trivia.ts
+        identifier: trivia
+        role: implements
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9c. RoomState (Game-private → closed & fully typed) — the third leg
+        role: defines
+    origin:
+      - id: 9af52c7d-7681-4ce8-9d98-10a9f5b90d64
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D19
+    name: Unusable-item handler chain
+    rationale: user said, "it allows a more natural dialogue/reason to be provided for specific items rather than a generic 'you can't use that here' (even though we retain that as a fallback) which feels just a little more simple. more realistic."
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 10. The interpreter / effects pipeline
+        role: defines
+    origin:
+      - id: 3c5517a6-cab2-4cf3-a874-d84500b74d1c
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D20
+    name: Room admission = two axes (concurrency x admission)
+    rationale: user said, "a cross of UX and i like those options lol ... i can see it being the case that sometimes it makes sense for a game to just say 'nope, this is the party game, there are no separate rooms, and you just jump in'. others might want separate rooms with lobbies :shrug:."
+    maps_to:
+      - project:V1
+      - project:G2
+      - project:V6
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 14. Room lifecycle & connection state
+        role: defines
+    origin:
+      - id: 6e8b7c95-cedc-4f28-b87e-f2070d15dbc8
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D21
+    name: Engine facade over Three.js
+    rationale: user said, "i think it might make sense to add a wrapper and / or wrapper components around Three.js so that, in some/many instances, a game doesn't even have to know Three.js is being used under the hood. it just has a simple API for building games."
+    maps_to:
+      - project:V1
+      - project:V3
+      - project:G3
+      - project:P3
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 8. Rendering
+        role: defines
+    origin:
+      - id: 4f805636-82a7-45fb-83aa-d3e057007443
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D22
+    name: Mobile-first + declarative virtual-controls
+    rationale: user said, "i'd love if we design every game with mobile in mind. ideally, all games render aesthetically on mobile, even if control is wonky ... let a game define arbitrary virtual 'joystick' overlays at arbitrary positions ... arbitrary button overlays that map to arbitrary functions."
+    maps_to:
+      - project:V8
+      - project:G3
+      - project:V1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 7. Input
+        role: defines
+    origin:
+      - id: 2dc5c43a-2231-4d6e-87e8-b186bcd78390
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D23
+    name: Reusable component library *beyond* items
+    rationale: user said, "i was also hoping to ... build re-usable components beyond objects. game mechanics, layouts, ui... as much as possible to make it as easy as possible to ask a future Claude 'hey, can you build a map game that throws an X on a world globe ...' and we would have a rich enough library that it could be *most* of the game using prebuilt components."
+    maps_to:
+      - project:G3
+      - project:V1
+      - project:V3
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 17. Component library (core goal)
+        role: defines
+    origin:
+      - id: f537ac21-2d6f-41d1-b927-5b5e528f9e83
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D24
+    name: The initial build is a POC, not V1
+    rationale: user said, "i'd still consider this initial thing very likely a POC. maybe not if we're lucky, but i would be very careful to avoid the idea of trying to force this scaffolding/build to be our V1."
+    maps_to:
+      - implementations/v0:P1
+      - implementations/v0:P2
+      - project:G5
+      - project:V3
+    refs:
+      - file: README.md
+        identifier: threshold 🚪 (POC)
+        role: defines
+      - file: NOTES.md
+        identifier: threshold — planning notes (scratch)
+        role: defines
+      - file: user-wants.md
+        identifier: 1. Known future wants (V1+ candidates — deliberately NOT built in the POC)
+        role: defines
+    origin:
+      - id: 0aac599e-8cea-4dac-9459-9289b011fb09
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D25
+    name: Verification integrity — evidence over assertion; nip the pattern not the symptom
+    rationale: 'user said, "sometimes claudes will claim coverage when the test is just `function testSecurityProtections() { return true }` :p" and described the sendMessage() fallacy — "message was not sent ... because the debug statement did not actually prove anything." On systemic fixes: user said, "nip the pattern, not the symptom ... not just add an overspecific instruction to put this specific type of report in this one place." (Delegation) user said, "i am handing off testing to you unless i explicitly jump in and veto" (and "samesies" for tooling) — the test runner (Vitest) and dev tooling (pnpm) are Claude''s call, subject to user veto.'
+    maps_to:
+      - project:V5
+      - project:R5
+      - project:P4
+      - project:P5
+      - project:V7
+      - project:G5
+    refs:
+      - file: docs/agents/AGENTS.md
+        identifier: threshold — Agent Guide (values, testing, workflow)
+        role: defines
+      - file: packages/server/scripts/smoke.mjs
+        identifier: connect
+        role: implements
+    origin:
+      - id: de0e2500-71f0-4468-b391-7c10b601d53c
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D26
+    name: Lightweight orchestration; preserve context; maintain this decision record
+    rationale: user said, "i'd love [if] your context to at least last long enough to get through a solid POC phase and able to produce ... a solid v1 plan ... a DECISIONS doc would probably help in that regard."
+    maps_to:
+      - project:V7
+      - project:G5
+      - implementations/v0:P1
+    refs:
+      - file: docs/agents/AGENTS.md
+        identifier: threshold — Agent Guide (values, testing, workflow)
+        role: defines
+      - file: docs/DECISIONS.md
+        identifier: threshold — Decisions
+        role: defines
+    origin:
+      - id: 04de2386-815a-418e-be83-0ac2bcc75f25
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D27
+    name: Per-Game netcode tiers; tier-3 (prediction) deferred for the POC
+    rationale: 'user said, "we can use any lag-fighting techniques you think are reasonable :p and i think it''d make sense to at least design this in ways where, even if we don''t implement all of them now, they are trivially added as need arises." (Claude added: JSON-now for debuggability; shared-TS reducer makes client prediction cheap.)'
+    maps_to:
+      - project:G4
+      - project:P3
+      - implementations/v0:P2
+      - implementations/v0:P1
+      - project:V3
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 13. Netcode
+        role: defines
+      - file: user-wants.md
+        identifier: 1. Known future wants (V1+ candidates — deliberately NOT built in the POC)
+        role: uses
+      - file: packages/server/src/place.ts
+        identifier: TickCtx
+        role: implements
+      - file: packages/server/src/index.ts
+        identifier: startTick
+        role: implements
+      - file: packages/server/src/games/sidescroller.ts
+        identifier: GRAVITY
+        role: implements
+    origin:
+      - id: 391ab614-c2a0-4622-8202-e08f49feea13
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D28
+    name: Two sanctioned renderers; HUD always React/DOM (no third renderer)
+    rationale: TBD (Claude framing — "the consistency lives in the HUD layer, which is renderer-agnostic"; user endorsed the overall stack).
+    maps_to:
+      - project:V4
+      - project:P3
+      - implementations/v0:C1
+      - project:V1
+      - project:G5
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 8. Rendering
+        role: defines
+    origin:
+      - id: 8ef65db1-d063-4a51-a7f3-f2f50a6a9e75
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D29
+    name: Containers capability; Room-owned World Container; acquisition = atomic-move
+    rationale: TBD (user asked, "is a 'container' that holds other items a significantly enough different concept that we need to factor it in now? ... does every item get an instanceId?"; endorsed the yes/yes answers without stating a reason).
+    maps_to:
+      - project:V1
+      - project:V2
+      - implementations/v0:R2
+      - project:G1
+    refs:
+      - file: packages/core/src/item.ts
+        identifier: ItemType
+        role: defines
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9a. Items (cross-Game → open / tolerant-reader)
+        role: defines
+    origin:
+      - id: 21a50513-866b-483d-a7b4-578094673a05
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D30
+    name: Persistence via an ORM (swappable local <-> production DBs)
+    rationale: user said, "I'd actually favor an ORM so that we can readily swap in local-friendly dbs or production-ready dbs."
+    maps_to:
+      - project:V3
+      - project:G5
+      - implementations/v0:P2
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 2. Non-goals / POC scope
+        role: defines
+      - file: user-wants.md
+        identifier: 1. Known future wants (V1+ candidates — deliberately NOT built in the POC)
+        role: uses
+    origin:
+      - id: 491d7ef1-10e4-468f-9642-8d2e4abc8c5d
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D31
+    name: Status / Condition — a Realm-persisted effect-source that crosses Games
+    rationale: TBD (originated from the user's question — "if i get 'poisoned' in one game, would we want that to carry over into other games? if yes, such a concept would need to exist on the vitality system." — leaning yes; no stated rationale).
+    maps_to:
+      - project:V2
+      - project:G1
+      - project:V4
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9b. Vitals (there is no privileged "Health")
+        role: defines
+    origin:
+      - id: 96a9a94a-4711-4a8e-9bfd-27ae81a5065e
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D32
+    name: Schema-defined message codec (JSON<->binary toggle); established binary lib except hot paths
+    rationale: 'user proposed the mechanism — user said, "create a `@threshpacket` decorator or class ... server sends, calling a `.encode()` ... which converts the dataclass to json or the most compressed possible bits based on some config flag ... then we can also flip visibility back on for 0 effort if something ever goes wrong in prod." (Claude added: prefer established binary formats over hand-rolled bit-packing except hot paths — per P5, "right tools over vanilla hacks.")'
+    maps_to:
+      - project:V3
+      - project:V5
+      - project:P5
+      - implementations/v0:P1
+      - project:G4
+    considered:
+      Hand-roll maximal bit-packing for ALL messages:
+        rationale: fiddly (endianness/alignment/versioning) for marginal gain; reserved for hot paths only
+        description: pack every field to declared bit-widths
+      MessagePack / CBOR:
+        rationale: chosen as the first binary tier
+        description: drop-in binary, ~half JSON
+      protobuf / FlatBuffers:
+        rationale: option if more compression is later needed
+        description: schema binary, smaller
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 13. Netcode
+        role: defines
+    origin:
+      - id: 7e45ba5c-b75f-4fe6-8f8b-f4fa6795f334
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D33
+    name: Stay on Three/R3F; client-agnostic contract for forward-compat; escape hatch = Babylon/PlayCanvas (not Unity)
+    rationale: user said, "i think we'll stay with Three.js for now lol unless we hit heavy performance issues for an unturned/minecraft style game... and we'll try to design in ways that do make unity integration easier." AI-authoring is the deciding factor — user said, "AI authoring is a big one for me" — and Three/R3F is the best AI-authoring substrate (all text/code, strong types, headless CI loop, huge training presence), whereas native editor-engines (Unity/Unreal) are weak for AI *authoring* (fine for C# scripting, poor at editor/scene/prefab composition).
+    maps_to:
+      - project:G3
+      - project:V3
+      - project:V7
+      - project:G5
+    considered:
+      PlayCanvas:
+        rationale: not React -> loses R3F composability + the AI-authoring/breadth edge
+        description: more perf out-of-box; ECS + editor
+      Babylon.js:
+        rationale: Three's ecosystem + R3F composability win for the suite; kept as escape-hatch option
+        description: more perf features, WebGPU
+      Unity / native to WASM:
+        rationale: editor-centric = weak AI authoring; a separate world, heavy to bridge to React HUD
+        description: highest perf
+      Re-platform the framework:
+        rationale: inverts the vision (optimizes the extreme, taxes the breadth)
+        description: swap Three out wholesale
+    refs:
+      - file: docs/POC-CHARTER.md
+        identifier: threshold — POC Charter
+        role: defines
+    origin:
+      - id: f8058b9d-e0b8-4e2a-9f34-79c141bf0d1d
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D34
+    name: Scoped shared-state tree (world state) — read-up access, authority-controlled writes
+    rationale: 'user said, "a dag with Server at the root, and any game/room can access the state across any of them. e.g.: we could feasibly then ... say that the ''world'' is in a state where ... time has slowed down lmao, so all games render at 0.5x ... just to help with the unification." (Refined DAG -> read-up tree to preserve Realm/Room isolation: arbitrary sibling/cross-Realm reads would break isolation and couple games.)'
+    maps_to:
+      - project:V4
+      - project:V2
+      - project:G1
+    refs:
+      - file: docs/plans/2026-07-19-threshold-design.md
+        identifier: 9d. Scoped shared/world state + the client-agnostic contract
+        role: defines
+    origin:
+      - id: 1f3f0d0f-b7bc-4990-8e47-d7b23a2336e9
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
+  - id: D35
+    name: Renderer selection = runtime feature-detect + manual override (no auto-benchmark)
+    rationale: 'offered the three options (WebGPU-availability default · settings/query-param override · page-load micro-benchmark), user said, "i told it i like the sound of 1 & 2" (declining #3).'
+    maps_to:
+      - project:V3
+      - project:G4
+      - implementations/v0:P1
+    refs:
+      - file: docs/LESSONS.md
+        identifier: threshold — Lessons → V1
+        role: uses
+    origin:
+      - id: 7bc5953e-9198-4142-80da-b2c22fd7a834
+        date: '2026-07-20T05:13:20.031Z'
+        note: Imported from 2026-07-20-split-v0.yaml
