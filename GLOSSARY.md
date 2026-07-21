@@ -32,7 +32,9 @@ concepts solidify. Add terms as we coin them.
      broadcast. Nearly free.
   2. **authoritative-snapshot** — server broadcasts periodic world snapshots.
   3. **prediction + reconciliation** — clients predict locally and correct against the
-     authority to hide latency. Only real-time-across-the-internet needs this.
+     authority to hide latency. Only real-time-across-the-internet needs this. A client-only
+     layer (strict superset of the architecture) → **deferred for the POC** (which stays
+     latency-tolerant: LAN / local server).
 - **Client-side prediction** — a client shows the result of its own input immediately
   without waiting for the server round-trip.
 - **Reconciliation** — smoothly correcting a client's predicted state when the
@@ -59,11 +61,13 @@ concepts solidify. Add terms as we coin them.
     (server-enforced):** ≤1 primary-control surface per session, ever, via a verified handoff
     handshake; state-changing actions from non-primary surfaces are rejected (see NOTES → Hard
     invariants).
-- **Participant** — a connected person's seat in a Match. Owns an input source (virtual
-  controller), a **traveler** (character + backpack), and **one or more surfaces** (each with a
-  privacy + role). The person-level entity that `View`/`Surface`/input all attach to. All the
-  Participant's surfaces render *assigned views* of the same server-authoritative stream, so
-  they stay in sync for free (no new machinery; still nothing to merge).
+- **Participant** — a person's **seat in a Realm**: a connected person (`sessionId`) owning an
+  input source (virtual controller), a **traveler** (character + backpack), and **≥1 surface**
+  (each with a privacy + role). A Participant **may ALSO occupy a seat in a Room**. Realm-level,
+  not Room-bound — so hub trading and the traveler/backpack have a well-defined owner outside any
+  Room. The person-level entity that `View`/`Surface`/input all attach to. All the Participant's
+  surfaces render *assigned views* of the same server-authoritative stream, so they stay in sync
+  for free (no new machinery; still nothing to merge).
 - **Device pairing** — lightweight, account-free flow to attach another device (usually a
   phone) to an existing Participant as a private surface: phone joins with the same name →
   host surface asks *"Someone joined from `<Prettified UA>` — is this you?"* → seated player
@@ -96,12 +100,23 @@ concepts solidify. Add terms as we coin them.
   from the shared vocabulary.
 - **Stat / vocabulary term** — an abstract, game-neutral quantity an affordance references
   (e.g. `vitality`, not `health`). Part of the shared vocabulary each game interprets.
-- **Representation** — how an item is drawn in a given context: `mesh3d`, `sprite2d`,
-  `glyph`, `emoji`. Default: reuse the 3D mesh flattened by an orthographic camera in 2D;
-  supply a bespoke 2D sprite only for a deliberately different look.
+- **Representation** — how an item is drawn in a given context, with a fallback chain
+  `mesh3d → sprite2d → glyph → emoji → name`. Default: reuse the 3D mesh flattened by an
+  orthographic camera in 2D; supply a bespoke 2D sprite only for a deliberately different look.
 - **Interpreter** — a per-game mapping from abstract affordances → that game's concrete
   mechanics (e.g. `vitality` ⇒ `+HP` in a sidescroller, ⇒ `+1 guess` in trivia). New game
   ⇒ new interpreter, not new items.
+- **Effect** — the **data an interpreter emits** (it does not mutate state); each Effect names
+  its subject/target (e.g. `{heal:{target:actor, vital:health, amount:20}}`,
+  `{"trivia:grantGuess":{target:actor, n:1}}`). Using an affordance runs server-side through the
+  **trigger → guard → interpret → apply** pipeline: *trigger* (a player uses a verb on an
+  instance) → *guard* (input gates + does the Game interpret it + item satisfies required
+  props/world-capabilities; fail → unusable-handler chain) → *interpret* (the Game's pure
+  interpreter returns `Effect[]`) → *apply* (a dispatcher routes shared `heal`/`damage` → Vitals,
+  namespaced effects → the Game's RoomState reducer, instance mutations → the instance;
+  sequential, one transaction, all-or-nothing). The interpreter's frozen **`ctx`** carries
+  `item` (ItemHandle), `actor`, `target(s)`, `participants`, a Game-typed **RoomState read-view**,
+  and `worldQuery`.
 - **Semantics / Representation / Netcode** — the three layers we keep separated behind
   stable interfaces. Semantics (durable data model) survives pivots; representation is the
   disposable layer.
@@ -119,6 +134,11 @@ concepts solidify. Add terms as we coin them.
   tags) + optional capacity. The **backpack IS the first Container**; chests, quivers,
   wallets, magazines, and equipment-slots all reuse it. Nesting falls out (containers hold
   containers by reference).
+- **World Container** — the **Room owns a root Container**: ground loot, board pieces, and
+  spawned pickups are instances in a Room-owned container (not a backpack). Acquisition uses the
+  trading atomic-move primitive (server-serialized → race-free) and is **fallible** — on
+  `accepts`/capacity rejection it routes to a **can't-acquire handler** (mirrors the
+  unusable-handler chain) with a **drop-to-world fallback**.
 - **Currency / stacking** — no new concept: an item tagged `currency` (or any stackable) with
   a `quantity` in instance state, not N separate instances.
 - **ItemHandle** — the opaque accessor that is the ONLY surface game code touches. Exposes
@@ -128,10 +148,17 @@ concepts solidify. Add terms as we coin them.
 - **Backpack / Inventory** — a player-owned collection of ItemInstances that persists as the
   traveler moves between Games within a Realm (a Game may not *use* everything, but carries
   it).
-- **Core verb (mandatory)** — a verb every Game MUST address or the server refuses to load
-  it (enforces the crossover experience). Tiny, tweakable list: `enter`, `exit`,
-  `eliminated`/`die`, `resolve` (reach an end/win state), `acquire`, `vitality`. A Game may
-  formally `optOut` (declare it does nothing) rather than implement real behavior.
+- **Vocabulary** — the shared language items and Games speak: a small curated **core** (verbs
+  like `consume`/`equip`/`throw`, stat terms like `vitality`; defined in the design doc) plus
+  **namespaced game-local extensions** (`drawing:brush.toeShape`). Items declare abstract
+  affordances in it; each Game interprets them → local mechanics.
+- **Core capability (mandatory)** — a capability every Game MUST address or the server refuses to
+  load it (enforces the crossover experience). Tiny, tweakable list: `enter`, `exit`,
+  `eliminated`/`die`, `resolve` (reach an end/win state), `acquire`, `vitality`. Note `vitality`
+  is a mandatory *capability acknowledgment* ("do you have a notion of vitality?") — **NOT** an
+  action verb. A Game may formally `optOut` (declare it does nothing) rather than implement real
+  behavior. The required set is **keyed by Place `type`** (§4): this is the `type:'game'` set;
+  other Place types define their own smaller sets.
 - **Optional verb (degradable)** — every other verb; graceful degradation applies when a
   Game doesn't interpret it.
 - **World capability** — advisory tag on a verb (`needs-space`, `needs-targets`,
@@ -155,33 +182,51 @@ concepts solidify. Add terms as we coin them.
 ## Session hierarchy (multi-tenancy)
 
 ```
-Server → Realm → Game → Match
+Server → Realm → Place → Room
 ```
 
 - **Server** — the process / authority / one URL (also defined under networking).
 - **Realm** — an isolated tenant on the server: a group of friends' shared space,
   invisible to other Realms on the same server. The **traveler + backpack persist at this
-  level**, across Games. Config: a server may be **locked to a single implicit Realm**
+  level**, across Places. Config: a server may be **locked to a single implicit Realm**
   (LAN convenience — skips the "pick a Realm" step).
-- **Game** — a single game reachable from the hub (Checkers, Trivia, UnturnedClone); its
-  own rules, render topology, netcode tier, and interpreters. Contains one or more Matches.
-  (Renamed from "House"; and note this is the tier formerly colliding with "World.")
+- **Place** — a destination reachable from the hub, with a **`type`** (`game`, `app`, …); a
+  **Game** is a Place of `type:'game'` (Checkers, Trivia, UnturnedClone) — the only type built
+  so far. Declares its own rules, render topology, netcode tier, interpreters, and `RoomState`
+  shape, and **contains ≥1 Room.** Future non-game types (a chat, a shared whiteboard) are just
+  other Place types.
+- **Node (region hierarchy)** — every tier (Realm/Place/Room, nominally Server) is a Node
+  carrying `{ id, type, tags }`. This buys **filtering at any scope** (the hub filters Places by
+  `type`/tag — `type:game & tag:strategy`; Realms and Rooms are likewise taggable) and
+  **per-type contracts** (the mandatory core capabilities are keyed by Place `type`: a
+  `type:'game'` node requires the game core set, a passive `zen-garden` app might require only
+  `enter/exit`). Reuses the item **tags** philosophy for system-wide consistency.
 - **Game Manifest** — a Game's **declarative contract**, readable without running it. Carries
-  identity (name/theme/art), render topology + renderer, netcode tier, Match admission (both
-  axes), player min/max + roles, vitals config, HUD config, interpreted/opted-out verbs, and
-  surface requirements (e.g. `requiresPrivateSurface`). Triple duty: (1) the server
-  **validates** it at load and refuses the Game if mandatory core verbs are unaddressed; (2)
-  the hub **renders the door placard** from it (*"👥 2–8 · ⚠ Food drains · 🔒 needs your
-  phone"*); (3) **drives** admission, HUD assembly, and surface-pairing prompts.
-- **Match** — a live session/instance of a Game (join · spectate · create · **rejoin**).
-  Default on entering a Game with an active Match: **wait-and-watch (spectate)**.
-- **Match admission (two axes)** — how you get into a Match:
-  - *Concurrency:* single-match vs **multi-match** (many concurrent Matches).
+  identity (name/theme/art), render topology + renderer, netcode tier, Room-admission (both
+  axes), player min/max + roles, vitals config, HUD config, **RoomState shape**,
+  interpreted/opted-out verbs, surface requirements (e.g. `requiresPrivateSurface`), and
+  **disconnect/reap policy**. Triple duty: (1) the server **validates** it at load and
+  **refuses that Game per-Game, not the whole Server** if mandatory core capabilities are
+  unaddressed (rendering a **disabled door placard with the reason**); (2) the hub **renders the
+  door placard** from it (*"👥 2–8 · ⚠ Food drains · 🔒 needs your phone"*); (3) **drives**
+  admission, HUD assembly, and surface-pairing prompts.
+- **Room** — a live instance of a Place (join · spectate · create · **rejoin**). "Room" (not
+  "Match") because instances aren't always bounded contests (open-world, persistent instances).
+  Default on entering a Game with an active Room: **wait-and-watch (spectate)**.
+- **Room admission (two axes)** — how you get into a Room:
+  - *Concurrency:* single-room vs **multi-room** (many concurrent Rooms).
   - *Admission:* `open-join` · `lobby` · `spectate-and-wait` (join only on an event, e.g.
     next round) · `spectate-only`.
-  - Friendly presets on top: *Multi-room* = multi-match + open-join; *Lobby* = lobby;
-    *spectateAndWait* = spectate-and-wait; *default* = single-match + open-join. (Compose:
-    multi-match + spectate-and-wait = many Chess Matches joinable only between rounds.)
+  - Friendly presets on top: *Multi-room* = multi-room + open-join; *Lobby* = lobby;
+    *spectateAndWait* = spectate-and-wait; *default* = single-room + open-join. (Compose:
+    multi-room + spectate-and-wait = many Chess Rooms joinable only between rounds.)
+- **Connection state / disconnect policy / rejoin / seat materialization** — per-Participant
+  connection state (`connected | disconnected-grace | gone`); a per-Game **disconnect policy**
+  (`freeze | forfeit | skip-turn | pause-room`) + **room-empty policy** (reap-immediately vs
+  keep-N-min); **rejoin** = reattaching to a still-live Room (Room-scoped state held server-side
+  across the grace window; only *ending* the Room discards it; Realm-scoped state always
+  persists); **seat materialization** = a build-time `onParticipantJoin(room)` hook minting an
+  initial seat/PlayerState (spectator→participant promotion).
 
 ## Universe / experience
 
@@ -211,32 +256,81 @@ Server → Realm → Game → Match
   Game declares a **HUD config**: which modules are *available*, their position, style/
   theme, and trigger (always-on / on-demand / event-driven). Default theme + per-Game
   override. Kept even when mechanically irrelevant, to preserve the shared-universe vibe.
-- **Vitals module** — an *optional* framework implementation of the `vitality` core verb.
+- **Vitals module** — an *optional* framework implementation of the `vitality` core capability.
   **There is no privileged "Health"** — only **Vitals**, each declared as
   `{ id, label, color, min=0, max=100, initial, drain?, onZero?, scope, visible?, icon?,
   criticalThreshold? }`. `health`/`hunger`/`thirst`/custom `psychic`/`sanity` are all just
   Vitals; a Game declares the *set* it wants in its Manifest. Inter-vital effects ("hunger
   empty → drains health") are just event-based **sources**. Damage/heal is a general
   event-based system (fall, drain, poison, a Checkers-gun hit are all sources emitting
-  `damage`/`heal` against a vital). Core verb = mandatory acknowledgment; Vitals module =
+  `damage`/`heal` against a vital). Core capability = mandatory acknowledgment; Vitals module =
   the batteries-included way to satisfy it.
 - **PlayerState** — umbrella for a player's mutable state (**Vitals, Statuses, Inventory**,
-  …). Any category can be **scoped** to a session tier: **Realm** (persists across all Games —
-  default home for health/status/backpack), **Game** (persists across that Game's Matches, no
-  leak to other Games), or **Match** (ephemeral). (**Server** scope exists as the outermost
+  …). Any category can be **scoped** to a session tier: **Realm** (persists across all Places —
+  default home for health/status/backpack), **Place** (persists across a Place's Rooms, no
+  leak to other Places), or **Room** (ephemeral). (**Server** scope exists as the outermost
   tier but crosses Realm isolation → reserved for global/account data; **deferred**.)
-- **PlayerState resolution strategy** — how a Game/Match handles each PlayerState category:
+- **PlayerState resolution strategy** — how a Place/Room handles each PlayerState category:
   **inherit** (use the Realm instance directly) · **extend** (inherit Realm + add local, e.g.
   Realm `health` + Game-local `psychic`) · **isolate** (fresh local copy; no propagation up) ·
   **ignore** (absent here).
 - **Inventory scope (locked)** — Inventory is **hardcoded to `inherit`/`extend`** — the Realm
-  backpack is always present and always travels; a Game may extend with a Match-scoped loadout
+  backpack is always present and always travels; a Game may extend with a Room-scoped loadout
   container or restrict usability (via `accepts`/interpreters), but may **never** `isolate` or
   `ignore` it. Enforces the unified experience at the data layer.
-- **Vital scope** — a Vital's PlayerState scope: **Realm** (persists across Games, e.g.
-  `health`), **Game** (across a Game's Matches), or **Match** (resets, e.g. a "focus meter").
+- **Vital scope** — a Vital's PlayerState scope: **Realm** (persists across Places, e.g.
+  `health`), **Place** (across a Place's Rooms), or **Room** (resets, e.g. a "focus meter").
 - **Status / Condition** — a named, traveler-attached effect-source expressed in shared
   vocabulary (`poisoned` = "drain `health` 2/s until cured"), persisted at the Realm level
   like the backpack. Applies in any Game that has the target vital; **degrades** (carried but
   inert, optionally shown as an icon) where a Game lacks it. Kept minimal (name + effect +
   optional duration); no stacking/immunity rules yet (YAGNI).
+
+## Game-private state (the RoomState leg)
+
+- **RoomState** — the **third leg of state**: Game-owned, **strongly-typed,
+  server-authoritative reducer state** (the board position, the current question, whose turn it
+  is, projectile positions, world entities). Unlike Items (cross-Game, open) it is
+  **Game-private** — the Game owns its own typed shape, so *no* tolerant-reader; used with full
+  types. Declared in the Manifest; synced via the Game's netcode tier.
+- **Reducer** — game-specific effects (namespaced, e.g. `trivia:grantGuess`) are actions
+  dispatched to the Game's RoomState reducer. (Shared effects `heal`/`damage` stay
+  framework-owned/unprefixed → Vitals.)
+- **Turn manager** — a standard RoomState reducer module owning `currentTurn`; the input gate is
+  a thin read over it. (No new concept.)
+- **RoomOutcome** — emitted when `resolve` fires: a per-participant result
+  `{ rank / score / status }` + room-level `{ winner | draw }`. Score is typically a Room-scoped
+  Vital (composes) or a scoreboard module. Enables a shared "you won" HUD + trophy-item crossover.
+- **Scoped shared state / world state (read-up tree)** — beyond per-player PlayerState, each
+  tier (Server/Realm/Place/Room) may hold **shared** (non-player) state — a clock, `timeScale`,
+  weather. A Place/Room reads its own **+ ancestor** tiers' shared state (read *up* the tree);
+  only the owning tier (server authority) **writes**. Enables cross-game unification (a
+  Realm-level `timeScale` every game renders at) without arbitrary any-to-any coupling.
+  (Generalizes PlayerState scoping; **deferred** — build when first needed.)
+
+## Forward-compat & infrastructure
+
+- **Engine facade** — a high-level API layered over R3F/Three (`Three → R3F → threshold facade →
+  Games`) so most Games place/move entities and use prebuilt camera rigs **without touching
+  Three**. It *is* how the world-primitive library presents itself, and it's the
+  **renderer-swap seam** (most game code stays renderer-agnostic — insurance, not full-portability,
+  since escape hatches to raw R3F/Three leak).
+- **Client-agnostic contract** — all authoritative state lives on the **server** as plain
+  serializable data, exposed via a **language-neutral protocol** (JSON now; a cross-language
+  binary format later, so e.g. C# types can be generated). The client is a thin
+  **`render(state) + sendInput`** that persists only its own **identity** (browser localStorage,
+  Unity PlayerPrefs, …). Nothing in the contract assumes a browser; no authoritative state or
+  game-deciding logic lives in the client. Consequence: a non-Three client (e.g. Unity) is mostly
+  a **re-skin**, not a logic rewrite (except the prediction tier, which needs the reducer
+  in-language).
+- **Message codec / `THRESH_WIRE`** — the serialization seam: each wire message is declared
+  **once** (a Zod schema → runtime validation + the TS type), and a pluggable encoder turns an
+  instance into the configured format. A single config flag (`THRESH_WIRE=json|binary`) flips the
+  *whole* wire between readable **JSON** (default; debuggable) and a compact binary encoding
+  (MessagePack/CBOR first choice) — **zero per-call-site effort** (one choke point). None built
+  now (JSON only).
+- **Virtual controls** — a **mobile-first declarative overlay** (joysticks → 2D vector/axis,
+  buttons → actions, sliders, d-pads, gesture zones, at arbitrary anchored positions), each mapped
+  to arbitrary axes/actions in the virtual-controller stream. Desktop maps the same abstract
+  inputs to keyboard/mouse; game logic reads abstract axes/actions, source-blind. (Distinct from
+  the **Virtual controller**, which is the resulting normalized input *stream*.)

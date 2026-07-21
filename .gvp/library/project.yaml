@@ -5,6 +5,26 @@ meta:
     tags:
       inferred-gvp:
         description: Element inferred inline from docs/DECISIONS.md (pre-cairn interim record); refine later.
+      coding:
+        description: KIND — how we BUILD it (language, types, persistence mechanics, effects-as-data).
+      design:
+        description: KIND — how we DESIGN/MODEL it (domain model, crossover, item/state shape).
+      architecture:
+        description: KIND — system-shape (client/server split, authority, scope trees, engine choice).
+      process:
+        description: KIND — how we WORK (prototype-to-learn, deferral, evidence).
+      networking:
+        description: DOMAIN — wire/netcode/sync.
+      rendering:
+        description: DOMAIN — engine/renderer/HUD.
+      state:
+        description: DOMAIN — state model, scoping, persistence.
+      crossover:
+        description: DOMAIN — the shared-object/interpreter/tolerant-reader machinery.
+      identity:
+        description: DOMAIN — sessions/accounts/surfaces/guest.
+      observability:
+        description: DOMAIN — logging/debug/inspectability.
 goals:
   - id: G1
     name: Shared universe
@@ -145,6 +165,41 @@ values:
       - id: 5a570537-f547-411e-a7c5-66d3cc066b88
         date: '2026-07-20T05:10:29.091Z'
         note: Imported from 2026-07-20-split-project.yaml
+  - id: V10
+    name: AI-authorability is a first-class driver
+    statement: 'A future AI (or AI+human) is a primary author of games and framework code, so we bias every foundational choice toward what an LLM can author well: all-text/code substrates over editor/GUI-centric ones, strong types + "does it compile" feedback, a headless CI-checkable loop, and technologies with a large training-data presence. When two options are otherwise close, prefer the one an AI can compose, read, and verify end-to-end without a human-only tool in the loop. (This is the deciding factor behind the language and rendering-substrate choices, not a tie-breaker.)'
+    tags:
+      - inferred-gvp
+      - design
+      - process
+      - rendering
+    maps_to:
+      - project:G3
+      - project:G5
+      - project:V3
+    origin:
+      - id: b0060679-c34e-4b05-bf81-6f500e96116d
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: V11
+    name: Low-friction access
+    statement: 'Maximize the simple, easy, intuitive ability for ANYONE to participate: the least-technical, most-reluctant person can show up and have fun at near-zero cost of entry (no setup, no account, no expertise required). When choices are otherwise close, favor the one that lowers the barrier to showing up and playing over one that adds a gate, even a convenient one. This is the accessibility thread that generalizes mobile-inclusivity (V8) and "open to everyone at the table" (G1) into a first-class driver.'
+    tags:
+      - inferred-gvp
+      - design
+      - identity
+    maps_to:
+      - project:G1
+    origin:
+      - id: a6949451-7efc-44f2-a8d4-b28d135c5cfb
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
 principles:
   - id: P2
     name: Construction-enforced guarantees over discipline
@@ -218,6 +273,138 @@ principles:
       - id: 4543badc-8f36-41db-9169-331d40b524fc
         date: '2026-07-20T05:10:29.091Z'
         note: Imported from 2026-07-20-split-project.yaml
+  - id: P9
+    name: Prototype to learn before committing
+    statement: 'When architectural uncertainty is high and a wrong bet would be costly to unwind, first build a deliberate, DISPOSABLE prototype whose job is to teach us what''s true and de-risk the bets — NOT to become the thing we grow into. Don''t force throwaway scaffolding to become production; promotion to a real build is a SEPARATE decision made AFTER the learning, carrying forward only the validated model and its captured rationale (V7). Where the territory is well-understood and cheap to change, skip the prototype and build directly — the prototype-vs-commit call is soft judgment weighed on uncertainty × cost-of-being- wrong, not a fixed if-then rule. (This is "design for cheap pivots" (v0:P2) taken upstream: the cheapest pivot of all is one you planned to throw away.)'
+    tags:
+      - inferred-gvp
+      - process
+    maps_to:
+      - project:G5
+      - project:V3
+      - project:V7
+    origin:
+      - id: 16ca5899-929b-40a4-994d-e16e92c53c90
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P10
+    name: Keep durable storage behind a swappable abstraction
+    statement: Keep durable storage behind an abstraction so the concrete datastore is a swappable implementation detail — a local-friendly development database and a production-grade database (or any two backends) are interchangeable with NO change to game or framework logic. Do not couple the authoritative model to one concrete store; choose the store per environment behind the seam. (A repository layer or an ORM is one common way to realize the seam — the principle favors the SEAM, not any particular tool.) This is optionality (V3) and durable-model/disposable-infrastructure (P3) applied to persistence, bought cheaply up front so a later backend change is a config swap, not a rework.
+    tags:
+      - inferred-gvp
+      - coding
+      - state
+    maps_to:
+      - project:V3
+      - project:P3
+      - project:G5
+    origin:
+      - id: e7dcee8a-e3c3-47a5-ad3a-b3b9bb4fb227
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P11
+    name: Always keep a debug-loudness toggle — quiet by default, loud on demand
+    statement: 'Build things so verbosity/observability can always be turned back UP for debugging, even when the default is quiet, compact, or fast. There are good reasons to be terse — noisy logs look scary to users, bit-packed data is unreadable, quiet is often the right production default — but losing the OPTION to be loud is never acceptable. So: instrument code with plentiful, FILTERABLE log/trace statements that can be toggled on/off by condition (a prod flag, a window/env variable, a config switch, a log level), and keep any compact/opaque representation (the wire codec first of all) flippable back to a fully human-readable form via a single seam — ideally in PRODUCTION, exactly when something breaks and you most need to read it. Route the toggle through ONE choke point so it is construction-enforced (P2), not a per-call-site discipline; reducing verbosity is fine, removing the ability to crank it up is not. Observability is a first-class property, never a casualty of optimization — the standing realization of evidence/observation-over-inference (V5).'
+    tags:
+      - inferred-gvp
+      - coding
+      - observability
+      - networking
+    maps_to:
+      - project:V5
+      - project:P2
+      - project:G4
+      - project:V3
+      - project:G5
+    origin:
+      - id: 87422fe4-e274-4288-9868-11883834162f
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P12
+    name: Deterministic detection + explicit override, not opaque auto-tuning
+    statement: When the system must pick among interchangeable implementations (which renderer, which codec, which backend), prefer a DETERMINISTIC capability check (is the feature present?) combined with an EXPLICIT user/config OVERRIDE, over an opaque heuristic that INFERS the "best" choice from a runtime measurement (a page-load micro-benchmark, an auto-tuner). A measured "faster" is a hardware/driver-dependent inference presented as fact — exactly what evidence-over-inference (V5) warns against — and a hidden auto-pick takes the decision away from the game and the person, against game sovereignty and preserved optionality (P8/V3). Feature-detect for a safe default (prefer the capable path when present, fall back when absent), then let a setting or query-param force the choice, so selection stays inspectable, reproducible, and overridable — "available ≠ automatically better" is a decision for the user to make, not for a benchmark to guess.
+    tags:
+      - inferred-gvp
+      - coding
+      - design
+      - rendering
+    maps_to:
+      - project:V5
+      - project:V3
+      - project:P8
+      - project:G4
+    origin:
+      - id: 51894fc2-715f-490e-bf0b-8409f8f2b26c
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P13
+    name: Extend by composition, not by proliferating kinds
+    statement: 'Grow the model by COMPOSITION — open multi-membership tags, opt-in capabilities on existing primitives, orthogonal composable axes — rather than by adding parallel sibling TYPES or forking a class tree. A "container" is a capability on an ItemInstance (the backpack is the first one), not a new entity; classification is a query over tags, not a single-parent hierarchy; Room admission is a cross of two orthogonal axes, not a fixed menu of modes. Composition keeps the model small, makes new capabilities fall out as combinations (nesting, presets, filters) for near-zero cost, and keeps single-source-of-truth cheap — the sprawl a broad, evolving suite would otherwise accrete. This is the general driver beneath tags-over-hierarchy (P13) and capabilities-over-new-kinds (P20), and the bridge from composability (V1) + generic-over-specific- where-cheap (P7) to how the domain model is actually shaped. (Bounded by P27: compose by default, but do not CONTORT an existing primitive to avoid minting a genuinely-distinct new one.)'
+    tags:
+      - inferred-gvp
+      - design
+    maps_to:
+      - project:V1
+      - project:P7
+      - project:G5
+      - project:V3
+    origin:
+      - id: 1538ba3c-3ff4-4b22-b62a-ff03cd6b8c0c
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P14
+    name: Right-size the abstraction — unify/compose by default, but don't over-unify
+    statement: 'Unification (P25) and composition (P26) are the defaults, but they have a limit: when a concern is GENUINELY DISTINCT — not a projection of the one substrate, not a variant of an existing primitive — model it as a first-class NEW primitive/renderer/leg rather than contorting or force-fitting an existing one to avoid it. A text adventure gets a DOM renderer, not a forced 3D engine (one substrate is genuinely wrong for that class); match/board/turn state gets its own state leg (RoomState), not a tortured encoding inside the item model. Over-unifying is as costly as under-generalizing: it buries a distinct concern inside an ill-fitting abstraction, where it leaks, special-cases, and eventually forces the rework you were trying to avoid. This is the other edge of YMNI (v0:P1 = don''t UNDER-build flexibility; this = don''t OVER-unify): judge each case on whether the concern truly reduces to the existing substrate/primitive, and add a new one deliberately when it does not — a bounded, reasoned exception, never reflexive proliferation.'
+    tags:
+      - inferred-gvp
+      - design
+      - architecture
+      - process
+    maps_to:
+      - project:V3
+      - project:P7
+      - project:G5
+      - project:G2
+    origin:
+      - id: 19929bf4-5483-4004-aa3b-7b5544a16c0e
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P15
+    name: Correctness via cheap, durable, always-on checks
+    statement: 'What matters permanently is that our code comes out WORKING — and cheap, durable, always-on correctness checks are a primary way we get there. Favor mechanisms that catch mistakes automatically and continuously at near-zero ongoing cost (compile/type checks, falsifiable tests, lint gates) over relying on care or manual review. This is a project-level constant across every implementation. Its concrete realization is an IMPLEMENTATION choice, and that choice is supersedable on a strict test: a given check-mechanism loses to an alternative only if the alternative costs the SAME OR FEWER bugs AND buys an efficiency/speed/LOC gain — correctness first, then cheapness of the check. (Static typing is v0''s realization of this — see the implementation library.)'
+    tags:
+      - inferred-gvp
+      - coding
+      - process
+    maps_to:
+      - project:G5
+      - project:V5
+      - project:P2
+    origin:
+      - id: f80580c2-5c98-4f2e-887f-549ec0de9a2d
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
 rules:
   - id: R5
     name: Tests must be falsifiable
@@ -252,3 +439,37 @@ rules:
       - id: 89f03249-8241-48c4-9dce-93ac3576f15b
         date: '2026-07-20T05:10:29.091Z'
         note: Imported from 2026-07-20-split-project.yaml
+  - id: R8
+    name: The GVP library is the canonical source of truth for guidance
+    statement: The `.gvp/` cairn library is the single canonical source of truth for the project's guiding elements and decisions. When any other document (design spec, plan, README, glossary, code comment) disagrees with the library about a goal/value/principle/rule/ decision, the LIBRARY wins and the other doc is corrected to match — docs describe and elaborate the guidance, they never override it. Direction is changed by editing the library (through the tool, with review), not by rewording prose elsewhere; a doc's framing of a decision (e.g. how firmly it states a choice) carries no authority over the recorded decision + its rationale/alternatives in the library. This keeps one authoritative record that survives any implementation and prevents silent drift between prose and guidance.
+    tags:
+      - process
+    maps_to:
+      - project:V7
+      - project:V4
+      - project:G5
+    origin:
+      - id: 4d52cc07-2d19-4f91-af23-c04cdc1e94a8
+        date: '2026-07-21T04:21:00.237Z'
+        note: Imported from gvp-rule.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+user_requirements:
+  - id: U1
+    name: Frictionless guest entry is permanent, never gated behind an account
+    statement: 'A person can always play with ZERO account/registration friction — a raw session identity works out of the box and guest play is NEVER removed, even after accounts exist. Accounts are a purely additive, optional upgrade layer on top of the always-present guest path, not a prerequisite. Design for the least-technical, most-reluctant participant ("my mom will not want to make an account to play trivia"): the cost of entry must stay near zero so the shared-universe/party experience is open to everyone at the table. This is a hard acceptance GATE (never weighed, no exception) — which is what makes it a requirement, not a rule/goal; it RESONATES WITH (does not derive from) the low-friction-access value V11.'
+    tags:
+      - inferred-gvp
+      - design
+      - identity
+    maps_to:
+      - project:V11
+      - project:G1
+    origin:
+      - id: eeb7023c-e4bf-48d4-8cd3-042bc7a609ff
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from project.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com

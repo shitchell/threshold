@@ -30,7 +30,8 @@ Status: `open` · `done` · `superseded`.
 | # | Item | Trigger / condition | Logged | Status |
 |---|---|---|---|---|
 | DL5 | Netcode tier 3 (client prediction + reconciliation) | First real-time cross-network game that measurably feels laggy | 2026-07-20 | open |
-| DL6 | Scoped shared-state tree (D34) | First cross-game shared value needed (e.g. a Realm clock / timeScale) | 2026-07-20 | open |
+| DL6 | Scoped shared-state tree (D34) | **Superseded 2026-07-21:** no longer deferred — D34 changed to **build the scoped-shared-state tree UPFRONT as first-class** for all tiers (retrofitting is issue-prone; upfront is cheap — YMNI). Now a Phase-1 build item (`v1-plan.md`), not a trigger-gated deferral. | 2026-07-20 | **superseded** |
 | DL7 | Ambitious-3D draw-call follow-up perf spike (real GPU + shadows + a reliable WebGPU number) | **Before** building an Unturned/Minecraft-tier game (not before) | 2026-07-20 | open |
 | DL8 | Unity / other non-Three client (D33 makes it possible) | A concrete need for a native/other client (V1+) | 2026-07-20 | open |
 | DL9 | Feature flex-points: teams/factions, Realm clock, Game-level persistent world state, Server-scope PlayerState, Status stacking/immunity (see `user-wants.md`) | When a concrete game needs each | 2026-07-20 | open |
+| DL12 | Alternative netcode strategies beyond server-authority (rollback, lockstep, deterministic peer sim) were **never weighed** — server-authority was chosen outright, so these are **deferred, not explicitly rejected** (surfaced from the archived DECISIONS.md ledger; per R6 no deferral stays untracked) | If server-authority proves inadequate for a specific real-time game (paired with the netcode tier-3 trigger, DL5) — weigh the alternatives then | 2026-07-21 | open |

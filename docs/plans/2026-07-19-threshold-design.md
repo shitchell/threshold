@@ -25,8 +25,16 @@ North stars:
 - **Crossover is a feature.** A 3D gun renders in a 2D sidescroller; an apple that heals in one
   Game does something similar-but-novel in another — each Game *interprets* shared objects.
 - **Low-guidance authoring.** A rich library of reusable, composable components so a future
-  human/AI builds a new Game ~90% by composition + thin bespoke glue.
-- **For funsies.** Optimize for fun + flexibility over rigor/perf.
+  human/AI builds a new Game ~90% by composition + thin bespoke glue. **AI-authorability is a
+  first-class driver** (V10) — it's *the* deciding factor behind the language and rendering-substrate
+  choices (see §3, §8), not an afterthought.
+- **Low-friction access** (V11). Anyone at the table can show up and play at near-zero cost of entry
+  — no setup, no account, no expertise. When a choice is close, favor the one that lowers the barrier.
+- **For funsies — but only in the games, never the framework.** Fun/whimsy shapes the *personality
+  and theming of the games and the build experience* (V6); it does **not** trade away framework rigor.
+  The framework itself stays robust, well-tested, and coherent — **framework quality is non-negotiable**
+  (V9), independent of how playful the games on top are. (Optimize for flexibility + fun in the game
+  layer; hold the line on correctness in the framework layer.)
 
 ## 2. Non-goals / POC scope
 
@@ -44,7 +52,11 @@ world state; Server-scope PlayerState; companion second-screen *features*.
 ## 3. Tech stack
 
 - **TypeScript everywhere** — the shared item/state model is literally the same types on server
-  and client; strong typing is a big lever for AI-driven work.
+  and client; strong typing is a big lever for AI-driven work. (Framing note: the *durable* driver
+  is **correctness via cheap, durable, always-on checks** (GVP `project` correctness principle); static
+  typing / TS is **this build's realization** of it and is supersedable — see GVP `v0` static-typing
+  principle — should a non-static approach ever cost the same-or-fewer bugs *and* buy efficiency. The
+  GVP library is canonical for that reasoning; this doc just states the current choice.)
 - **Authoritative Node/TS server** — the single source of truth. Browsers are the **only**
   clients. LAN vs internet only changes *where the server process runs*.
 - **React** for the HUD/UI chrome (renderer-agnostic; floats over any world).
@@ -147,6 +159,12 @@ code is always available (configurably hidden) so anyone can join from a phone a
    checked atomically at every role assignment; (b) **Provenance** — never action a
    state-changing request unless it originates from the session's *current* primary surface,
    checked at the point of actioning any state-changing input; non-primary sources are dropped.
+3. **Frictionless guest entry — a hard requirement, never weighed** (GVP User Requirement `U1`). A
+   person can **always** play with zero account/registration friction — a raw `sessionId` works out
+   of the box and guest play is **never removed**, even after accounts exist (accounts are a purely
+   additive upgrade layer). This is an acceptance **gate**, not a nicety or a consequence of the
+   no-merge decision: gate a guest and the deliverable is *rejected*. Design for the least-technical,
+   most-reluctant participant ("my mom will not want to make an account to play trivia").
 
 ## 7. Input
 
@@ -262,7 +280,9 @@ State has three first-class legs. **Everything is server-authoritative.**
   Place/Room reads its own **+ ancestor** tiers' shared state (read *up* the tree); only the owning
   tier (server authority) **writes**. Enables cross-game unification — e.g. a Realm-level `timeScale`
   every game renders at — without the coupling/isolation problems of arbitrary any-to-any reads.
-  (Decision D34; generalizes PlayerState scoping. Deferred — build when first needed.)
+  (Decision D34; generalizes PlayerState scoping. **Built upfront as first-class** — the read-up
+  scoped-state seam is cheap now and issue-prone to retrofit, so it's a foundational primitive for
+  every tier, not deferred until a concrete trigger.)
 - **Client-agnostic contract (forward-compat for Unity / any client).** All authoritative state
   lives on the **server** as plain serializable data, exposed via a **language-neutral protocol**
   (JSON now; if binary, a cross-language format — protobuf/MessagePack, §13 — so C# types can be
@@ -291,7 +311,8 @@ Using an item affordance runs server-side through **trigger → guard → interp
      actor: ParticipantRef
      target?: EntityRef; targets?: EntityRef[]     // resolved from input (aim/click) pre-interpret
      participants: ParticipantRef[]
-     matchState: RoomStateReadView                  // Game-typed read view
+     roomState: RoomStateReadView                   // Game-typed read view (POC code names this
+                                                    // `matchState` — a pre-rename residue; V1 uses `roomState`)
      worldQuery: WorldQuery
    }) => Effect[]                                    // each Effect names its subject/target
    ```

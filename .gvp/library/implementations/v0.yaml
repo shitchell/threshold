@@ -31,6 +31,305 @@ principles:
       - id: 7689ab7e-fcf9-491f-bb5b-c26c5538e2a5
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+  - id: P3
+    name: Static typing (TypeScript) as this build's correctness check
+    statement: 'This implementation uses a strongly, statically typed stack (TypeScript) as its primary cheap-durable-correctness mechanism: "does it compile" is an always-on net, and shared server/client types kill a whole class of drift by construction (P2). Chosen as the current best realization of the project-level correctness principle (project:P28); it is supersedable by a non-static approach only if that approach yields the SAME OR FEWER bugs AND a net efficiency/speed/LOC gain (per project:P28).'
+    tags:
+      - inferred-gvp
+      - coding
+    maps_to:
+      - project:P15
+      - project:P2
+      - implementations/v0:P15
+      - project:V10
+      - project:G5
+      - project:G3
+    origin:
+      - id: bdc3d41c-35e8-47e4-85ae-e5010ad2c2a8
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    updated_by:
+      - id: a39257aa-899f-493c-80f1-07416764f56f
+        date: '2026-07-21T03:56:04.755Z'
+        rationale: Add non-value root anchors (G5 refactor-resistant, G3 low-guidance authoring) — static typing serves both; fixes W003 (principle needs a goal/root, not only principles+value).
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: 955ba785-7b4e-4944-9a54-c7fe54eafc15
+        date: '2026-07-21T03:58:12.713Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - a39257aa-899f-493c-80f1-07416764f56f
+        note: maps_to correction reviewed (W003 root/value anchor fix, or D18/D28→right-size wiring).
+  - id: P4
+    name: One unified engine; specialize by projection, not by forking renderers
+    statement: Reach for a single, maximally-flexible rendering/simulation engine shared across the whole genre spectrum rather than a separate engine per genre. Narrower views are a PROJECTION of the one engine (e.g. 2D = an orthographic camera over the 3D scene), never a forked second renderer — so assets, components, and crossover work once and compose everywhere. Accept a slightly harder engine over a batteries-included one when the batteries would cap the possibility space (V3). One HUD/chrome layer stays renderer-agnostic and floats over any world.
+    tags:
+      - inferred-gvp
+      - architecture
+      - design
+      - rendering
+    maps_to:
+      - project:G2
+      - project:V1
+      - project:V3
+      - project:V4
+      - implementations/v0:P15
+    origin:
+      - id: 50bfb213-8a99-48c5-b351-9bb2d97c5526
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P5
+    name: Thin clients, authoritative server, plain-data language-neutral wire
+    statement: All authoritative state and all game-deciding logic live on a single standalone server; a client is a thin render(state)+sendInput surface that persists only its own identity and never mutates or decides. The wire is plain serializable data over a language-neutral protocol (readable JSON by default; any binary tier must be a cross-language format), so nothing in the contract assumes a particular client platform and a new client (even a different language/engine) is a re-skin, not a logic rewrite. This is why local-vs-remote differs ONLY in where the server runs (G4) and why the default client is simply a web browser.
+    tags:
+      - inferred-gvp
+      - architecture
+      - networking
+      - state
+    maps_to:
+      - project:G4
+      - project:V3
+      - project:V4
+      - implementations/v0:R2
+    origin:
+      - id: 8659300d-2ee7-4cf5-b829-95c9367fcc88
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P6
+    name: Effects-as-data over direct mutation
+    statement: Game logic that responds to an action is a PURE function that RETURNS the intended changes as data (typed effects), rather than mutating state in place. A single framework dispatcher then applies effects — sequentially, atomically, all-or-nothing — routing shared effects (heal/damage) to shared systems and namespaced effects to the owning game. Purity makes the logic trivially testable (falsifiable per R5), lets shared effects apply uniformly across games (this IS the mechanism that makes crossover real, V2), and forecloses out-of-band state corruption by construction (P2).
+    tags:
+      - inferred-gvp
+      - coding
+      - design
+      - crossover
+      - state
+    maps_to:
+      - project:V2
+      - project:P2
+      - project:R5
+      - project:G5
+    origin:
+      - id: 011ff412-306f-4f67-a60d-c322045fbe23
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P7
+    name: Multi-membership tags over single-parent hierarchies
+    statement: Classify things (items, region nodes, effects) by an open set of TAGS with derived types (a "type" is a query over tags), not by a single-parent class tree. Real concepts belong to many categories at once (a flaming sword is weapon+fire+metal; a Place is game+strategy), and a single-parent tree forces false either/or choices and awkward rework as new cross-cuts appear. Tagging every node uniformly buys filtering and per-type contracts at any scope for near-zero cost (a cheap generalization per P7).
+    tags:
+      - inferred-gvp
+      - design
+    maps_to:
+      - project:V1
+      - project:P7
+      - project:G5
+      - project:V3
+      - project:P13
+    origin:
+      - id: 9fb1fac9-a966-4a48-a334-976222384656
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P8
+    name: One language spanning server and client — share types, don't mirror them
+    statement: 'Prefer a single language that runs natively on BOTH the authoritative server and in the default (browser) client, so the shared item/state/message model is LITERALLY the same type definitions on both sides — not two hand-kept-in-sync mirrors that can drift. Sharing the source of truth for types across the wire is a stronger, construction-enforced guarantee (P2/P9) than any cross-language codegen: the client and server cannot disagree about the shape of state because there is only one definition. It also collapses the prediction tier to "re-run the same reducer" for free. Given the browser-default client (P11), this uniquely favors the language that is native to the browser and available on the server.'
+    tags:
+      - inferred-gvp
+      - coding
+      - architecture
+      - state
+    maps_to:
+      - project:P2
+      - implementations/v0:P3
+      - project:G4
+      - project:G5
+      - implementations/v0:P15
+      - project:V1
+      - project:V3
+    origin:
+      - id: eb78b320-b4d6-4304-a0f1-0f3d556936d7
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    updated_by:
+      - id: a1dcbb0d-fe10-4c9d-8866-6db4f61ed868
+        date: '2026-07-21T03:56:15.354Z'
+        rationale: Add value anchors (V1 composability, V3 flexibility) — one-language-server+client serves both; fixes W003 (a principle anchored to a goal also needs a value per mapping_rules).
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: 898555f1-c437-4e3d-a217-6be68b988b55
+        date: '2026-07-21T03:58:13.431Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - a1dcbb0d-fe10-4c9d-8866-6db4f61ed868
+        note: maps_to correction reviewed (W003 root/value anchor fix, or D18/D28→right-size wiring).
+  - id: P9
+    name: Pick the biggest-ecosystem compositional substrate; never re-platform for one extreme
+    statement: When choosing a foundational substrate (rendering engine, framework) among options that already satisfy the hard constraints, break the tie by two rules. (1) Prefer the substrate with the LARGEST ecosystem and a COMPOSITIONAL / component model that lets world and chrome (HUD) share one authoring paradigm — composability (V1) and AI-authorability (V10) both compound with ecosystem size and a component model. (2) NEVER re-platform the whole foundation to optimize a single extreme use-case (e.g. one Minecraft-tier 3D game) at the cost of the breadth that is the entire point (G2) — optimizing the extreme taxes the breadth. A genuine extreme need is met via a scoped escape hatch or a per-game exception, not by swapping the substrate out from under the whole suite.
+    tags:
+      - inferred-gvp
+      - architecture
+      - rendering
+    maps_to:
+      - project:V1
+      - project:V3
+      - project:V10
+      - project:G2
+      - project:G5
+      - implementations/v0:P15
+    origin:
+      - id: cca5c136-6bc2-414a-a681-4680b2983159
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P10
+    name: Declare capability abstractly on the shared object; interpret it per-game
+    statement: A shared, crossover object (item, vital, status, effect) declares its capability ONLY at the highest game-NEUTRAL level — abstract, declarative affordances drawn from a shared vocabulary (e.g. an affordance {verb:'consume', confers:{vitality:+20}}; a Vital named `vitality`, never `health`) — and says nothing about any one game's concrete mechanics. Each game then supplies an INTERPRETER that maps those abstract affordances onto its own mechanics (`vitality` ⇒ +HP in a sidescroller, ⇒ +1 guess in trivia). Adding a game means writing a new interpreter, NOT forking or re-defining the shared object. Inverting the dependency this way — the object exposes capability abstractly, the game decides meaning — is precisely what lets one object be simultaneously compatible with every game (V2, crossover) while keeping a single source of truth per object (v0:R3) and honoring game sovereignty (P8). It is the "define at a high level the shared features ... those places decide how they use that" rule, and it is what makes generalized-not-privileged systems (Vitals over Health, Status that crosses games) fall out.
+    tags:
+      - inferred-gvp
+      - design
+      - crossover
+    maps_to:
+      - project:V2
+      - project:V1
+      - project:G1
+      - project:G2
+      - implementations/v0:R3
+    origin:
+      - id: 6fc9b2ae-2a50-4d09-b0c7-b84ccdb06cac
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P11
+    name: Tolerant reader — degrade, never break, on unknown or missing cross-boundary data
+    statement: 'Any consumer of shared, cross-boundary data (a Game reading an item, a Status, a vital, an affordance) must NEVER break on data it does not understand or did not expect. Shared records are OPEN and additively-evolving: schemas PRESERVE unknown keys rather than rejecting them, so an old consumer tolerates a newer producer. Access is PULL-BASED through an opaque accessor — the consumer asks for exactly the fields/affordances it wants by name, so it can never see (and thus never choke on) a field it did not query. A queried-but-absent capability DEGRADES to an inert/default result (optionally a specific, in-universe "can''t do that here" message via a prioritized handler chain, falling through to a global default) — it never throws, never corrupts, never silently no-ops without feedback. This is guaranteed BY CONSTRUCTION (the opaque, query-only handle; the passthrough schema) rather than by every author remembering to be careful — the concrete realization of P2 for the cross-Game compatibility boundary, and the mechanism that lets one shared object safely traverse every Game (V2) even as the object catalog and the games evolve independently.'
+    tags:
+      - inferred-gvp
+      - coding
+      - design
+      - crossover
+    maps_to:
+      - project:P2
+      - project:V2
+      - project:V4
+      - project:G1
+      - project:G5
+    origin:
+      - id: c8a8ac69-dec2-49d1-8dff-b66c8ac77ed9
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P12
+    name: New concepts are capabilities on existing primitives, not new kinds
+    statement: Before adding a new kind of thing, ask whether it is really an existing primitive plus a capability, or a composition of orthogonal axes. Prefer reusing ONE primitive with an opt-in capability/flag (or composing independent axes) over introducing a parallel sibling type. A "container" is not a new entity — it is an ItemInstance whose state holds child ids + an `accepts` predicate, and the backpack IS the first container; currency/stacking is just an item with a `quantity`; Room admission is not a fixed menu of modes but a cross of two orthogonal axes (concurrency × admission). Collapsing new concepts onto existing primitives keeps the model small, makes capabilities compose for free (nesting, presets) and single-source-of-truth cheap, and avoids the sibling-type sprawl that a broad suite would otherwise accrete. This is composability (V1) and generic-over-specific-where-cheap (P7) applied to the SHAPE of the model, complementing P13 (which governs how things are classified, not what kinds exist).
+    tags:
+      - inferred-gvp
+      - design
+      - state
+    maps_to:
+      - project:V1
+      - project:P7
+      - project:G5
+      - project:V3
+      - project:P13
+    origin:
+      - id: b2e607da-dc72-406a-9c76-733f59e82ddb
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P13
+    name: Cross-scope sharing flows up the containment tree, never arbitrarily
+    statement: 'When one scope needs to see state owned by another (cross-game/cross-tier unification — a Realm-level clock or `timeScale` every Game renders at), let a node read its OWN plus its ANCESTOR tiers'' shared state (read UP the containment hierarchy), with only the owning tier (server authority) writing it. Do NOT expose arbitrary any-to-any / sibling / cross-tenant reads: those couple otherwise-independent scopes and break the Realm/Room isolation that keeps games and tenants from bleeding into each other. Directional, hierarchy-aligned sharing buys the unification (V2/V4) while preserving isolation by construction (P2) — the same discipline that makes only-the-server-writes (v0:R2) safe, generalized from player state to shared/world state.'
+    tags:
+      - inferred-gvp
+      - architecture
+      - state
+    maps_to:
+      - project:V4
+      - project:V2
+      - project:P2
+      - implementations/v0:R2
+      - project:G1
+    origin:
+      - id: 9b7ed9e1-14cf-4db1-84f3-58f9900cd3fb
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P14
+    name: Graduated, pay-as-you-need tiers — build the seams, defer the cost
+    statement: 'When a cross-cutting capability''s cost SCALES (netcode sync machinery, performance work, compression, persistence durability), do not pick one fixed level for everything and do not pay for the expensive level before anything needs it. Model it as a GRADUATED set of tiers chosen PER-CONSUMER (e.g. a Game''s netcode tier: turn-based → authoritative-snapshot → prediction+reconciliation), design the SEAMS so every tier drops into a known layer without touching game logic (v0:P1, YMNI), but IMPLEMENT only the cheapest tier that today''s use-cases actually need and DEFER the costlier ones behind their seam until a real case demands them (v0:P2, cheap pivots; R6, tracked-not-silent deferral). A higher tier must be a strict superset that changes nothing structural — so adding it later is an addition, not a rework. This keeps the POC latency-tolerant and small while guaranteeing the expensive capability is a drop-in, not a redesign, the day a game earns it.'
+    tags:
+      - inferred-gvp
+      - architecture
+      - process
+      - networking
+    maps_to:
+      - implementations/v0:P1
+      - implementations/v0:P2
+      - project:G4
+      - project:V3
+      - project:G5
+    origin:
+      - id: 4e021dff-17bd-4429-a4e7-e5d4459b98d5
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: P15
+    name: Unify on one substrate; specialize by projection/config, not by forking
+    statement: Prefer a SINGLE unifying substrate shared across the whole spectrum, and adapt it by PROJECTION or CONFIGURATION (a 2D game = an orthographic camera over the one 3D engine; a compact wire = the same codec with a flag; client and server = the same language sharing one type source) rather than maintaining PARALLEL specialized substrates that must be kept in sync. One substrate means assets, components, types, and crossover work once and compose everywhere; parallel forks multiply drift, maintenance, and the seams where things disagree. Choose the substrate for breadth + composability + a unifying paradigm, accepting a slightly harder substrate over a batteries-included one when the batteries would cap the possibility space (V3). A genuine extreme need is met by a SCOPED escape hatch or per-case exception (never by re-platforming the whole foundation to optimize one extreme at the cost of the breadth that is the point) — and where one substrate is genuinely WRONG for a whole class, that is a bounded exception governed by P27, not a license to fork freely.
+    tags:
+      - inferred-gvp
+      - architecture
+      - design
+    maps_to:
+      - project:G2
+      - project:V1
+      - project:V3
+      - project:V4
+      - project:G5
+    origin:
+      - id: d27b63d5-cae1-4be1-9187-50cbe4ab36cf
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
 rules:
   - id: R1
     name: One primary-control surface per session
@@ -80,6 +379,44 @@ rules:
       - id: 532e063e-41c8-4617-9926-8aedc572817d
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+  - id: R5
+    name: Never merge divergent state — refuse rather than reconcile
+    statement: When two independent copies of user/player state (sessions, inventories, stats) could collide, the system REFUSES to merge them and picks one deterministically (claim / replace / select), rather than attempting to reconcile. Merging divergent state has no correct answer, and the merge logic we don't write is logic that can't be wrong. Additive, non-merging device mechanisms (pairing, control hand-off, session switching) are how multiple surfaces coexist — none transfers or fuses identity.
+    tags:
+      - inferred-gvp
+      - design
+      - identity
+      - state
+    maps_to:
+      - project:P2
+      - project:V4
+      - project:G5
+    origin:
+      - id: 6b71fdae-22d0-4a26-8aeb-de21a00e00eb
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+  - id: R6
+    name: Mandatory crossover floor — acknowledge-or-opt-out, enforced at load
+    statement: 'There is a tiny, curated set of shared "core" capabilities (core verbs like enter/exit/die/resolve/acquire/vitality) that EVERY Game must address, and the server REFUSES to load a Game that leaves one unaddressed. A Game satisfies the contract either by interpreting the capability into real mechanics OR by explicitly declaring it a no-op (formal opt-out) — silence is a load-time error, never a default. This is what keeps the universe coherent: "you could drink poison in any Game and die, even a trivia game." The mandatory-consideration pattern also applies to whether a Game engages a shared system at all (e.g. Vitals): the framework forces a deliberate yes/opt-out, not accidental absence. This does NOT violate game sovereignty (P8) — a Game may always opt out; it may never silently ignore the shared contract.'
+    tags:
+      - inferred-gvp
+      - design
+      - crossover
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:G1
+      - project:P2
+    origin:
+      - id: 3a328b61-f201-4ce0-8693-dc4caeb32d76
+        date: '2026-07-21T03:55:25.059Z'
+        note: Imported from v0.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
 decisions:
   - id: D1
     name: One engine, not party-vs-buddy
@@ -155,7 +492,7 @@ decisions:
         note: Imported from 2026-07-20-split-v0.yaml
   - id: D5
     name: Three.js + react-three-fiber (not Babylon) for the world
-    rationale: user said, "i'd hate to build this and then say 'welp, there's a cool game we want to add, but we are tied to this library which can't execute the vision.' ... it'd be nice to maximize the possibility space :p"
+    rationale: user said, "i'd hate to build this and then say 'welp, there's a cool game we want to add, but we are tied to this library which can't execute the vision.' ... it'd be nice to maximize the possibility space :p" REAFFIRMED after the engine due-diligence (perf spike + AI-authoring analysis) — see D33, which re-decides "stay on Three/R3F" with the AI-authorability tie-breaker and the Babylon/PlayCanvas escape hatch.
     maps_to:
       - project:V3
       - project:G2
@@ -164,9 +501,18 @@ decisions:
       Babylon.js:
         rationale: user said, "Babylon.js feels better? easier ... but that also limits our flexibility"
         description: more batteries-included 3D engine
+        would_have_served:
+          - project:G2
+        conflicts_with:
+          - project:V3
       Separate 2D + 3D renderers:
         rationale: would fork the component library and kill "same component in 2D and 3D" (Claude reasoning; user endorsed unified stack)
         description: Pixi/Phaser for 2D, Three for 3D
+        would_have_served:
+          - project:G2
+        conflicts_with:
+          - project:V1
+          - project:V4
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 8. Rendering
@@ -278,11 +624,11 @@ decisions:
       - project:V4
     considered:
       World for the game tier:
-        rationale: collided with the tenant concept; renamed tenant->Realm, game->Game
-        description: keep "World" = a game
+        rationale: collided with the tenant concept, so the tiers were renamed in TWO steps, tenant->Realm, and the game tier World->Game->Place (first "game" tier renamed World->Game to free "World" for the tenant, then Game->Place to generalize the tier so a Game is a Place of type:game and non-game Place types, app/whiteboard/zen-garden, fit the same tier, D12). So "World" is not a tier in the final model.
+        description: keep "World" = a game (rejected)
       Match for the instance tier:
-        rationale: user said it "might not hold up" for open-world/persistent instances
-        description: '"Match" per live instance'
+        rationale: user said it "might not hold up" for open-world/persistent instances; renamed Match->Room (Room stays neutral across any reason you want multiple live instances of a Place, not just bounded contests)
+        description: '"Match" per live instance (rejected -> Room)'
     refs:
       - file: packages/core/src/node.ts
         identifier: Node
@@ -325,6 +671,8 @@ decisions:
       - project:V6
       - project:G5
       - project:V4
+      - project:U1
+      - project:V11
     refs:
       - file: packages/web/src/identity.ts
         identifier: getSessionId
@@ -336,6 +684,22 @@ decisions:
       - id: fb65438d-07fd-4d77-b718-65c60f9081ed
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    updated_by:
+      - id: 14a23715-a86a-4e75-bf3f-bc0de4efaf3d
+        date: '2026-07-21T04:22:37.345Z'
+        rationale: 'Add the stronger guest-play anchors: U1 (frictionless-guest user requirement) and V11 (low-friction access) — these are the real drivers of the ''guest always kept'' half, added after the convergence loop introduced them. Kept V6/G5/V4 (never-merge half + build simplicity).'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: 2bbca838-9f4c-435d-bb2d-69175f22e44e
+        date: '2026-07-21T04:22:55.539Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - 14a23715-a86a-4e75-bf3f-bc0de4efaf3d
+        note: 'Reviewed: D13 guest anchors (U1/V11); D34 build-upfront decision change.'
   - id: D14
     name: Surface = privacy x role; single-primary-surface hard invariant
     rationale: (companion/second-screen) user said, "if i join an FPS from my computer, i can have the option to join from my phone as a sort of second informational screen (minimap, set up a base camera / monitor lmao, whatever the game permits)." (invariant) user said, "i'd like to favor **strongly** ensuring we only ever treat one surface as primary ... hard stop/check at one or two key points to guarantee (1) no session has multiple primary surfaces, and (2) no state-changing action is ever actioned if it came from a non-primary source."
@@ -376,6 +740,15 @@ decisions:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    reviewed_by:
+      - id: c4419efd-c1f6-4884-994d-b37b33fb8f09
+        date: '2026-07-21T03:58:04.496Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - 1dc62500-d022-471b-aeb8-2471376efc83
+        note: PlayerState scope naming → Realm/Place/Room (canonical); historical quote intact.
   - id: D16
     name: Generalized Vitals (no privileged "Health") + event-based damage
     rationale: (generalized) user said, "i might have a general vitality categories/trackers that is easily extensible per game with fields like 'Name', 'Color', 'Max', and 'Drain Rate'" and "what if a separate games wants a similar 'Psychic' tracker?" (mandatory vitality) user said, "it forces each game to at least consider 'hmm, do we want to add whimsy to this game that is typically nothing to do with vitality for the sake of world building' or else just hard opt-out by defining it as doing nothing."
@@ -418,6 +791,7 @@ decisions:
       - project:V2
       - project:V1
       - project:G5
+      - project:P14
     refs:
       - file: packages/server/src/place.ts
         identifier: PlaceDef
@@ -432,6 +806,22 @@ decisions:
       - id: 9af52c7d-7681-4ce8-9d98-10a9f5b90d64
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    updated_by:
+      - id: db327aaa-688a-40d9-b6fc-b58d749ad1de
+        date: '2026-07-21T03:57:17.340Z'
+        rationale: D18 (RoomState = a genuinely-distinct third state leg, not crammed into the item model) is a direct application of the right-size-abstraction principle (project:P14) — the 'don't over-compose; mint a distinct primitive when the concern is genuinely distinct' case.
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: 2f9351ca-f287-4f22-a464-3965d3a92bcd
+        date: '2026-07-21T03:58:14.027Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - db327aaa-688a-40d9-b6fc-b58d749ad1de
+        note: maps_to correction reviewed (W003 root/value anchor fix, or D18/D28→right-size wiring).
   - id: D19
     name: Unusable-item handler chain
     rationale: user said, "it allows a more natural dialogue/reason to be provided for specific items rather than a generic 'you can't use that here' (even though we retain that as a fallback) which feels just a little more simple. more realistic."
@@ -571,7 +961,7 @@ decisions:
         note: Imported from 2026-07-20-split-v0.yaml
   - id: D27
     name: Per-Game netcode tiers; tier-3 (prediction) deferred for the POC
-    rationale: 'user said, "we can use any lag-fighting techniques you think are reasonable :p and i think it''d make sense to at least design this in ways where, even if we don''t implement all of them now, they are trivially added as need arises." (Claude added: JSON-now for debuggability; shared-TS reducer makes client prediction cheap.)'
+    rationale: 'user said, "we can use any lag-fighting techniques you think are reasonable :p and i think it''d make sense to at least design this in ways where, even if we don''t implement all of them now, they are trivially added as need arises." (Claude added: JSON-now for debuggability; shared-TS reducer makes client prediction cheap.) DETAIL (recovered from the pre-GVP record): the model is THREE per-Game tiers, (1) turn-based/lockstep, (2) authoritative-snapshot, (3) prediction+reconciliation, chosen per Game in the Manifest. RECONCILES WITH D2, the server is ALWAYS the sole authority; the tiers only vary the optional CLIENT-SIDE latency-hiding layer, so no tier weakens server authority. Each standard lag-mitigation technique is design-ready but UNBUILT and slots into a specific named layer without touching game logic, binary/bit-packed wire -> the serialization codec (D32); snapshot delta-compression -> the server broadcast; client prediction+reconciliation -> the client re-running the shared TS reducer; entity interpolation -> a client snapshot buffer; lag compensation -> a server ring-buffer of past states; fixed-tick+input-batching -> the server tick loop. Wire stays JSON for the POC for observability (a readable wire beats saved bytes while diagnosing behavior); tier-3 is a strict superset (a client-only layer that changes nothing structural) so it is deferred for the POC (DL5) and drops in when a real-time cross-network game measurably feels bad.'
     maps_to:
       - project:G4
       - project:P3
@@ -607,6 +997,7 @@ decisions:
       - implementations/v0:D2
       - project:V1
       - project:G5
+      - project:P14
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 8. Rendering
@@ -615,6 +1006,22 @@ decisions:
       - id: 8ef65db1-d063-4a51-a7f3-f2f50a6a9e75
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    updated_by:
+      - id: 6fd0c690-65fb-45f4-9c7d-e96bc840d774
+        date: '2026-07-21T03:57:17.712Z'
+        rationale: D28 (two sanctioned world renderers — a text game gets DOM, not a forced 3D engine) is a direct application of right-size-abstraction (project:P14) — the 'unify by default, but don't force one substrate where it is genuinely wrong for a whole class' case.
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: d18ed50a-03eb-4a5c-8f1f-8e783c9089ce
+        date: '2026-07-21T03:58:14.610Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - 6fd0c690-65fb-45f4-9c7d-e96bc840d774
+        note: maps_to correction reviewed (W003 root/value anchor fix, or D18/D28→right-size wiring).
   - id: D29
     name: Containers capability; Room-owned World Container; acquisition = atomic-move
     rationale: TBD (user asked, "is a 'container' that holds other items a significantly enough different concept that we need to factor it in now? ... does every item get an instanceId?"; endorsed the yes/yes answers without stating a reason).
@@ -706,15 +1113,36 @@ decisions:
       PlayCanvas:
         rationale: not React -> loses R3F composability + the AI-authoring/breadth edge
         description: more perf out-of-box; ECS + editor
+        would_have_served:
+          - project:G2
+        conflicts_with:
+          - project:V1
+          - project:V10
       Babylon.js:
         rationale: Three's ecosystem + R3F composability win for the suite; kept as escape-hatch option
         description: more perf features, WebGPU
+        would_have_served:
+          - project:G2
+        conflicts_with:
+          - project:V1
       Unity / native to WASM:
         rationale: editor-centric = weak AI authoring; a separate world, heavy to bridge to React HUD
-        description: highest perf
+        description: highest perf; but a Unity game is a re-skin (rewrite rendering+input in C#, reuse the same server logic) not a logic rewrite — a whole separate world, heavy to bridge to the React HUD. Feasibility ceiling context, Three is fine up through a modest FPS; a Halo/Minecraft-tier extreme is where native (Unity-WASM) or hand-WebGPU would win.
+        would_have_served:
+          - project:G2
+        conflicts_with:
+          - project:V10
+          - project:V1
+          - project:V4
       Re-platform the framework:
         rationale: inverts the vision (optimizes the extreme, taxes the breadth)
         description: swap Three out wholesale
+        would_have_served:
+          - project:G2
+        conflicts_with:
+          - project:V1
+          - project:V3
+          - project:G2
     refs:
       - file: docs/archive/POC-CHARTER.md
         identifier: threshold — POC Charter
@@ -723,13 +1151,31 @@ decisions:
       - id: f8058b9d-e0b8-4e2a-9f34-79c141bf0d1d
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    updated_by:
+      - id: a291fcbe-98bb-49ac-bd86-d1e6b8fb0081
+        date: '2026-07-21T04:25:14.176Z'
+        rationale: Enrich alternatives with would_have_served/conflicts_with (the sacrifice vs the reason each was rejected), and fold in the DECISIONS.md 'Consequence' detail (Unity = a re-skin not a logic rewrite; the feasibility ceiling) that was lost in migration.
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: 727ee959-f33c-41c9-ac68-57574c85d1f9
+        date: '2026-07-21T04:27:04.024Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - a291fcbe-98bb-49ac-bd86-d1e6b8fb0081
+        note: 'Enriched: recovered rationale/alternatives from archived DECISIONS.md + would_have_served/conflicts_with tradeoff fields.'
   - id: D34
     name: Scoped shared-state tree (world state) — read-up access, authority-controlled writes
-    rationale: 'user said, "a dag with Server at the root, and any game/room can access the state across any of them. e.g.: we could feasibly then ... say that the ''world'' is in a state where ... time has slowed down lmao, so all games render at 0.5x ... just to help with the unification." (Refined DAG -> read-up tree to preserve Realm/Room isolation: arbitrary sibling/cross-Realm reads would break isolation and couple games.)'
+    rationale: |
+      user said, "a dag with Server at the root, and any game/room can access the state across any of them. e.g.: we could feasibly then ... say that the 'world' is in a state where ... time has slowed down lmao, so all games render at 0.5x ... just to help with the unification." (Refined DAG -> read-up tree to preserve Realm/Room isolation: arbitrary sibling/cross-Realm reads would break isolation and couple games.) BUILD-UPFRONT (2026-07-21): scoped shared state is FIRST-CLASS for all tiers and built upfront, NOT deferred. user said, "i'd like to have shared state for all tiers as a first-class thing... adding that later feels prone to issues. not necessarily *huge* issues, but i think we'd get it done better/righter with little cost by doing it upfront." This is YMNI (v0:P1) applied: the seam is cheap now and expensive/risky to retrofit, so we build the read-up scoped-state tree as a foundational primitive rather than waiting for a concrete trigger.
     maps_to:
       - project:V4
       - project:V2
       - project:G1
+      - implementations/v0:P1
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 9d. Scoped shared/world state + the client-agnostic contract
@@ -738,6 +1184,29 @@ decisions:
       - id: 1f3f0d0f-b7bc-4990-8e47-d7b23a2336e9
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    updated_by:
+      - id: 34037e76-7211-46ff-baa1-32a10795e37b
+        date: '2026-07-21T04:21:23.843Z'
+        rationale: 'Decision changed 2026-07-21: build the scoped-shared-state tree UPFRONT as first-class (was: deferred until first needed). Per user: shared state across all tiers is issue-prone to retrofit, and building it right upfront costs little (YMNI, v0:P1). Also add maps_to the YMNI principle.'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+      - id: 3c0b654b-62df-41f9-9643-959e39c9414d
+        date: '2026-07-21T04:21:24.158Z'
+        rationale: Add YMNI (v0:P1) — the build-upfront rationale is YMNI applied to shared state.
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: d8df5713-3538-4329-ad89-ef1edc197539
+        date: '2026-07-21T04:22:56.205Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - 34037e76-7211-46ff-baa1-32a10795e37b
+          - 3c0b654b-62df-41f9-9643-959e39c9414d
+        note: 'Reviewed: D13 guest anchors (U1/V11); D34 build-upfront decision change.'
   - id: D35
     name: Renderer selection = runtime feature-detect + manual override (no auto-benchmark)
     rationale: 'offered the three options (WebGPU-availability default · settings/query-param override · page-load micro-benchmark), user said, "i told it i like the sound of 1 & 2" (declining #3).'
