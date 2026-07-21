@@ -6,4 +6,11 @@ user:
 # library: enduring `project`-scope elements are intentionally self-contained (mapping them
 # cross-document would reintroduce the backward project->implementation dependency we deliberately
 # removed). Suppressed with this documented reason, not to hide debt. See docs/DEFERRALS.md.
-suppress_diagnostics: ["W005"]
+#
+# W003 ("does not satisfy mapping_rules") here fires ONLY on INHERITED elements from the personal
+# gvp-docs library (personal:*, code/*, ai-*) — that library's own concern (it suppresses W003 in
+# its own config; the suppression does not propagate to inheritors). Threshold cannot/should not
+# fix another repo's elements. Verified: ZERO W003 on threshold's OWN elements before suppressing.
+# CAVEAT: this also hides a future W003 on a threshold-own element — re-check on major GVP edits,
+# or remove this once cairn supports scoping suppression to local docs (or upstream fixes its lib).
+suppress_diagnostics: ["W005", "W003"]

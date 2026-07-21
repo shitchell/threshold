@@ -1,6 +1,9 @@
 meta:
   name: project
   scope: project
+  inherits:
+    - source: '@github:shitchell/gvp-docs@a32474966d1b7ab04d808eb5a8dec863c12e9d1d'
+      as: me
   definitions:
     tags:
       inferred-gvp:
@@ -102,11 +105,28 @@ values:
     statement: Favor choices that keep the possibility space open over ones that lock us in. When two options are otherwise close, prefer the one that preserves future optionality and does not foreclose game types or approaches we might later want.
     tags:
       - inferred-gvp
-    maps_to: []
+    maps_to:
+      - me:personal:V7
     origin:
       - id: 511b0167-a11d-4fc1-ac87-49b6fb00ead8
         date: '2026-07-20T05:10:29.091Z'
         note: Imported from 2026-07-20-split-project.yaml
+    updated_by:
+      - id: d9c2d6b3-2ba0-468a-a24f-260f9b093282
+        date: '2026-07-21T16:20:03.894Z'
+        rationale: threshold's Flexibility/possibility-space value derives from the personal Flexibility/optionality value me:personal:V7 (inherited from gvp-docs).
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: 06b81b06-ca0f-4f60-a8fb-94d436b913ac
+        date: '2026-07-21T16:20:35.056Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - d9c2d6b3-2ba0-468a-a24f-260f9b093282
+        note: Linked to inherited personal GVP elements (me:code/common:CP15, me:personal:V7).
   - id: V4
     name: Consistency
     statement: A unified experience and a unified vocabulary across the whole system — shared UI, terminology (Realm/Place/Room, affordance, …), and conventions stay coherent so the universe feels like one thing and contributors share one mental model. Deviations are deliberate and themed, never accidental.
@@ -301,6 +321,7 @@ principles:
       - project:V3
       - project:P3
       - project:G5
+      - me:code/common:CP15
     origin:
       - id: e7dcee8a-e3c3-47a5-ad3a-b3b9bb4fb227
         date: '2026-07-21T03:55:25.059Z'
@@ -308,6 +329,22 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    updated_by:
+      - id: 054986d9-ee39-474a-8b18-71433d20794e
+        date: '2026-07-21T16:20:02.373Z'
+        rationale: Link to the personal source principle me:code/common:CP15 (swappable persistence) it derives from — inherited from gvp-docs via the 'me' alias.
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: ca17f469-46aa-4cf5-be8b-1edd40e60d67
+        date: '2026-07-21T16:20:33.974Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - 054986d9-ee39-474a-8b18-71433d20794e
+        note: Linked to inherited personal GVP elements (me:code/common:CP15, me:personal:V7).
   - id: P11
     name: Always keep a debug-loudness toggle — quiet by default, loud on demand
     statement: 'Build things so verbosity/observability can always be turned back UP for debugging, even when the default is quiet, compact, or fast. There are good reasons to be terse — noisy logs look scary to users, bit-packed data is unreadable, quiet is often the right production default — but losing the OPTION to be loud is never acceptable. So: instrument code with plentiful, FILTERABLE log/trace statements that can be toggled on/off by condition (a prod flag, a window/env variable, a config switch, a log level), and keep any compact/opaque representation (the wire codec first of all) flippable back to a fully human-readable form via a single seam — ideally in PRODUCTION, exactly when something breaks and you most need to read it. Route the toggle through ONE choke point so it is construction-enforced (P2), not a per-call-site discipline; reducing verbosity is fine, removing the ability to crank it up is not. Observability is a first-class property, never a casualty of optimization — the standing realization of evidence/observation-over-inference (V5).'

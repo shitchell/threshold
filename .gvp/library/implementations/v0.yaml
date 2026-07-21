@@ -40,7 +40,7 @@ principles:
     maps_to:
       - project:P15
       - project:P2
-      - implementations/v0:P15
+      - v0:P15
       - project:V10
       - project:G5
       - project:G3
@@ -80,7 +80,7 @@ principles:
       - project:V1
       - project:V3
       - project:V4
-      - implementations/v0:P15
+      - v0:P15
     origin:
       - id: 50bfb213-8a99-48c5-b351-9bb2d97c5526
         date: '2026-07-21T03:55:25.059Z'
@@ -100,7 +100,7 @@ principles:
       - project:G4
       - project:V3
       - project:V4
-      - implementations/v0:R2
+      - v0:R2
     origin:
       - id: 8659300d-2ee7-4cf5-b829-95c9367fcc88
         date: '2026-07-21T03:55:25.059Z'
@@ -158,10 +158,10 @@ principles:
       - state
     maps_to:
       - project:P2
-      - implementations/v0:P3
+      - v0:P3
       - project:G4
       - project:G5
-      - implementations/v0:P15
+      - v0:P15
       - project:V1
       - project:V3
     origin:
@@ -200,7 +200,7 @@ principles:
       - project:V10
       - project:G2
       - project:G5
-      - implementations/v0:P15
+      - v0:P15
     origin:
       - id: cca5c136-6bc2-414a-a681-4680b2983159
         date: '2026-07-21T03:55:25.059Z'
@@ -220,7 +220,7 @@ principles:
       - project:V1
       - project:G1
       - project:G2
-      - implementations/v0:R3
+      - v0:R3
     origin:
       - id: 6fc9b2ae-2a50-4d09-b0c7-b84ccdb06cac
         date: '2026-07-21T03:55:25.059Z'
@@ -280,7 +280,7 @@ principles:
       - project:V4
       - project:V2
       - project:P2
-      - implementations/v0:R2
+      - v0:R2
       - project:G1
     origin:
       - id: 9b7ed9e1-14cf-4db1-84f3-58f9900cd3fb
@@ -298,8 +298,8 @@ principles:
       - process
       - networking
     maps_to:
-      - implementations/v0:P1
-      - implementations/v0:P2
+      - v0:P1
+      - v0:P2
       - project:G4
       - project:V3
       - project:G5
@@ -446,9 +446,12 @@ decisions:
       - project:V4
     considered:
       Peer-to-peer authority:
-        rationale: 'Rejected for simplicity, resolving conflicts between peers would be a PITA (user, "deciding how to resolve conflicts between peers would be a PITA. far simpler to have a single SOT"). A single authoritative server is one source of truth with no cross-peer reconciliation to write, the same never-merge-divergent-state instinct as v0:R5, applied to network authority. (Not weighed on cheat-resistance grounds, the deciding factor was the conflict-resolution/SOT-simplicity cost, not security.) Its only real upside would have been no central host to run, not tied to a guiding element, so no would_have_served.'
+        rationale: Rejected for simplicity, resolving conflicts between peers would be a PITA (user, "deciding how to resolve conflicts between peers would be a PITA. far simpler to have a single SOT"). A single authoritative server is one source of truth with no cross-peer reconciliation to write, the same never-merge-divergent-state instinct as v0:R5, applied to network authority. (Not weighed on cheat-resistance grounds, the deciding factor was the conflict-resolution/SOT-simplicity cost, not security.) Its only real upside would have been no central host to run, not tied to a guiding element, so no would_have_served.
         description: clients as authority / P2P (no server to host)
-        conflicts_with: [project:G5, project:V4, implementations/v0:R5]
+        conflicts_with:
+          - project:G5
+          - project:V4
+          - v0:R5
     refs:
       - file: packages/server/src/index.ts
         identifier: createServer
@@ -582,7 +585,7 @@ decisions:
     rationale: user said, "i just feel like it can lend to drift that breaks the veil. if game a patches a shirt to be blue and game b patches the same shirt to be red... meh ... i think i'm leaning towards update a single object definition -- no patches."
     maps_to:
       - project:V4
-      - implementations/v0:R3
+      - v0:R3
       - project:V2
       - project:G1
     refs:
@@ -705,10 +708,10 @@ decisions:
     name: Surface = privacy x role; single-primary-surface hard invariant
     rationale: (companion/second-screen) user said, "if i join an FPS from my computer, i can have the option to join from my phone as a sort of second informational screen (minimap, set up a base camera / monitor lmao, whatever the game permits)." (invariant) user said, "i'd like to favor **strongly** ensuring we only ever treat one surface as primary ... hard stop/check at one or two key points to guarantee (1) no session has multiple primary surfaces, and (2) no state-changing action is ever actioned if it came from a non-primary source."
     maps_to:
-      - implementations/v0:R1
-      - implementations/v0:R2
+      - v0:R1
+      - v0:R2
       - project:V4
-      - implementations/v0:D2
+      - v0:D2
       - project:G1
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
@@ -722,7 +725,7 @@ decisions:
     name: PlayerState scoped Realm/Place/Room; inventory locked to Realm
     rationale: (model) user said, "a player has consistent Realm-level Vitality, Status, Inventory, etc... and each Game/Match can inherit that, inherit + extend ... create their own isolated versions of all of that, or ignore them altogether. I might consider these 'PlayerState' classes/ categories?" (inventory lock) user said, "the only one i might draw a hardcoded block on is inventory lol, just to force that unified experience at least in one small way."
     maps_to:
-      - implementations/v0:R4
+      - v0:R4
       - project:V4
       - project:V2
       - project:G1
@@ -903,8 +906,8 @@ decisions:
     name: The initial build is a POC, not V1
     rationale: user said, "i'd still consider this initial thing very likely a POC. maybe not if we're lucky, but i would be very careful to avoid the idea of trying to force this scaffolding/build to be our V1."
     maps_to:
-      - implementations/v0:P1
-      - implementations/v0:P2
+      - v0:P1
+      - v0:P2
       - project:G5
       - project:V3
     refs:
@@ -948,7 +951,7 @@ decisions:
     maps_to:
       - project:V7
       - project:G5
-      - implementations/v0:P1
+      - v0:P1
     refs:
       - file: docs/agents/AGENTS.md
         identifier: threshold — Agent Guide (values, testing, workflow)
@@ -966,8 +969,8 @@ decisions:
     maps_to:
       - project:G4
       - project:P3
-      - implementations/v0:P2
-      - implementations/v0:P1
+      - v0:P2
+      - v0:P1
       - project:V3
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
@@ -991,15 +994,15 @@ decisions:
         note: Imported from 2026-07-20-split-v0.yaml
   - id: D28
     name: Two sanctioned renderers; HUD always React/DOM (no third renderer)
-    rationale: 'user reasoning, (1) MINIMAL renderers to keep the reusable wrapper library small and cut how many models/sprites we must author, "minimal renderers to simplify how many models/sprites we have to build. i want a reusable wrapper library that makes it easy to build lots of games without too much effort. the more renderers, the more wrapper stuff we have to build." (2) HUD ALWAYS DOM buys the shared crossover experience for free regardless of how a game is built under the hood, "having the HUD always DOM means we get to help keep a shared crossover experience for basically free regardless of how the game is created under the hood." (3) React/DOM as the SECOND world renderer (not "always Three") so a pure-text/quiz game is not forced onto a 3D engine, "it seems unkind to overclock someone''s GPU showing them text :p" (this is the project:P14 right-size case, text gets DOM, spatial gets Three). Claude framing (not separately weighed by the user), exotic/other rendering libs are permitted only as CONTENT INSIDE a sanctioned surface (e.g. a 2D drawing canvas shown as a texture in a Three scene), never as a third top-level renderer, so the HUD/universe still wraps them.'
+    rationale: user reasoning, (1) MINIMAL renderers to keep the reusable wrapper library small and cut how many models/sprites we must author, "minimal renderers to simplify how many models/sprites we have to build. i want a reusable wrapper library that makes it easy to build lots of games without too much effort. the more renderers, the more wrapper stuff we have to build." (2) HUD ALWAYS DOM buys the shared crossover experience for free regardless of how a game is built under the hood, "having the HUD always DOM means we get to help keep a shared crossover experience for basically free regardless of how the game is created under the hood." (3) React/DOM as the SECOND world renderer (not "always Three") so a pure-text/quiz game is not forced onto a 3D engine, "it seems unkind to overclock someone's GPU showing them text :p" (this is the project:P14 right-size case, text gets DOM, spatial gets Three). Claude framing (not separately weighed by the user), exotic/other rendering libs are permitted only as CONTENT INSIDE a sanctioned surface (e.g. a 2D drawing canvas shown as a texture in a Three scene), never as a third top-level renderer, so the HUD/universe still wraps them.
     maps_to:
       - project:V4
       - project:P3
-      - implementations/v0:D2
+      - v0:D2
       - project:V1
       - project:G5
       - project:P14
-      - implementations/v0:P4
+      - v0:P4
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 8. Rendering
@@ -1026,14 +1029,14 @@ decisions:
         note: maps_to correction reviewed (W003 root/value anchor fix, or D18/D28→right-size wiring).
   - id: D29
     name: Containers capability; Room-owned World Container; acquisition = atomic-move
-    rationale: 'user reasoning, (1) CONTAINERS factored in now on a gut feeling that a unique mechanic (a thing that holds things) may surface unique code considerations a design built around only apples+swords would miss, a variety of item types stress-tests whether the various mechanics are accounted for and designed for. The user was not sure it would be true, raised it, and Claude agreed it is worth including now. (This is the prototype-to-learn / YMNI instinct, deliberately include a DISSIMILAR item type early to force the model to hold up, the same spirit as the two deliberately-dissimilar POC games.) (2) INSTANCE-ID on every item, a cheap add that will almost certainly come up whenever we want to target a SPECIFIC instance of an item in the world. (3) ATOMIC-MOVE / no-cloning acquisition, Claude rationale the user endorsed (not separately recalled), moving the one instance (rather than copying) prevents dupe exploits and, because the server serializes the move, resolves races deterministically (two players grabbing one med-kit).'
+    rationale: user reasoning, (1) CONTAINERS factored in now on a gut feeling that a unique mechanic (a thing that holds things) may surface unique code considerations a design built around only apples+swords would miss, a variety of item types stress-tests whether the various mechanics are accounted for and designed for. The user was not sure it would be true, raised it, and Claude agreed it is worth including now. (This is the prototype-to-learn / YMNI instinct, deliberately include a DISSIMILAR item type early to force the model to hold up, the same spirit as the two deliberately-dissimilar POC games.) (2) INSTANCE-ID on every item, a cheap add that will almost certainly come up whenever we want to target a SPECIFIC instance of an item in the world. (3) ATOMIC-MOVE / no-cloning acquisition, Claude rationale the user endorsed (not separately recalled), moving the one instance (rather than copying) prevents dupe exploits and, because the server serializes the move, resolves races deterministically (two players grabbing one med-kit).
     maps_to:
       - project:V1
       - project:V2
-      - implementations/v0:R2
+      - v0:R2
       - project:G1
-      - implementations/v0:P12
-      - implementations/v0:P1
+      - v0:P12
+      - v0:P1
     refs:
       - file: packages/core/src/item.ts
         identifier: ItemType
@@ -1051,7 +1054,8 @@ decisions:
     maps_to:
       - project:V3
       - project:G5
-      - implementations/v0:P2
+      - v0:P2
+      - me:code/common:CP15
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 2. Non-goals / POC scope
@@ -1063,6 +1067,22 @@ decisions:
       - id: 491d7ef1-10e4-468f-9642-8d2e4abc8c5d
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    updated_by:
+      - id: b47f32b0-8103-4de3-84bb-ecde89d62535
+        date: '2026-07-21T16:20:03.101Z'
+        rationale: This decision (ORM/swappable persistence) is the concrete application of the personal principle me:code/common:CP15.
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: 96f8cae5-5787-4dfa-bac4-f47efc389485
+        date: '2026-07-21T16:20:36.330Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - b47f32b0-8103-4de3-84bb-ecde89d62535
+        note: Linked to inherited personal GVP elements (me:code/common:CP15, me:personal:V7).
   - id: D31
     name: Status / Condition — a Realm-persisted effect-source that crosses Games
     rationale: 'originated from the user''s question, "if i get ''poisoned'' in one game, would we want that to carry over into other games? if yes, such a concept would need to exist on the vitality system." user reasoning for YES (all three): (1) CROSSOVER of effects, a condition that crosses Games ("poisoned in the FPS, still poisoned when i walk into the next room") is the shared-universe crossover magic (V2) applied to effects, not just items; (2) TRAVELER CONSISTENCY, the traveler is one persistent character across the Realm, so if the backpack persists across Games, the condition should too, it would feel incoherent for inventory to travel but status to reset at every door (V4); (3) EMERGENT WHIMSY, carrying a status into a Game that does not expect it creates fun crossover moments (V6). CRUCIAL nuance, a Game can OPT OUT of persisted conditions (games are sovereign, P8), you should not have to hunt a cure before sitting down to play family trivia, and that opt-out is itself a whimsy hook, "the trivia game can become a sort of magical area that the gods have infused with ephemeral immortality" (a god-blessed reprieve from your poison). The framework CARRIES the condition, each Game DECIDES whether to honor it. Kept minimal for now (name + effect + optional duration; no stacking/immunity yet).'
@@ -1087,7 +1107,7 @@ decisions:
       - project:V3
       - project:V5
       - project:P5
-      - implementations/v0:P1
+      - v0:P1
       - project:G4
     considered:
       Hand-roll maximal bit-packing for ALL messages:
@@ -1181,7 +1201,7 @@ decisions:
       - project:V4
       - project:V2
       - project:G1
-      - implementations/v0:P1
+      - v0:P1
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 9d. Scoped shared/world state + the client-agnostic contract
@@ -1219,7 +1239,7 @@ decisions:
     maps_to:
       - project:V3
       - project:G4
-      - implementations/v0:P1
+      - v0:P1
     refs:
       - file: docs/LESSONS.md
         identifier: threshold — Lessons → V1
