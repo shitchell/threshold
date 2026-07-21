@@ -1,16 +1,22 @@
-# threshold 🚪 (POC)
+# threshold 🚪
 
 A self-hosted, local multi-game **"shared universe"** framework — a single traveler walks a hub
 of doors, each door a game (or, later, an app). Buddy-mode (keyboards, cross-network) and
 family-mode (phones as controllers / second screens) run on **one engine**.
 
-> ⚠️ This is an explicit **POC** (build-to-learn, disposable) — **not V1**. The canonical design
-> is [`docs/plans/2026-07-19-threshold-design.md`](docs/plans/2026-07-19-threshold-design.md);
-> deferred wants live in [`user-wants.md`](user-wants.md).
+> **Status: POC complete → building V1.** The proof-of-concept validated every core architectural
+> bet (crossover, component reuse, engine facade, the skeleton) and de-risked the engine; V1 is a
+> **fresh build** carrying the validated model forward (POC code archived on `build/poc-scaffold`).
+> - **Guidance is canonical:** the `.gvp/` cairn library (`cairn export --format markdown`, cairn ≥ 2.1.2).
+> - **Design spec:** [`docs/plans/2026-07-19-threshold-design.md`](docs/plans/2026-07-19-threshold-design.md).
+> - **V1 plan:** [`docs/plans/2026-07-19-v1-plan.md`](docs/plans/2026-07-19-v1-plan.md) · **how we build:**
+>   [`docs/agents/EXECUTION.md`](docs/agents/EXECUTION.md) + [`docs/agents/AGENTS.md`](docs/agents/AGENTS.md).
+> - **Vocabulary:** root [`GLOSSARY.md`](GLOSSARY.md) · **deferred wants:** [`user-wants.md`](user-wants.md).
 
-## What the POC proves
+## What the POC proved (archived; carried into V1)
 
-The thinnest real vertical slice of the architecture:
+The POC (on `build/poc-scaffold`) validated the thinnest real vertical slice of the architecture —
+these bets held and carry into V1 (evidence in [`docs/archive/POC-CHARTER.md`](docs/archive/POC-CHARTER.md)):
 
 - **Hierarchy** `Server → Realm → Place → Room` (a *Game* is a Place of `type:'game'`).
 - **Authoritative server** — the single source of truth; browsers are the only clients; all state

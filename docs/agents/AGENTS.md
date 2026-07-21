@@ -5,15 +5,26 @@ threshold — orchestrators, managers, implementers, testers, reviewers. It exis
 AI-heavy build **honest, aligned with the vision, and resistant to rot.**
 
 ## Canonical references (read before acting)
-- **Design (authoritative):** `docs/plans/2026-07-19-threshold-design.md` — the frozen spec.
-  Use its vocabulary (`Realm/Place/Room`, affordance, interpreter, tolerant-reader, RoomState,
-  Vitals, PlayerState, Manifest, surface role, hard invariants). Flag any deviation; don't invent
-  parallel terms.
-- **Deferred wants:** `user-wants.md` — do NOT build these; they're parked for a pre-V1 review.
-- **Historical rationale:** `docs/archive/NOTES.md` (batches 1–10) — *why* decisions were made. Superseded for
-  correctness by the design doc.
-- **This is a POC** — build-to-learn, disposable, not V1. Prefer the smallest real slice over the
-  polished general thing. Do not gold-plate.
+- **Guidance (CANONICAL — the source of truth):** the `.gvp/` cairn library (goals/values/
+  principles/rules/decisions). Rule `project:R8` — when any doc disagrees with the library, the
+  library wins. Read it with `cairn export --format markdown` (requires **cairn ≥ 2.1.2**). Every
+  work item cites the decision IDs it implements and `maps_to`/`refs` the guidance + code.
+- **Design (spec):** `docs/plans/2026-07-19-threshold-design.md` — the frozen mechanics spec.
+  Canonical for *mechanics*; the library is canonical for *guidance/decisions*.
+- **Vocabulary (SOT):** the root `GLOSSARY.md` — the living single-source-of-truth for shared terms
+  (`Realm/Place/Room`, affordance, interpreter, tolerant-reader, RoomState, Vitals, PlayerState,
+  Manifest, surface role, hard invariants, …). Use these terms; flag any deviation, don't invent
+  parallel ones (`project:V4` consistency).
+- **V1 plan:** `docs/plans/2026-07-19-v1-plan.md` — phase ordering + per-phase acceptance criteria.
+- **Deferred wants / ledger:** `user-wants.md` (parked features — do NOT build) + `docs/DEFERRALS.md`
+  (the tracked-deferral ledger, `project:R6`).
+- **Historical rationale (archived):** `docs/archive/` — `NOTES.md` (brainstorm, batches 1–10),
+  `DECISIONS.md` (pre-GVP record, superseded by `.gvp/`), `POC-CHARTER.md` (POC validation evidence).
+  Pull lessons/code as reference; none is canonical.
+- **This is V1** — a **fresh build** carrying forward the validated model; the POC is *archived*, its
+  code borrowed only where it already fits (see the v1-plan). Still: prefer the smallest real slice
+  over the polished general thing; do not gold-plate. (For-funsies — `project:V6` — lives in the
+  *games*; framework rigor — `project:V9` — is non-negotiable.)
 
 ---
 
@@ -100,8 +111,9 @@ packages. If a capability to test something is missing, *build the harness* — 
 Each stage states its **acceptance criteria and how they'll be verified BEFORE work begins**, so
 "done" is never graded by the same pass that produced it.
 
-- **Plan** — read the design doc; scope to the POC; name the exact seam being proven and its
-  acceptance criteria + verification method. Smallest real slice.
+- **Plan** — read the design doc + the phase's cited decisions (v1-plan); scope to the **current
+  phase**; name the exact seam being built and its acceptance criteria + verification method up
+  front. Smallest real slice; cite the decision IDs (kickoff gate).
 - **Implement** — go through `core` types + the facade; no stubs masquerading as done; write the
   test alongside the code, not after. Match surrounding style/comment density.
 - **Test** — real behavior, real interfaces, negative cases, break-it-see-red. Assert outcomes, not

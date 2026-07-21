@@ -1,5 +1,15 @@
 # threshold — Execution Framework (report)
 
+> **Status (2026-07-21): exploratory report — see the resolution below.** This captures the
+> "lets-discuss-execution" fork's *full* analysis, including the ambitious PM/TL/Planner "Claude Org"
+> revival. **The actual decision the user settled on is narrower:** execute with **GVP/cairn +
+> project-specific Claude Workflow(s)** — NOT the full PM/TL/Planner org up front. The
+> multi-role org / portable-kit ideas here are a *future option*, grown only if coordination pain at
+> solo/small scale actually demands them (right-size — `project:P14`); do not build the org
+> speculatively. The live method is `docs/agents/EXECUTION.md` (the gated phase-workflow + the
+> guiding-element gate). Read this report for the reasoning and the concept-mapping; read EXECUTION.md
+> for what we actually do.
+
 A self-contained report on how to *execute* threshold V1 (and a portable, reusable agentic-dev
 framework), synthesized from the user's existing hooks/workflows/GVP systems. Written so a future
 Claude or human can pick this up cold: it records **the ask**, **everything read + where it lives on

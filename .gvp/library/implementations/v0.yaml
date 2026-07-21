@@ -912,7 +912,7 @@ decisions:
       - project:V3
     refs:
       - file: README.md
-        identifier: threshold 🚪 (POC)
+        identifier: What the POC proved (archived; carried into V1)
         role: defines
       - file: docs/archive/NOTES.md
         identifier: threshold — planning notes (scratch)

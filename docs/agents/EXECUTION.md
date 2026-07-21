@@ -4,16 +4,23 @@
 (`docs/plans/2026-07-19-v1-plan.md`, the phases), and the `.gvp/` library (the guidance +
 decisions). This doc is the *method*: how work flows, where the gates are, and who reviews what.
 
+> **The `.gvp/` library is canonical** (`project:R8`). This playbook and every other doc *describe*
+> the guidance; when they disagree with the library, the library wins and the doc is corrected.
+> Requires **cairn ≥ 2.1.2** (the version whose alias-prefixed inherited references work — the
+> library inherits the personal `gvp-docs` lib as `me`, e.g. `me:code/common:CP15`).
+
 ## Two layers
 
 1. **Guidance (GVP / cairn).** The `.gvp/` library holds **guiding elements** — goals, values,
-   constraints, principles, heuristics, rules — plus **decisions** (the *guided output*). Guidance
-   is durable and small; decisions scale freely beneath it, each `maps_to` the guidance it follows
-   and `refs` the code it produced.
+   user-requirements, exclusions, principles, heuristics, rules — plus **decisions** (the *guided
+   output*). Guidance is durable and small; decisions scale freely beneath it, each `maps_to` the
+   guidance it follows and `refs` the code it produced. The project library **inherits** enduring
+   personal guidance (`me:personal:*`, `me:code/common:*`) — e.g. the guiding-element gate itself is
+   the inherited `personal:H5`, and "humans review guidance not decisions" is `personal:P15`.
 2. **Execution (phase-workflows).** Each V1 phase is built by a **gated workflow** — deterministic
    orchestration (implement → test → review, with retry/escalate) over agents, with the gates below.
 
-## The keystone: the guiding-element gate (cairn `personal:H5`)
+## The keystone: the guiding-element gate (cairn `personal:H5`, inherited)
 
 **Humans review the guidance, not the decisions.** When any work needs a decision:
 
