@@ -1,8 +1,9 @@
 # threshold — V1 Execution Playbook (gated phase-workflows + GVP)
 
-**How we build V1.** Read alongside `AGENTS.md` (the values/testing charter), the V1 plan
-(`docs/plans/2026-07-19-v1-plan.md`, the phases), and the `.gvp/` library (the guidance +
-decisions). This doc is the *method*: how work flows, where the gates are, and who reviews what.
+**How we build V1.** Read alongside `AGENTS.md` (the values/testing charter), `TESTING.md` (the
+make-or-break "verify without eyes" charter — the per-stage verification arrays this doc's planner
+checks), the V1 plan (`docs/plans/2026-07-19-v1-plan.md`, the phases), and the `.gvp/` library (the
+guidance + decisions). This doc is the *method*: how work flows, where the gates are, and who reviews what.
 
 > **The `.gvp/` library is canonical** (`project:R8`). This playbook and every other doc *describe*
 > the guidance; when they disagree with the library, the library wins and the doc is corrected.
@@ -92,6 +93,36 @@ Each phase (V1 plan) runs this loop:
    `cairn validate`.
 4. **Phase close:** `cairn validate --coverage` (no orphan code, no ref-less decisions), a phase
    review, then the human **go/no-go** to the next phase.
+
+## The stage-workflow shape (one workflow per stage; supervisor fires it)
+
+The intended execution model (finalized when the workflow `.mjs` is built — see the pre-execution
+sequence): a **supervisor** ingests all docs and holds the high-level model, then fires **one
+workflow per pre-created stage**. Each stage-workflow runs, in order:
+
+1. **Planner fit-check (mandatory first phase).** The planner compares *this* workflow against *this*
+   stage — especially its **`verification: [...]` array** (`TESTING.md §2`): does the workflow have a
+   harness for every required capability? A workflow good for `unit-pure` server logic is *not* good
+   for a `render-canvas` stage. If it fits → proceed. **If not → propose an adjusted workflow (write
+   the diff), then EXIT WITH AN ERROR that kills the run.** The supervisor reviews the proposed diff
+   **against the high-level model** — ensuring any per-stage workflow change keeps the overall model
+   consistent, coherent, and GVP-aligned — and re-runs. (Forward-check: "does the workflow fit what
+   we're about to build?")
+2. **Implement → Test → Review** over the stage's chunks, through the six gates below (retry ≤3 →
+   escalate). Testing obeys `TESTING.md` (assert-without-eyes; break-it-see-red; the eyeless toolkit
+   incl. `playlite`).
+3. **Retro (mandatory final phase — the self-improving loop).** Every agent (planner/implementer/
+   tester/reviewer) emits a small structured **friction / gaps / lessons** report (what fought me,
+   what tool was missing, what worked). A consolidation agent aggregates them; the **supervisor**
+   reviews the consolidated report against the high-level model and **actions tweaks** — to the
+   workflow, an identity, `TESTING.md`, or the model — for the next stage. This is `project:P4`
+   (nip the *pattern*, not the symptom) as a feedback loop. **Guidance tweaks go through the
+   guiding-element gate** (author the element, human reviews the patch — never silent drift), and the
+   friction report **feeds forward into the next stage's planner fit-check.** (Backward-check: "what
+   did building it teach us?")
+
+The two checks bracket every stage — the planner's **forward** fit-check and the retro's **backward**
+lessons-check — with the supervisor as the single guardian of coherence between them.
 
 ## The gates (every chunk passes these, in order)
 

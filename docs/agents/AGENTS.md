@@ -16,6 +16,9 @@ AI-heavy build **honest, aligned with the vision, and resistant to rot.**
   Manifest, surface role, hard invariants, …). Use these terms; flag any deviation, don't invent
   parallel ones (`project:V4` consistency).
 - **V1 plan:** `docs/plans/2026-07-19-v1-plan.md` — phase ordering + per-phase acceptance criteria.
+- **Testing charter:** `docs/agents/TESTING.md` — the make-or-break "verify without eyes" doc
+  (verification-requirement vocabulary, the eyeless toolkit incl. `playlite`, debug tools, logging
+  rules incl. **add-only**). **How we build V1:** `docs/agents/EXECUTION.md`.
 - **Deferred wants / ledger:** `user-wants.md` (parked features — do NOT build) + `docs/DEFERRALS.md`
   (the tracked-deferral ledger, `project:R6`).
 - **Historical rationale (archived):** `docs/archive/` — `NOTES.md` (brainstorm, batches 1–10),
@@ -55,6 +58,11 @@ AI-heavy build **honest, aligned with the vision, and resistant to rot.**
 ---
 
 ## 2. Testing charter (what "tested" means here)
+
+> **Full charter: `docs/agents/TESTING.md`** — the make-or-break "verify without eyes" doc (the
+> verification-requirement vocabulary each stage declares, the eyeless toolkit incl. `playlite`, the
+> debug tools, and the logging rules incl. the **add-only** law). This section is the summary; that
+> doc is the detail. A Claude has no eyes — it verifies programmatically or not at all.
 
 **Banned outright:**
 - `function testX() { return true }` or any assertion that is constant-true.

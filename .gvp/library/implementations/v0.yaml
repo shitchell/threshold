@@ -1055,7 +1055,7 @@ decisions:
       - project:V3
       - project:G5
       - v0:P2
-      - me:code/common:CP15
+      - code/common:CP15
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 2. Non-goals / POC scope

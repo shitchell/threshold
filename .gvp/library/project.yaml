@@ -321,7 +321,7 @@ principles:
       - project:V3
       - project:P3
       - project:G5
-      - me:code/common:CP15
+      - code/common:CP15
     origin:
       - id: e7dcee8a-e3c3-47a5-ad3a-b3b9bb4fb227
         date: '2026-07-21T03:55:25.059Z'
@@ -347,7 +347,8 @@ principles:
         note: Linked to inherited personal GVP elements (me:code/common:CP15, me:personal:V7).
   - id: P11
     name: Always keep a debug-loudness toggle — quiet by default, loud on demand
-    statement: 'Build things so verbosity/observability can always be turned back UP for debugging, even when the default is quiet, compact, or fast. There are good reasons to be terse — noisy logs look scary to users, bit-packed data is unreadable, quiet is often the right production default — but losing the OPTION to be loud is never acceptable. So: instrument code with plentiful, FILTERABLE log/trace statements that can be toggled on/off by condition (a prod flag, a window/env variable, a config switch, a log level), and keep any compact/opaque representation (the wire codec first of all) flippable back to a fully human-readable form via a single seam — ideally in PRODUCTION, exactly when something breaks and you most need to read it. Route the toggle through ONE choke point so it is construction-enforced (P2), not a per-call-site discipline; reducing verbosity is fine, removing the ability to crank it up is not. Observability is a first-class property, never a casualty of optimization — the standing realization of evidence/observation-over-inference (V5).'
+    statement: |
+      Build things so verbosity/observability can always be turned back UP for debugging, even when the default is quiet, compact, or fast. There are good reasons to be terse — noisy logs look scary to users, bit-packed data is unreadable, quiet is often the right production default — but losing the OPTION to be loud is never acceptable. So: instrument code with plentiful, FILTERABLE log/trace statements that can be toggled on/off by condition (a prod flag, a window/env variable, a config switch, a log level), and keep any compact/opaque representation (the wire codec first of all) flippable back to a fully human-readable form via a single seam — ideally in PRODUCTION, exactly when something breaks and you most need to read it. Route the toggle through ONE choke point so it is construction-enforced (P2), not a per-call-site discipline; reducing verbosity is fine, removing the ability to crank it up is not. During an ACTIVE BUILD this hardens to ADD-ONLY — only ever ADD log/debug messages, never remove them (a removed line is a diagnosis tool thrown away mid-build); the sole exception is a message that drastically hurts performance even when toggled off, and even that is assessed only AFTER the full build (see docs/agents/TESTING.md). Observability is a first-class property, never a casualty of optimization — the standing realization of evidence/observation-over-inference (V5).
     tags:
       - inferred-gvp
       - coding
@@ -366,6 +367,22 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    updated_by:
+      - id: b8512258-aa92-467a-95b5-9cbb1129de91
+        date: '2026-07-21T23:38:33.171Z'
+        rationale: Add the user-directed ADD-ONLY build-phase application of the debug-loudness principle (never remove log/debug messages during a build; the operational detail lives in TESTING.md).
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+    reviewed_by:
+      - id: 74bb36b5-81ee-4e33-89d4-e6a56ab3b4f2
+        date: '2026-07-21T23:41:27.895Z'
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
+        updates_reviewed:
+          - b8512258-aa92-467a-95b5-9cbb1129de91
+        note: Add-only build-phase logging rule (user-directed); operational detail in TESTING.md.
   - id: P12
     name: Deterministic detection + explicit override, not opaque auto-tuning
     statement: When the system must pick among interchangeable implementations (which renderer, which codec, which backend), prefer a DETERMINISTIC capability check (is the feature present?) combined with an EXPLICIT user/config OVERRIDE, over an opaque heuristic that INFERS the "best" choice from a runtime measurement (a page-load micro-benchmark, an auto-tuner). A measured "faster" is a hardware/driver-dependent inference presented as fact — exactly what evidence-over-inference (V5) warns against — and a hidden auto-pick takes the decision away from the game and the person, against game sovereignty and preserved optionality (P8/V3). Feature-detect for a safe default (prefer the capable path when present, fall back when absent), then let a setting or query-param force the choice, so selection stays inspectable, reproducible, and overridable — "available ≠ automatically better" is a decision for the user to make, not for a benchmark to guess.
