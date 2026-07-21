@@ -44,10 +44,14 @@ dissimilar Games — **trivia** (shared-screen, thin controllers) and a **tiny 2
 (per-player-view, inventory) — plus the thinnest `enter Realm → hub → one Game → back` path; the
 durable engine-agnostic core types; a starter slice of the component library extracted bottom-up.
 
-**Explicitly deferred** (see `user-wants.md`): accounts; durable persistence; real-time netcode
-(prediction/reconciliation); immersive walkable hub; in-Game trading; the full component library,
-engine-facade surface, and virtual-controls suite; teams; a Realm clock; Game-level persistent
-world state; Server-scope PlayerState; companion second-screen *features*.
+**Explicitly deferred** (see `user-wants.md`): accounts; durable persistence (*when built, it goes
+**behind an ORM / repository seam** — the concrete datastore is a swappable implementation detail
+(SQLite for local/light, a production-worthy DB in prod); decision **D30**, realizing the personal
+swappable-persistence principle `me:code/common:CP15`. The seam is a durable commitment even though
+the store itself is deferred*); real-time netcode (prediction/reconciliation); immersive walkable
+hub; in-Game trading; the full component library, engine-facade surface, and virtual-controls suite;
+teams; a Realm clock; Game-level persistent world state; Server-scope PlayerState; companion
+second-screen *features*.
 
 ## 3. Tech stack
 
@@ -200,6 +204,13 @@ code is always available (configurably hidden) so anyone can join from a phone a
   touching Three**. Escape hatch to R3F/raw Three for stronger control. The facade *is* how the
   world-primitive library presents itself, and it's a **renderer-swap seam** (most game code stays
   renderer-agnostic — insurance, not a full-portability guarantee, since escape hatches leak).
+- **Renderer selection (WebGPU vs WebGL2) — deterministic detect + explicit override** (decision
+  **D35**, principle `project:P12`): pick the backend by a **runtime feature-detect** (prefer WebGPU
+  when a real `requestAdapter()` succeeds; fall back to WebGL2) **plus** an explicit `?renderer=` /
+  settings **override**. **No page-load micro-benchmark auto-pick** — "available ≠ faster" is
+  driver-dependent, and inferring a winner from a noisy measurement is exactly the kind of opaque
+  auto-tuning we reject; the choice stays inspectable, reproducible, and user-overridable. One
+  codebase, prefer-WebGPU-when-present; WebGL2 is the reliable default. (Perf detail in `LESSONS.md`.)
 
 ## 9. The three legs of state
 
@@ -247,6 +258,20 @@ State has three first-class legs. **Everything is server-authoritative.**
   (`poisoned` = drain `health` until cured), persisted at Realm level like the backpack. Applies
   wherever the target vital exists, degrades where it doesn't. Minimal (name + effect + optional
   duration); no stacking/immunity yet.
+- **A Game honors persisted PlayerState opt-IN, and may nullify/ignore ANY of it** (`project:P8`
+  games sovereign, `project:V3`/`v0:P14` right-size). The framework *carries* Realm-persisted
+  PlayerState (Vitals, Statuses, …) across Games, but **a Game must opt IN to render/apply a given
+  present condition** — the default is that a carried condition does **not** take effect here (you
+  shouldn't have to hunt a potion-cure before sitting down to family trivia; the trivia room can be
+  a god-blessed zone of "ephemeral immortality"). This is designed **abstractly + flexibly**: a Game
+  can nullify, ignore, or transform *any* PlayerState element, not just a hard-coded set of
+  conditions — the opt-in/opt-out mechanism is general, never locked to specific conditions.
+  > **TBD (own discussion — design before Phase 2):** the *scope model* for a condition's effect is
+  > open. When `poisoned` drains health, is that drain a **Realm-level** deduction from an
+  > overall/Realm health, or a **per-Place** effect a Game opts into? (Leaning: **opt-in to render
+  > present conditions**, i.e. a condition is carried at Realm scope but only *acts* where a Game
+  > opts in.) Whichever we choose, keep it abstract. Mark and revisit before building Vitals/Status
+  > (Phase 2). Tracked in `docs/DEFERRALS.md`.
 
 ### 9c. RoomState (Game-private → closed & fully typed) — the third leg
 - **RoomState** — Game-owned, **strongly-typed, server-authoritative reducer state**: the board

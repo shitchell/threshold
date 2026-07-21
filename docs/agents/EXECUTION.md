@@ -20,6 +20,26 @@ decisions). This doc is the *method*: how work flows, where the gates are, and w
 2. **Execution (phase-workflows).** Each V1 phase is built by a **gated workflow** — deterministic
    orchestration (implement → test → review, with retry/escalate) over agents, with the gates below.
 
+## Pre-execution sequence (do these BEFORE any phase runs)
+
+The plan/design/GVP are reconciled and execution-ready, but three gates come first:
+
+1. **Design *how* we execute.** Settle the concrete execution machinery: the agent **identities**
+   (implementer / tester / reviewer / planner, …), which **Claude Workflow(s)** wrap them, the
+   **shared execution flow** used across all stages, and where an individual stage **needs a
+   different flow or a hard-coded per-stage planning/review checkpoint** — i.e. a step that asks
+   "does *this* stage need something in its workflow we didn't foresee at the outset?" before it
+   runs. Then **put the pieces in place and restructure** the design/plan as needed (splitting phases
+   into stages/chunks per what this step decides). Guided by `project:P14` (right-size — build the
+   org/workflow the work needs, not a speculative one) and the `execution-framework.md` report
+   (its `PM/TL/Planner` kit is an *option*, not a mandate).
+2. **Fresh-session alignment review.** A separate, meticulous review — the human + a fresh Claude in
+   a new session — walking back through **plan + design + GVP** one more time to confirm alignment
+   and that everything is captured. (Fresh eyes, full context, no accumulated bias.)
+3. **Final kosher-check**, then **execute** (launch in a fresh session).
+
+Until 1–3 are done, treat the per-phase flow below as the *target* method, not yet in motion.
+
 ## The keystone: the guiding-element gate (cairn `personal:H5`, inherited)
 
 **Humans review the guidance, not the decisions.** When any work needs a decision:

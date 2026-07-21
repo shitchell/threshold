@@ -306,7 +306,9 @@ Server → Realm → Place → Room
   weather. A Place/Room reads its own **+ ancestor** tiers' shared state (read *up* the tree);
   only the owning tier (server authority) **writes**. Enables cross-game unification (a
   Realm-level `timeScale` every game renders at) without arbitrary any-to-any coupling.
-  (Generalizes PlayerState scoping; **deferred** — build when first needed.)
+  (Generalizes PlayerState scoping; **built upfront as first-class** for all tiers — the read-up
+  seam is cheap now and issue-prone to retrofit, so it's a foundational primitive, not deferred.
+  Decision D34.)
 
 ## Forward-compat & infrastructure
 
