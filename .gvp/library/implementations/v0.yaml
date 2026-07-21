@@ -446,8 +446,9 @@ decisions:
       - project:V4
     considered:
       Peer-to-peer authority:
-        rationale: Not discussed (server chosen outright)
-        description: clients as authority / P2P
+        rationale: 'Rejected for simplicity, resolving conflicts between peers would be a PITA (user, "deciding how to resolve conflicts between peers would be a PITA. far simpler to have a single SOT"). A single authoritative server is one source of truth with no cross-peer reconciliation to write, the same never-merge-divergent-state instinct as v0:R5, applied to network authority. (Not weighed on cheat-resistance grounds, the deciding factor was the conflict-resolution/SOT-simplicity cost, not security.) Its only real upside would have been no central host to run, not tied to a guiding element, so no would_have_served.'
+        description: clients as authority / P2P (no server to host)
+        conflicts_with: [project:G5, project:V4, implementations/v0:R5]
     refs:
       - file: packages/server/src/index.ts
         identifier: createServer
@@ -990,7 +991,7 @@ decisions:
         note: Imported from 2026-07-20-split-v0.yaml
   - id: D28
     name: Two sanctioned renderers; HUD always React/DOM (no third renderer)
-    rationale: TBD (Claude framing — "the consistency lives in the HUD layer, which is renderer-agnostic"; user endorsed the overall stack).
+    rationale: 'user reasoning, (1) MINIMAL renderers to keep the reusable wrapper library small and cut how many models/sprites we must author, "minimal renderers to simplify how many models/sprites we have to build. i want a reusable wrapper library that makes it easy to build lots of games without too much effort. the more renderers, the more wrapper stuff we have to build." (2) HUD ALWAYS DOM buys the shared crossover experience for free regardless of how a game is built under the hood, "having the HUD always DOM means we get to help keep a shared crossover experience for basically free regardless of how the game is created under the hood." (3) React/DOM as the SECOND world renderer (not "always Three") so a pure-text/quiz game is not forced onto a 3D engine, "it seems unkind to overclock someone''s GPU showing them text :p" (this is the project:P14 right-size case, text gets DOM, spatial gets Three). Claude framing (not separately weighed by the user), exotic/other rendering libs are permitted only as CONTENT INSIDE a sanctioned surface (e.g. a 2D drawing canvas shown as a texture in a Three scene), never as a third top-level renderer, so the HUD/universe still wraps them.'
     maps_to:
       - project:V4
       - project:P3
@@ -998,6 +999,7 @@ decisions:
       - project:V1
       - project:G5
       - project:P14
+      - implementations/v0:P4
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 8. Rendering
@@ -1024,12 +1026,14 @@ decisions:
         note: maps_to correction reviewed (W003 root/value anchor fix, or D18/D28→right-size wiring).
   - id: D29
     name: Containers capability; Room-owned World Container; acquisition = atomic-move
-    rationale: TBD (user asked, "is a 'container' that holds other items a significantly enough different concept that we need to factor it in now? ... does every item get an instanceId?"; endorsed the yes/yes answers without stating a reason).
+    rationale: 'user reasoning, (1) CONTAINERS factored in now on a gut feeling that a unique mechanic (a thing that holds things) may surface unique code considerations a design built around only apples+swords would miss, a variety of item types stress-tests whether the various mechanics are accounted for and designed for. The user was not sure it would be true, raised it, and Claude agreed it is worth including now. (This is the prototype-to-learn / YMNI instinct, deliberately include a DISSIMILAR item type early to force the model to hold up, the same spirit as the two deliberately-dissimilar POC games.) (2) INSTANCE-ID on every item, a cheap add that will almost certainly come up whenever we want to target a SPECIFIC instance of an item in the world. (3) ATOMIC-MOVE / no-cloning acquisition, Claude rationale the user endorsed (not separately recalled), moving the one instance (rather than copying) prevents dupe exploits and, because the server serializes the move, resolves races deterministically (two players grabbing one med-kit).'
     maps_to:
       - project:V1
       - project:V2
       - implementations/v0:R2
       - project:G1
+      - implementations/v0:P12
+      - implementations/v0:P1
     refs:
       - file: packages/core/src/item.ts
         identifier: ItemType
@@ -1061,11 +1065,13 @@ decisions:
         note: Imported from 2026-07-20-split-v0.yaml
   - id: D31
     name: Status / Condition — a Realm-persisted effect-source that crosses Games
-    rationale: TBD (originated from the user's question — "if i get 'poisoned' in one game, would we want that to carry over into other games? if yes, such a concept would need to exist on the vitality system." — leaning yes; no stated rationale).
+    rationale: 'originated from the user''s question, "if i get ''poisoned'' in one game, would we want that to carry over into other games? if yes, such a concept would need to exist on the vitality system." user reasoning for YES (all three): (1) CROSSOVER of effects, a condition that crosses Games ("poisoned in the FPS, still poisoned when i walk into the next room") is the shared-universe crossover magic (V2) applied to effects, not just items; (2) TRAVELER CONSISTENCY, the traveler is one persistent character across the Realm, so if the backpack persists across Games, the condition should too, it would feel incoherent for inventory to travel but status to reset at every door (V4); (3) EMERGENT WHIMSY, carrying a status into a Game that does not expect it creates fun crossover moments (V6). CRUCIAL nuance, a Game can OPT OUT of persisted conditions (games are sovereign, P8), you should not have to hunt a cure before sitting down to play family trivia, and that opt-out is itself a whimsy hook, "the trivia game can become a sort of magical area that the gods have infused with ephemeral immortality" (a god-blessed reprieve from your poison). The framework CARRIES the condition, each Game DECIDES whether to honor it. Kept minimal for now (name + effect + optional duration; no stacking/immunity yet).'
     maps_to:
       - project:V2
       - project:G1
       - project:V4
+      - project:V6
+      - project:P8
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 9b. Vitals (there is no privileged "Health")
