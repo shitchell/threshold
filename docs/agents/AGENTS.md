@@ -18,7 +18,8 @@ AI-heavy build **honest, aligned with the vision, and resistant to rot.**
 - **V1 plan:** `docs/plans/2026-07-19-v1-plan.md` — phase ordering + per-phase acceptance criteria.
 - **Testing charter:** `docs/agents/TESTING.md` — the make-or-break "verify without eyes" doc
   (verification-requirement vocabulary, the eyeless toolkit incl. `playlite`, debug tools, logging
-  rules incl. **add-only**). **How we build V1:** `docs/agents/EXECUTION.md`.
+  rules incl. **add-only**). **How we build V1:** `docs/agents/EXECUTION.md`. **The stages:**
+  `docs/plans/2026-07-21-v1-stages.md`. **The agent roster:** `docs/agents/IDENTITIES.md`.
 - **Deferred wants / ledger:** `user-wants.md` (parked features — do NOT build) + `docs/DEFERRALS.md`
   (the tracked-deferral ledger, `project:R6`).
 - **Historical rationale (archived):** `docs/archive/` — `NOTES.md` (brainstorm, batches 1–10),

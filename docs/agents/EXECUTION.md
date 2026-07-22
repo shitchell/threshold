@@ -101,7 +101,9 @@ Each phase (V1 plan) runs this loop:
 
 The intended execution model (finalized when the workflow `.mjs` is built — see the pre-execution
 sequence): a **supervisor** ingests all docs and holds the high-level model, then fires **one
-workflow per pre-created stage**. Each stage-workflow runs, in order:
+workflow per pre-created stage**. The agents below are defined in **`IDENTITIES.md`** (the roster —
+supervisor + planner/implementer/tester/reviewer, tester & reviewer *parameterized* by the stage's
+`verification` array). Each stage-workflow runs, in order:
 
 1. **Planner fit-check (mandatory first phase).** The planner compares *this* workflow against *this*
    stage — especially its **`verification: [...]` array** (`TESTING.md §2`): does the workflow have a
