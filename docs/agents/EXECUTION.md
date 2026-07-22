@@ -74,7 +74,10 @@ would have produced them.)
 
 The human reviews exactly two things:
 1. **Guiding-element patches** — new/changed goals/values/constraints/principles/heuristics/rules.
-2. **Phase go/no-go** — proceed from one phase to the next.
+2. **Phase/stage go/no-go** — proceed from one stage to the next. **Once any UI exists (stage S3a
+   onward), this go/no-go includes a mandatory human *visual* check** — the human looks at the running
+   app before approving, on **every** stage-close, even a stage that didn't touch UI (a Claude has no
+   eyes; a UI regression can come from anywhere). See `2026-07-21-v1-stages.md` → "Human visual gate."
 
 **Not** individual decisions, **not** code diffs, **not** each agent's output. Review attention is a
 scarce, high-leverage resource; it belongs on the guidance that shapes *all future* work.
