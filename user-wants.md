@@ -16,8 +16,10 @@ promised; it's a parking lot. Three buckets:
 - **In-Game trading** — trade/give items while inside a Game. POC does hub-level trading only.
 - **Companion / second-screen surfaces** — attach a phone as a secondary display for a session
   (FPS second-screen minimap, placeable base-cam/monitor, spectator angle). Framework seam
-  (surface roles) is built in the POC; the actual second-screen *features* grow later. (Core
-  seam in NOTES batch 9.)
+  (surface roles) is built **and validated** in v0 (multi-client harness, S4); the actual info-view
+  *features* are **designed-around but not committed to v0** — included only if trivial to wire in
+  when the first game needing a second-screen view is built, otherwise deferred (trigger: **DL14**;
+  see `me:personal:P17`). (Core seam in NOTES batch 9.)
 - **Real-time netcode tier** — client-side prediction + reconciliation for cross-internet
   real-time games (FPS). POC stays latency-tolerant (LAN / local server).
 - **Bespoke 2D sprite authoring** — deliberately-styled 2D art. POC reuses flattened 3D meshes.

@@ -2,7 +2,7 @@ meta:
   name: project
   scope: project
   inherits:
-    - source: '@github:shitchell/gvp-docs@a32474966d1b7ab04d808eb5a8dec863c12e9d1d'
+    - source: '@github:shitchell/gvp-docs@bca1237575b4198a32c1a9f2daa65daf81c84423'
       as: me
   definitions:
     tags:
@@ -180,7 +180,8 @@ values:
   - id: V9
     name: Framework robustness
     statement: 'The framework is a highly polished, well-oiled machine: robust, well-tested, coherent, strong. Small deferred bugs compound into painful debugging — the opposite of fun — so framework quality is non-negotiable, independent of the for-funsies nature of the games.'
-    maps_to: []
+    maps_to:
+      - me:personal:P16
     origin:
       - id: 5a570537-f547-411e-a7c5-66d3cc066b88
         date: '2026-07-20T05:10:29.091Z'
@@ -271,7 +272,7 @@ principles:
         note: Imported from 2026-07-20-split-project.yaml
   - id: P7
     name: Generic-over-specific where cheap
-    statement: Don't over-YAGNI. When making something generic/extensible costs little now — or even might plausibly be needed later — prefer it over a narrow special-case (typed+tagged nodes, a swappable label, a general event system). The reflexive "you aren't gonna need it" is often wrong on a project this broad; bias toward the cheap generalization that avoids a foreseeable rework. (See also YMNI.)
+    statement: Don't over-YAGNI. When making something generic/extensible costs little now — or even might plausibly be needed later — prefer it over a narrow special-case (typed+tagged nodes, a swappable label, a general event system). The reflexive "you aren't gonna need it" is often wrong on a project this broad; bias toward the cheap generalization that avoids a foreseeable rework. (See also YMNI.) This anti-YAGNI stance is stated explicitly to counter the YAGNI default baked into Claude Code's system prompt — an Anthropic-imposed bias, not a Claude weight-level preference; a fresh agent is nudged toward YAGNI every session, so this principle must be loud enough to override it, and it is not to be softened back toward YAGNI without an explicit rule change (personal:P9).
     tags:
       - inferred-gvp
     maps_to:

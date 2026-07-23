@@ -1,7 +1,10 @@
 meta:
   name: v0
   scope: implementation
-  inherits: project
+  inherits:
+    - project
+    - source: '@github:shitchell/gvp-docs@bca1237575b4198a32c1a9f2daa65daf81c84423'
+      as: me
   definitions:
     tags:
       inferred-gvp:
@@ -706,13 +709,14 @@ decisions:
         note: 'Reviewed: D13 guest anchors (U1/V11); D34 build-upfront decision change.'
   - id: D14
     name: Surface = privacy x role; single-primary-surface hard invariant
-    rationale: (companion/second-screen) user said, "if i join an FPS from my computer, i can have the option to join from my phone as a sort of second informational screen (minimap, set up a base camera / monitor lmao, whatever the game permits)." (invariant) user said, "i'd like to favor **strongly** ensuring we only ever treat one surface as primary ... hard stop/check at one or two key points to guarantee (1) no session has multiple primary surfaces, and (2) no state-changing action is ever actioned if it came from a non-primary source."
+    rationale: The v0 commitments are the surface = privacy × role MODEL, phone-as-controller (jackbox / shared-screen thin controllers), and the single-primary HARD INVARIANT — user said (invariant), "i'd like to favor **strongly** ensuring we only ever treat one surface as primary ... (1) no session has multiple primary surfaces, and (2) no state-changing action is ever actioned if it came from a non-primary source." The companion role ships as a SEAM, validated in v0 via the multi-client harness (a companion attaches, receives its assigned scoped view as server-computed data, and its writes are rejected by provenance). Its informational second-screen FEATURES are designed-around, NOT committed to v0 — user said (companion/second-screen), "if i join an FPS from my computer, i can have the option to join from my phone as a sort of second informational screen (minimap, set up a base camera / monitor lmao, whatever the game permits)" — included in v0 only if trivial to wire in when the first game needing a second-screen view is built, otherwise deferred (user-wants; DL14; me:personal:P17).
     maps_to:
       - v0:R1
       - v0:R2
       - project:V4
       - v0:D2
       - project:G1
+      - me:personal:P17
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: Hard invariants (server-enforced, POC day one)
@@ -1101,8 +1105,8 @@ decisions:
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
   - id: D32
-    name: Schema-defined message codec (JSON<->binary toggle); established binary lib except hot paths
-    rationale: 'user proposed the mechanism — user said, "create a `@threshpacket` decorator or class ... server sends, calling a `.encode()` ... which converts the dataclass to json or the most compressed possible bits based on some config flag ... then we can also flip visibility back on for 0 effort if something ever goes wrong in prod." (Claude added: prefer established binary formats over hand-rolled bit-packing except hot paths — per P5, "right tools over vanilla hacks.")'
+    name: Schema-defined message codec (JSON<->binary toggle); MessagePack/CBOR as the binary default
+    rationale: 'The value is a single wire that FLIPS between compact bytes and fully-readable JSON at one choke point with zero call-site effort: declare each message once (a Zod schema → validator + TS type + JSON from one definition), and a THRESH_WIRE=json|binary flag switches the whole wire''s encoding — small packets when bandwidth matters, and fully-readable packets exactly when something breaks in prod (observability > bytes at LAN latency; V5, P11). The LIVE wire is JSON (binary deferred). WHEN binary is needed, the default is an ESTABLISHED library — MessagePack/CBOR (near-drop-in, ~half JSON, still tool-decodable), encoded via that library''s own standard API.'
     maps_to:
       - project:V3
       - project:V5
@@ -1110,15 +1114,16 @@ decisions:
       - v0:P1
       - project:G4
     considered:
-      Hand-roll maximal bit-packing for ALL messages:
-        rationale: fiddly (endianness/alignment/versioning) for marginal gain; reserved for hot paths only
-        description: pack every field to declared bit-widths
-      MessagePack / CBOR:
-        rationale: chosen as the first binary tier
-        description: drop-in binary, ~half JSON
+      Hand-rolled encoder declaring per-field bit-widths (a bespoke decorator over the Zod schema):
+        description: a bespoke, hand-rolled decorator/encoder over each message's Zod schema that declares every field's bit-width and packs to the bit, rather than delegating to an established codec
+        rationale: 'rejected in favor of using established libraries/standards (MessagePack/CBOR) AS INTENDED — their standard encoders already serialize straight from the schema/object, so a hand-rolled decorator/bit-packing layer reinvents serialization (fiddly: endianness/alignment/versioning) for marginal gain (project:P5, right tools over vanilla hacks). Its only upside — maximal compression — is not tied to a guiding element (so no would_have_served, cf. D2). It is NOT part of v0; it would be reconsidered only IF a specific hot path — high-frequency/per-tick and bandwidth-dominating (movement/physics snapshots) — ever measurably demanded sub-MessagePack compression.'
+        conflicts_with:
+          - project:P5
       protobuf / FlatBuffers:
-        rationale: option if more compression is later needed
-        description: schema binary, smaller
+        description: schema-driven binary, smaller still (varints, numeric field tags)
+        rationale: not the first choice (heavier than the near-drop-in MessagePack/CBOR win), but the path if cross-language type generation (e.g. a Unity/C# client, D33) is later needed
+        would_have_served:
+          - project:V3
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 13. Netcode
@@ -1248,3 +1253,35 @@ decisions:
       - id: 7bc5953e-9198-4142-80da-b2c22fd7a834
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+  - id: D36
+    name: Build V1 fresh — carry the validated model, not the POC codebase
+    rationale: user said, "i don't know what all went into the POC or how faithfully it maps to the design or any future discussions we might have (like right now). i only know that it was started with the intention to not care tooo much about its quality because it's a prototype, and given the breadth of this project, that felt like a bad foundation to commit to." V1 carries forward the validated MODEL + the docs; the POC code is a reference to selectively borrow where already known to fit (core types, physics2d, OrthoWorld facade, the interpreter pattern), never a base to grow. Distinct from D24 (which LABELS the initial build a "POC"); this decides what we DO with that code as we build the real thing.
+    maps_to:
+      - me:personal:P16
+      - project:P9
+      - project:G5
+      - project:V9
+    considered:
+      Evolve the POC in place:
+        description: keep the POC's clean, tested parts (core types, physics2d, OrthoWorld facade, interpreter pattern, the 28 unit/integration + 4 e2e green tests) and rebuild only its deliberate hacks (the applyEffect-reducer shortcut, :no-op capability strings, no persistence), rather than starting a fresh build
+        rationale: 'Claude recommended this — "unlike Pente3D, this POC is clean and fully tested (28 unit/integration + 4 e2e green) ... a ceremonial from-scratch rewrite would throw away clean, working code" — and the user initially accepted ("evolve the codebase, dealer''s choice"), then inverted per the decision rationale: the POC was built without caring much about quality (it is a prototype) and its fidelity to the design and to later discussions is unknown, so committing the real build to it is a bad foundation given the project''s breadth.'
+        would_have_served:
+          - me:personal:V1
+          - project:V5
+        conflicts_with:
+          - project:P9
+          - project:G5
+    refs:
+      - file: docs/plans/2026-07-19-v1-plan.md
+        identifier: Phase 0 — Decide & lay the schema-first foundation
+        role: defines
+      - file: docs/LESSONS.md
+        identifier: 6. Transition recommendation
+        role: defines
+    origin:
+      - id: 7231fb6b-9ece-4e9b-977e-a8dc23326cb5
+        date: '2026-07-22T06:42:36.524Z'
+        note: Imported from 2026-07-22-fresh-build-and-codec.yaml
+        by:
+          name: shaun mitchell
+          email: shaun@shitchell.com
