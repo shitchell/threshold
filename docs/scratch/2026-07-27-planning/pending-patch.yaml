@@ -1,0 +1,206 @@
+# threshold — the PlayerState metric model (fresh-planning session, 2026-07-27)
+# Import: cairn import .gvp/patches/2026-07-27-metric-model.yaml --into implementations/v0
+# D37 = canonical normalized metric scale + per-game translation
+# D38 = metric namespace ownership + write authority
+# D39 = durable additive metric registry; supersede-don't-mutate
+# D40 = carried PlayerState is DORMANT unless a Game opts in  <- RESOLVES DL13
+# Rationale quotes are verbatim from the 2026-07-27 planning session.
+
+decisions:
+  - id: D37
+    name: Metrics carry a canonical normalized value; each Game translates at its own boundary
+    rationale: >-
+      A raw number is meaningless across Games (is "50" half your health, or 50 of 20?), so a metric
+      that travels is stored in ONE canonical representation and each Game translates at its own edge.
+      user said, "global metrics all speak one language -- 0.0-100.0. your game, if it wants, simply
+      adds a per-metric translation, e.g.: `in this game, Health has a ceiling of 20 and Wisdom has a
+      cap of 50`. then if a gun does 2dmg in your game, that automatically translates to
+      `(realm_ceiling / game_ceiling) * dmg` == `(100 / 20) * 2` == 10". So a carried value means the
+      same THING everywhere ("you are at half") rather than the same number. Two metric kinds fall
+      out: BOUNDED/proportional (health, hunger, a Wisdom bar) carry a canonical range — default
+      0.0-100.0, declarable per metric so signed ranges are possible — and translate by ceiling ratio;
+      UNBOUNDED/quantity (gold, score, XP, counts) have no ceiling and translate by a declared rate
+      (default 1:1), which is also how a Game declares an exchange rate on a shared currency. The
+      canonical value is stored FULL-PRECISION and is never rounded; rounding/formatting is a
+      DISPLAY-layer option a Game opts into per widget (user, "i'd let that be a game decision ...
+      some `ui.metrics.add(Realm.HEALTH, rounded=True)` or similar"), because rounding the stored
+      value would silently heal or harm a player round-tripping between incommensurate ceilings.
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:P8
+      - me:personal:V5
+      - project:G5
+    considered:
+      Store each Game's raw local units as-is (no canonical form):
+        description: persist the number in whatever scale the Game uses (20-max health stored as "14")
+        rationale: >-
+          rejected — the value becomes meaningless or silently wrong the moment it travels; a
+          20-ceiling "14" read by a 100-ceiling Game is not 14% health, and every consumer would need
+          to know every producer's scale. Normalizing once at the boundary is strictly cheaper than N×N
+          scale-awareness.
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - project:V2
+          - project:V4
+      Round metric values at rest:
+        description: store rounded integers rather than full-precision canonical floats
+        rationale: >-
+          rejected — with incommensurate ceilings (3 hearts vs 7) repeated translation accumulates
+          drift, silently granting or destroying health across Place transitions. Full precision at
+          rest, rounding only at the display edge.
+        conflicts_with:
+          - me:personal:V5
+          - project:V5
+
+  - id: D38
+    name: Metric namespace ownership — declare global or your own; borrow anything; owner-only write
+    rationale: >-
+      Sharing a metric must be a DECLARED act, never a coincidence of naming, or two Games' unrelated
+      notions of "Wisdom" silently blend. user said, "if you want to declare a metric, it must either
+      be global or namespaced to your own game, not another one" — a Game may freely USE another
+      Game's namespaced metric (`gamea` may read/use `gamec:wisdom`), but may never DECLARE into a
+      namespace it does not own. Authority is orthogonal to scope: scope tier (Realm/Place/Room)
+      answers how far a value travels, write policy answers who may change it. user said, "it would be
+      nice if GameA could register its in-game metric as unwritable outside of its world?" — so GLOBAL
+      metrics are writable by any Game that declares them (that is the point of shared health), while
+      NAMESPACED metrics are OWNER-WRITE by default and the owner may open them up. This also closes
+      the shared-currency exploit: farming a billion units in an easy Game only works on a metric
+      shared by consent; namespace it and no one else can mint it. Enforcement is construction-level,
+      not convention: no Game ever writes state directly (v0:R2) — it emits an effect and the SERVER
+      applies it — so the effect dispatcher is the single choke point that rejects a write to a metric
+      the emitting Game neither owns nor was granted. Using a global metric is an EXPLICIT manifest
+      declaration (with its translation), so a Game that wants isolation namespaces its own
+      (`<game>:health`) and the validator can surface which Games share realm state.
+    maps_to:
+      - project:P2
+      - project:P8
+      - v0:R2
+      - project:V3
+      - me:personal:P16
+    considered:
+      Open write on every metric:
+        description: any Game may mutate any metric it can see
+        rationale: >-
+          rejected — enables the farm-a-billion exploit (grind a shared currency in a trivially-easy
+          Game, spend it in a Game where it is worth 10000:1) and lets any Game corrupt another's
+          state. Read stays open (the HUD must display it); write is the axis that needs authority.
+        conflicts_with:
+          - project:P2
+          - project:V9
+      Implicit sharing by matching metric name:
+        description: two Games that both name a metric "wisdom" automatically share the same value
+        rationale: >-
+          rejected — a name collision is not consent. GameA's 0-100 spellcasting Wisdom and GameC's
+          1-20 ability-score Wisdom are unrelated truths; auto-sharing them writes a value nobody
+          chose (the same failure as merging two sessions, v0:R5). Sharing must be an explicit
+          declaration/import.
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - v0:R5
+          - project:V2
+
+  - id: D39
+    name: The metric registry is durable and additive; breaking changes supersede, never mutate
+    rationale: >-
+      Because players CARRY metric values and other Games BORROW metric definitions, the registry
+      cannot be derived from the currently-loaded Games — uninstalling the declaring Game would
+      destroy a definition whose data and consumers both survive. So the registry is PERSISTED and
+      APPEND-ONLY: a metric, once declared, endures; loaded Games CONTRIBUTE to the registry rather
+      than constitute it, and a player's value for a metric whose Game is gone is kept dormant, never
+      deleted (user, "yeah, player's still carry :p i like not deleting stuff lol"). A declaration is
+      therefore a commitment, and change splits three ways. (1) COSMETIC (label, icon, color,
+      description) — free, no consumer impact. (2) GAME-LOCAL PRESENTATION (your ceiling, rounding,
+      whether you display it at all) — free and requires NO migration, because D37 stores canonical
+      proportions: re-scaling your own ceiling touches zero stored data and zero consumers. Most
+      real-world change lands here. (3) SEMANTIC or canonical-range change — mints a NEW definition;
+      the old one is marked superseded with a pointer to its successor and keeps working indefinitely,
+      so consumers opt into the new meaning deliberately. Auto-upgrading consumers was rejected: if a
+      Game silently redefines what its metric MEANS, every borrower is quietly wrong about a value it
+      makes decisions on. Ergonomically the version is NOT in the reference name (no `gamec:wisdom.v2`
+      churn) — the registry carries an internal UUID + version while consumers keep writing the
+      readable `gamec:wisdom`, the same readable-id-with-provenance-underneath shape as the GVP
+      library itself.
+    maps_to:
+      - me:personal:V5
+      - project:V3
+      - v0:R3
+      - project:V7
+      - project:G5
+    considered:
+      Derive the metric vocabulary at server boot from the loaded Games:
+        description: rebuild the realm's metric set each boot as the union of currently-loaded Game declarations
+        rationale: >-
+          rejected — removing a Game would destroy the DEFINITION of a metric whose values players
+          still carry and whose consumers (other Games that borrowed it) are still live. The registry
+          must outlive any individual Game.
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - me:personal:V5
+          - project:V3
+      Auto-migrate consumers when a metric definition changes:
+        description: borrowers silently follow the owner's redefinition
+        rationale: >-
+          rejected — a consumer reading a redefined metric is silently wrong about a value it acts on.
+          Forcing an explicit opt-in is the correct behavior, not friction (same principle as refusing
+          to merge divergent state, v0:R5).
+        conflicts_with:
+          - v0:R5
+          - project:V5
+      Version in the reference name (`gamec:wisdom.v2`):
+        description: encode the version in the identifier every consumer writes
+        rationale: >-
+          rejected on ergonomics only — the semantics (new identity for a semantic change) are kept;
+          the version simply lives in the registry (uuid + version + superseded-by pointer) instead of
+          polluting every call site and forcing churn on benign changes.
+
+  - id: D40
+    name: Carried PlayerState is DORMANT unless a Game opts in (condition effect-scope model)
+    rationale: >-
+      RESOLVES DL13. Persistence and EFFECT are separate axes. A Realm-scoped condition/metric TRAVELS
+      and PERSISTS unconditionally, but it does not ACT in a Game unless that Game explicitly opts in
+      to honor it. user said, "it seems silly to me if i can have UnturnedClone and HaloClone... get
+      poisoned in UnturnedClone... leave... and then go into HaloClone where they're no conception of
+      poisoning, and yet i'm poisoned anyways lol. brings some of that crossover into it. BUT, while i
+      do like the shared world experience... i think there's also something to be said for having each
+      game also exist in isolation lol. it's a balance. and i think carrying poisoning in from
+      UnturnedClone into HaloClone or trivia gets to be too much. i think that should be opt-in for
+      sure." So poison acquired in a fantasy Game does not drain a player during family trivia, yet
+      the player is still poisoned when they return — the condition never left, it simply had no teeth
+      where no Game honored it. Crucially this does NOT weaken crossover: values still travel and are
+      still SHARED between Games that declare the same metric (user, "if I have GameA, GameB, and
+      GameC... where A invents a new user metric called 'Wisdom' and C also has a metric called
+      'Wisdom'... that if the user increases 'Wisdom' in A, they could see that increase shared in
+      C?"). The mechanism stays ABSTRACT: a Game may nullify, ignore, or transform ANY PlayerState
+      element, never a hard-coded set of conditions (project:P8 games sovereign).
+    maps_to:
+      - project:P8
+      - project:V2
+      - project:V3
+      - v0:P14
+      - project:G1
+    considered:
+      Realm-level always-acting conditions:
+        description: a carried condition applies its effects in any Game where the target metric exists
+        rationale: >-
+          rejected — a debuff picked up in a fantasy Game would silently drain a family member during
+          trivia, and a Game could no longer stand on its own; it also makes every Game responsible
+          for conditions authored by Games it has never heard of. Games are sovereign over what
+          applies in their world.
+        would_have_served:
+          - project:V2
+        conflicts_with:
+          - project:P8
+          - project:V3
+      Conditions do not persist outside the Game that applied them:
+        description: leaving the Game clears the condition entirely
+        rationale: >-
+          rejected — a player could dodge any debuff by stepping into another Game and back, and the
+          shared-world continuity that makes crossover feel real would be lost. Carry always; act only
+          where honored.
+        conflicts_with:
+          - project:V2
+          - me:personal:V5
