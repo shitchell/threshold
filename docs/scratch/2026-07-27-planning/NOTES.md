@@ -43,9 +43,10 @@
   definition; the user's 08-03 position is that art/audio are implicit from the item's directory. Also the
   fallback chain `mesh3d → sprite2d → glyph → emoji → name` is fixed mesh-first, with no way for a Game to
   prefer a flavor (an 8-bit Game wanting the sprite before the mesh).
-- **Proposed principle — awaiting review (`pending-patch-project.yaml`):** *Compatibility by default;
-  personalization second.* User: "let's anchor that -- compatibility comes by default,
-  personalization-to-the-max is allowed but secondary."
+- **USER REQUIREMENT (`pending-patch-project.yaml`, `?u_compat_default`):** *Everything shared is
+  compatible by default; personalization comes second.* First drafted as a principle; user: "i would
+  actually make it a requirement? not a principle. all games are compatible by default. personalization
+  comes second, including opting-out of or refusing to handle certain things outside of the minimum core."
 - **World-building primitive library (user, 2026-12-26).** A minimal library of things that show up across
   very different Games (flat trivia, chess, a 2D sidescroller, a 3D shooter), with common names ("wall")
   and materials/shaders. A Game overrides specific materials or mixes materials and shaders, so "a
@@ -56,9 +57,18 @@
   and can be shot". Extends `v0:D23` (component library beyond items).
 - **Art by folder convention + per-Game flavor preference — AGREED ("yes :)").** Replaces the
   `representations` field in the item definition; the existing fallback chain applies inside each flavor.
-- **Tentative load rule (user: "maybe"):** "any defined objects _must_ define 2D + 3D copatible odels and
-  effecs in order to load". Open: must the author supply them, or does a framework-supplied default
-  satisfy it; and does "2D + 3D" also mean the DOM renderer.
+- **Every object has a real 3D representation, inherited from materials.** No glyph/label stand-in for a
+  spatial scene — user: "i would still want it to have a defined texture, shade, etc... otherwise... how do
+  you draw the thing floating in the middle of the street? a glyph? a label? that wouldn't look at all like
+  a trivia card. it should have a 3d representation". Made cheap by inheritance — user: "we could say a
+  card is made out of glass, then have glass as a separate material that we define how it breaks, etc...
+  that way a card definition isn't difficult; it inherits. you do the hard work defining most of these
+  things once in our materials, then things inherit". So reactions (break, burn) belong to the MATERIAL.
+  The framework-supplied default satisfies the load rule ("yeah, i think so").
+- **OPEN — trivia vs `v0:D28`.** User wants flat trivia to be Three.js ("i do still want that to be
+  three.js"), but D28 gives text/quiz Games the DOM world renderer ("it seems unkind to overclock
+  someone's GPU showing them text"). Claude's proposal, awaiting the user: any Game with shared world
+  objects is a Three scene; the DOM world renderer is for text-only worlds; static scenes render on demand.
 - **Still to talk through:** shareable effects / presentation assets (07-28, 08-03); currency as
   physical items (flat bills in a wallet) vs a metric; the "`<yourgame>:health`, not `health`" authoring note.
 
