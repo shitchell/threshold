@@ -1,5 +1,7 @@
 # threshold — V1 Execution Playbook (gated phase-workflows + GVP)
 
+> ⚠ **2026-12-26 — direction changed.** The owner ended the planning phase and set a new path (game sketches → a new phased plan → a PM-run build of v0). **Start at [`.ai/STATE.md`](../../.ai/STATE.md).** This document is from the 2026-07 planning round and is source material only; where it disagrees with `.gvp/` or `.ai/STATE.md`, those win.
+
 **How we build V1.** Read alongside `AGENTS.md` (the values/testing charter), `TESTING.md` (the
 make-or-break "verify without eyes" charter — the per-stage verification arrays this doc's planner
 checks), the V1 plan (`docs/plans/2026-07-19-v1-plan.md`, the phases), and the `.gvp/` library (the

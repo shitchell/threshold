@@ -4,7 +4,9 @@ A self-hosted, local multi-game **"shared universe"** framework — a single tra
 of doors, each door a game (or, later, an app). Buddy-mode (keyboards, cross-network) and
 family-mode (phones as controllers / second screens) run on **one engine**.
 
-> **Status: POC complete → building V1.** The proof-of-concept validated every core architectural
+> **Status (2026-12-26): POC complete; v0 (the first real build) is being planned from game sketches — see [`.ai/STATE.md`](.ai/STATE.md), which is the current entry point.** The 2026-07 notes below call the same build "V1".
+>
+> **Earlier status: POC complete → building V1.** The proof-of-concept validated every core architectural
 > bet (crossover, component reuse, engine facade, the skeleton) and de-risked the engine; V1 is a
 > **fresh build** carrying the validated model forward (POC code archived on `build/poc-scaffold`).
 > - **Guidance is canonical:** the `.gvp/` cairn library (`cairn export --format markdown`, cairn ≥ 2.1.2).

@@ -258,6 +258,14 @@ principles:
       - id: 94c125f8-5475-40ee-bc13-b4245e8aa184
         date: '2026-07-20T05:10:29.091Z'
         note: Imported from 2026-07-20-split-project.yaml
+    status: deprecated
+    updated_by:
+      - id: efdec2b9-89df-45ce-8108-3b94ea5ccdea
+        date: '2026-12-26T09:21:09.705Z'
+        rationale: Duplicate of the upstream principle personal:P4 (generic solutions over special-case handling) — the same idea as "nip the pattern, not the symptom". The user's phrase stays quoted in v0:D25. Dependents now map to personal:P4.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: P5
     name: Right tools over vanilla hacks
     statement: Reach for (or build) the proper interface for a job rather than a throwaway hack that proves little. If the project needs a real test harness, a real client, or a real abstraction, invest in it and add it to the shared toolkit instead of faking around the gap.
@@ -345,6 +353,12 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+      - id: 93588f85-25ed-484d-912b-c7fed08a6c64
+        date: '2026-12-26T09:21:09.705Z'
+        rationale: Duplicate of the upstream principle code-common:CP15 (swappable persistence behind an abstraction), which says the same thing nearly word for word. A project library must not restate upstream guidance; dependents now map to CP15.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
     reviewed_by:
       - id: ca17f469-46aa-4cf5-be8b-1edd40e60d67
         date: '2026-07-21T16:20:33.974Z'
@@ -354,6 +368,7 @@ principles:
         updates_reviewed:
           - 054986d9-ee39-474a-8b18-71433d20794e
         note: Linked to inherited personal GVP elements (me:code/common:CP15, me:personal:V7).
+    status: deprecated
   - id: P11
     name: Always keep a debug-loudness toggle — quiet by default, loud on demand
     statement: |
@@ -484,6 +499,41 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+  - id: P16
+    name: Never auto-reconcile independently-valid truths
+    statement: 'When two values are each independently valid but disagree, never blend, average or silently upgrade one into the other: that invents a truth nobody chose and corrupts both. Resolve explicitly — select one (keeping the other retrievable), namespace them so they never collide, or version them so a consumer opts in. Test: if you cannot name a rule that makes one answer obviously correct, you do not have a merge, you have two things that must stay two.'
+    tags:
+      - design
+      - state
+    maps_to:
+      - project:V4
+      - project:G5
+      - me:personal:V5
+    origin:
+      - id: 10e4fd85-bd70-44f7-a1f9-60454adcae6e
+        date: '2026-12-26T09:21:09.705Z'
+        note: Imported from 2026-12-26-planning-merge.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: P17
+    name: One canonical form for values that cross contexts; translate at the edge
+    statement: A value that crosses contexts is stored in one canonical, full-precision form, and each context translates at its own edge. Rounding, formatting and rescaling are edge concerns and are never applied to the stored truth.
+    tags:
+      - design
+      - state
+    maps_to:
+      - project:V4
+      - project:V2
+      - project:G5
+      - me:personal:V5
+    origin:
+      - id: 7d7750cf-f31f-481f-b3ea-9ba8f3b9c0da
+        date: '2026-12-26T09:21:09.705Z'
+        note: Imported from 2026-12-26-planning-merge.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
 rules:
   - id: R5
     name: Tests must be falsifiable
@@ -534,6 +584,24 @@ rules:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+  - id: R9
+    name: Every worker ends its turn by reporting interface and testing friction, and the reports feed tool-building
+    statement: 'A worker agent finishes each turn of build work by reporting any trouble it had interfacing with or testing the system. The reports are collected and acted on out of band, by building a new tool or by adjusting one already in use. Source: user (2026-12-26), "at the end of each turn, each worker should report any issues it had interfacing / testing, and that should feed back into either building new tools OR tweaking the ones we already use."'
+    tags:
+      - process
+    maps_to:
+      - project:G3
+      - project:V10
+      - project:V5
+      - me:ai-common:P1
+      - me:personal:P7
+    origin:
+      - id: 091c954c-57d8-4993-ac7e-3bbca7506286
+        date: '2026-12-26T09:21:09.705Z'
+        note: Imported from 2026-12-26-planning-merge.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
 user_requirements:
   - id: U1
     name: Frictionless guest entry is permanent, never gated behind an account
@@ -607,6 +675,60 @@ user_requirements:
       - id: d4da1440-0ca4-4a3b-b89e-d695ad9f55b0
         date: '2026-12-26T07:51:14.649Z'
         note: Imported from 2026-12-26-shared-core-requirement.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: U5
+    name: Everything shared is compatible by default; personalization comes second
+    statement: 'Every Game is compatible with every shared thing (objects, materials, effects) by default, with no work by the Game. Personalization comes second: a Game may restyle, override, opt out of, or refuse to handle anything outside the minimal shared core (project:U4), but that is something it chooses to add, never something it must do in order to load or take part. Source: user (2026-12-26), "compatibility as a default, personalization comes second ... let''s anchor that -- compatibility comes by default, personalization-to-the-max is allowed but secondary." and "all games are compatible by default. personalization comes second, including opting-out of or refusing to handle certain things outside of the minimum core."'
+    requires_decision: true
+    tags:
+      - design
+      - crossover
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:G1
+    origin:
+      - id: ad234984-80d6-4f32-b97a-ba495582daed
+        date: '2026-12-26T09:21:09.705Z'
+        note: Imported from 2026-12-26-planning-merge.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: U6
+    name: The traveler's PlayerState and inventory go with them into every Game, whatever its renderer
+    statement: 'A traveler''s PlayerState and inventory accompany them into every Game — including a text-only Game that draws nothing. Being carried is not the same as acting: whether a carried condition acts in a given Game is a separate question (v0:D40, v0:D41), and the inventory''s own stronger guarantee is project:U2. Source: user (2026-12-26), "to be clear: i would still have it as a requirement that playerstate and inventory and such go everywhere, even a text based game."'
+    requires_decision: true
+    tags:
+      - design
+      - state
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:G1
+    origin:
+      - id: 0616cb18-06c5-4466-8c5e-81fb4b1c4c8b
+        date: '2026-12-26T09:21:09.705Z'
+        note: Imported from 2026-12-26-planning-merge.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: U7
+    name: An agent can play any Game as a full player through a text-only client
+    statement: 'An AI agent can interface with any Game 100% like a user — join, see what a player sees, do what a player does — through a fully text-based client, with no browser and no screenshots. This is both how Games are tested and how an agent plays alongside people. A slow or laggy experience in a fast 3D Game is acceptable; an impossible one is not. Source: user (2026-12-26), "agents should be able to interface 100% with the game like a user" and "it would be swell if claudes could readiliy play a trivia game or maybe even a 2D sidescrollers with me, and they should probably still be able to play a full 3D first-person-shooter with the cli tool even if a bit laggy because duh. fully text based cli tool".'
+    requires_decision: true
+    tags:
+      - design
+      - observability
+    maps_to:
+      - project:V10
+      - project:V5
+      - project:G3
+    origin:
+      - id: 13bccc2b-64d1-4860-879d-646875d0444b
+        date: '2026-12-26T09:21:09.705Z'
+        note: Imported from 2026-12-26-planning-merge.yaml
         by:
           name: Claude Code
           email: noreply@anthropic.com

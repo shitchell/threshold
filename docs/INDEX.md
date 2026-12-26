@@ -1,5 +1,7 @@
 # threshold — V1 Documentation Index
 
+> ⚠ **2026-12-26 — direction changed.** The owner ended the planning phase and set a new path (game sketches → a new phased plan → a PM-run build of v0). **Start at [`.ai/STATE.md`](../.ai/STATE.md).** This document is from the 2026-07 planning round and is source material only; where it disagrees with `.gvp/` or `.ai/STATE.md`, those win.
+
 The map of everything **active** — the docs that compose the current V1 plan/design — grouped by
 role, with archived/reference material explicitly separated so the "true" set is unambiguous.
 

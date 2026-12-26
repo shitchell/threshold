@@ -1,5 +1,7 @@
 # threshold — V1 Pre-flight Checklist
 
+> ⚠ **2026-12-26 — direction changed.** The owner ended the planning phase and set a new path (game sketches → a new phased plan → a PM-run build of v0). **Start at [`.ai/STATE.md`](../.ai/STATE.md).** This document is from the 2026-07 planning round and is source material only; where it disagrees with `.gvp/` or `.ai/STATE.md`, those win.
+
 TODOs to clear before firing V1 execution (S0). A living list — check items off as they land.
 This is a V1-lifecycle doc (it archives with the V1 set — see `docs/INDEX.md`).
 

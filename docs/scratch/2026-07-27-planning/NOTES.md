@@ -1,5 +1,7 @@
 # Planning session — 2026-07-27 (WORKING NOTES · NOT MERGED)
 
+> ✅ **MERGED 2026-12-26.** Everything below was imported into the library by `.gvp/patches/2026-12-26-planning-merge.yaml` (decisions `v0:D37`–`D60`, requirements `project:U5`–`U7`, principles `project:P16`/`P17`, rule `project:R9`). The two pending patch files that lived beside this note were folded into that patch and removed. Kept as the record of the discussion; the library is canonical. Provisional ids below match the final ids (the vacated D46 slot was filled).
+
 > **Status: pending.** Nothing here is applied to the canonical library or the design doc. This
 > folder is the self-contained record of one fresh-planning discussion; it gets reviewed and merged
 > **as a unit at the end** so the pieces land coherently instead of half-integrated.
