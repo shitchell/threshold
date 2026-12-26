@@ -1,6 +1,6 @@
-# Library digest — generated 2026-12-26 from `.gvp/`
+# Library digest — generated 2026-12-26 from `.gvp/` (after the surface-and-plan patch: decisions through v0:D97)
 
-**The `.gvp/` library is canonical; this is a reading aid and goes stale.** Regenerate with the snippet in the commit that added it, or read the full text with `cairn export --format markdown --no-registry`. For one element: `cairn inspect <id> --no-registry` (always pass `--no-registry`).
+**The `.gvp/` library is canonical; this is a reading aid and goes stale.** For the full text: `cairn export --format markdown --no-registry`. For one element: `cairn inspect <id> --no-registry` (always pass `--no-registry`).
 
 Inherited guidance (the owner's personal library, alias `me:`) is not listed here; cite it as `me:personal:…`, `me:code-common:…`, `me:ai-common:…`. Two inherited rules matter to every builder: `me:code-common:CR3` (no backwards compatibility in v0 — one clean version, no shims or migrations) and `me:code-common:CR4` (semver).
 
@@ -45,6 +45,10 @@ Inherited guidance (the owner's personal library, alias `me:`) is not listed her
 - **`project:R8` The GVP library is the canonical source of truth for guidance** — The `.gvp/` cairn library is the single canonical source of truth for the project's guiding elements and decisions. When any other document (design spec, plan, README, glossary, code comment) disagrees with the library about a goal/value/principle/rule/ decision, the LIBRARY wins and the other doc is corrected to match — docs describe and elaborate the guidance, they never override it. Direction is changed by editing the library (through the tool, with review), not by rewording prose elsewhere; a doc's framing of a decision (e.g. how firmly it states a choice) carries no authority over the recorded decision + its rationale/alternatives in the library. This keeps one authoritative record that survives any implementation and prevents silent drift between prose and guidance.
 - **`project:R9` Every worker ends its turn by reporting interface and testing friction, and the reports feed tool-building** — A worker agent finishes each turn of build work by reporting any trouble it had interfacing with or testing the system. The reports are collected and acted on out of band, by building a new tool or by adjusting one already in use. Source: user (2026-12-26), "at the end of each turn, each worker should report any issues it had interfacing / testing, and that should feed back into either building new tools OR tweaking the ones we already use."
 
+## project — Procedures (how we work, in order)
+
+- **`project:S1` Worker friction reports are filed unedited, counted at each chunk boundary, and answered by changing a tool, building one, or recording why not** — How project:R9 is carried out. The value is in the order: a report is kept as written before anyone judges it, a missing capability is fixed before anything depends on it, and a tool is built only on repeated evidence and then checked. A running worker is never interrupted with a new tool; the next worker inherits it. Written …
+
 ## project — Principles
 
 - **`project:P2` Construction-enforced guarantees over discipline** — Where possible, make the wrong thing IMPOSSIBLE by construction — types, encapsulation, opaque interfaces — rather than relying on people or agents to remember a rule. A guarantee the compiler or API enforces beats a convention everyone must uphold.
@@ -83,7 +87,7 @@ Inherited guidance (the owner's personal library, alias `me:`) is not listed her
 ## v0 — Decisions (name only; `cairn inspect v0:D<n> --no-registry` for rationale and rejected alternatives)
 
 - `v0:D1` [architecture] One engine, not party-vs-buddy
-- `v0:D2` [architecture, networking] Standalone authoritative server; browsers are the only clients
+- `v0:D2` [architecture, networking] Standalone authoritative server; every client is thin, and a browser is all a person needs to play
 - `v0:D3` [architecture, networking] All games network-joinable, including shared-screen
 - `v0:D4` [coding] TypeScript everywhere
 - `v0:D5` [architecture, rendering] Three.js + react-three-fiber (not Babylon) for the world
@@ -142,3 +146,40 @@ Inherited guidance (the owner's personal library, alias `me:`) is not listed her
 - `v0:D58` [design, state, crossover] A condition's clock runs only where the condition acts, and each Game that honours it sets the pace
 - `v0:D59` [design, state] v0's built-in metrics are health and, as a dogfood metric, height
 - `v0:D60` [architecture, observability] A text-only CLI client is a first-class client: an agent can do everything a player can, and it is TypeScript sharing the server's and browser's modules
+- `v0:D61` [design, architecture] A Game is one plain object built on a spine: a thick built-in piece that brings everything a Game of that shape needs
+- `v0:D62` [design, crossover] A declared spine may answer the six core capabilities; a Game writes `core` only to differ
+- `v0:D63` [design] A rule a Game writes adds to the stock behaviour and never replaces it; `core` holds only data
+- `v0:D64` [design, state, crossover] Health in a Game is real or borrowed and the door says which; the default follows how long the Room is kept, and nothing is clamped on leaving
+- `v0:D65` [design, crossover] A Game says what a carried item means by what the item confers, not by its verb; `refuse` is checked first
+- `v0:D66` [design, crossover] A carried item works wherever its conferral can apply, without the Game asking; breaking a thing is an ordinary effect
+- `v0:D67` [design, state, crossover] Only declared data creates real items, the door states what could be gained, and the Realm caps what a traveler takes from each Game
+- `v0:D68` [design, state, crossover] A grant that does not fit waits in the traveler's Realm mailbox; it is never dropped
+- `v0:D69` [design, state] A value per traveler is a metric; `state` holds only what belongs to the Room
+- `v0:D70` [design, coding] A variant is `extend(base, patch)`: a patch of the Game's own shape, and a theme is just another patch
+- `v0:D71` [design, coding] Steps, worlds, predicates and random draws are plain objects with a `kind`, not constructor functions
+- `v0:D72` [coding, design] A Game's state and metric types are inferred by `game()`, so a misspelt metric or state key is a compile error
+- `v0:D73` [design, coding] Travelers, creatures, pieces, board cells and items are one `Thing` type, and a rule's context has no optional fields: what is absent reads as nothing
+- `v0:D74` [design, state, coding] Room state changes only through `fx.patch` and a state piece's own builders, and the dispatcher checks each patch against the declared state
+- `v0:D75` [design, state] A creature never runs code: it is a Thing with health that confers on a traveler when its world kind says so
+- `v0:D76` [design, state] `ask` and `poll` steps are sealed: what the step changes about a traveler is real at once, shown to them at once, and shown to everyone else when the step ends
+- `v0:D77` [architecture, networking, observability] The server tells each surface three things — a view, the commands possible now, and one event per applied effect — and words are made at the client's edge by one shared module
+- `v0:D78` [architecture, state, observability] A dry run is the real action run inside a transaction and rolled back; the door card and the command list both use it
+- `v0:D79` [architecture, networking, observability] An agent drives the text client one process per command, with no daemon; a seat lease and a per-session backlog keep it present between commands
+- `v0:D80` [design, architecture, observability] In a real-time world a text player gets verbs above the controls, carried out by a pilot inside the world kind on the server
+- `v0:D81` [design, networking] A shared real-time Room never pauses for a text player; step and turn clocks start late for a text surface by a Realm setting
+- `v0:D82` [design, coding, observability] The loader checks every name a Game uses: one that a rule or state depends on refuses the Game, one that only changes presentation falls back and warns
+- `v0:D83` [design, observability] A piece the contract types and v0 does not build is a load refusal that names the piece and its trigger
+- `v0:D84` [architecture, state] One committed unit is one store transaction, and only a Room kept forever survives a restart
+- `v0:D85` [coding, state] The ORM is Drizzle, with SQLite locally and Postgres in production, behind the `Store` interface
+- `v0:D86` [architecture, coding] v0 is one workspace of five packages under `modules/`, with shared content in `library/` and Games in `games/`; the old `packages/` directory is deleted first
+- `v0:D87` [coding, process] The declaration file is the build contract: the authoring package's types are generated from it, and a test ties the implementation to it
+- `v0:D88` [process, architecture] Spines are built in this order: rounds and the text world, then turns and board, then side-view, then the walkable hall; first-person and arena are typed now and built after v0's suite
+- `v0:D89` [process] Milestone 1 is a text-first vertical slice held in memory, and the build stops there for the owner's go-ahead
+- `v0:D90` [process, observability] A scenario file of plain lines is the one test format for anything a player can meet, and a recording is a scenario
+- `v0:D91` [process, architecture, networking] Tests run the real server and the real text client in one process over an in-memory transport; a marked subset must give the same transcript through real processes and a socket
+- `v0:D92` [observability, architecture] Tests and debugging read the server's truth through a dev channel that exists only when the server is started with `--dev`
+- `v0:D93` [architecture, coding, observability] Every timer runs off one injectable clock and every random draw comes from one seeded generator per Room, so a run can be repeated exactly
+- `v0:D94` [process, rendering, observability] The browser and 3D scenes are tested as text and compared with what the text client prints; a screenshot is never a pass or a fail
+- `v0:D95` [process] How much review a chunk of the build gets is fixed by one of four routes, set by how many defensible readings the chunk has and not by its size
+- `v0:D96` [process] A test is proven able to fail by its first red run, and a critical list also gets a recorded break-it-see-red cycle; v0 sets no coverage threshold and runs no mutation testing
+- `v0:D97` [process, observability] A milestone is not done until a fresh agent, given only a server address and the tool's own help, plays each of its Games through to a result

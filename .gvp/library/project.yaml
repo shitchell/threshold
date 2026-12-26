@@ -732,3 +732,52 @@ user_requirements:
         by:
           name: Claude Code
           email: noreply@anthropic.com
+procedures:
+  - id: S1
+    name: Worker friction reports are filed unedited, counted at each chunk boundary, and answered by changing a tool, building one, or recording why not
+    description: 'How project:R9 is carried out. The value is in the order: a report is kept as written before anyone judges it, a missing capability is fixed before anything depends on it, and a tool is built only on repeated evidence and then checked. A running worker is never interrupted with a new tool; the next worker inherits it. Written by Claude on 2026-12-26 while the owner was asleep, from docs/v0/TESTING.md section 5; the owner asked for the loop ("at the end of each turn, each worker should report any issues it had interfacing / testing, and that should feed back into either building new tools OR tweaking the ones we already use") and has not reviewed these steps.'
+    when: A build is being run by worker agents under project:R9, and a worker has ended a turn of build work, with or without friction to report.
+    steps:
+      - id: S1.1
+        name: File the report as written, through one writer
+        description: The worker's fixed block (what it used, what it had to do by hand, each friction with its kind, its cost in calls and the command it wanted) is appended unedited to the phase's friction file by one script. Nothing else writes that file, so parallel workers cannot collide and nobody summarises a report before it is counted. A turn with nothing to report still files the block, saying "none".
+      - id: S1.2
+        name: Look at once for anything a player could do and the tool could not
+        description: Such a report is a defect in the agent-facing tool, not a wish. It is fixed in the next piece of work, before any work that depends on it.
+        maps_to:
+          - project:U7
+      - id: S1.3
+        name: At each chunk boundary, count the file by kind and by tool
+        description: A count, not a re-read. The counts are what the next step decides on.
+      - id: S1.4
+        name: Build or change a tool only when the evidence repeats
+        description: 'Evidence repeats when two workers ask for the same thing, or one report shows a large cost in calls, or workers keep reaching round the tools with raw commands of one shape. Frequency alone is not enough: a cheap call needs no wrapper. Change a tool before adding one, because each new command is a line every worker must read. Before building, write its "done when" and one example with its output. Declining is a legal answer.'
+        example: 'v0''s thresholds (docs/v0/TESTING.md section 5): the same `wanted` from two workers; ten or more calls in one report; or five or more raw calls of one command shape.'
+        maps_to:
+          - me:personal:P18
+      - id: S1.5
+        name: Record the decision in one line
+        description: Which reports it answers; built, changed or declined; the reason; and the tool's "done when". Everything not acted on waits in the file for the review at the end of the phase.
+      - id: S1.6
+        name: Check that it worked
+        description: 'If two workers report the same friction after the change, the tool is wrong: change it once more or remove it. A tool that no usage log shows in use over a whole phase is listed for removal.'
+    related:
+      - project:R9
+      - project:P5
+      - me:code-testing:TH1
+      - me:ai-common:C4
+    tags:
+      - process
+      - observability
+    maps_to:
+      - project:U7
+      - project:G3
+      - project:V10
+      - project:R9
+    origin:
+      - id: a1f41c5d-64ff-4102-afe7-9eb0f64080b6
+        date: '2026-12-26T14:33:45.913Z'
+        note: Imported from 2026-12-26-surface-and-plan.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com

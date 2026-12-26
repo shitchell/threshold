@@ -1,0 +1,1667 @@
+# threshold — the authoring surface, the v0 architecture, and how the build is tested and cut (2026-12-26).
+#
+# WHAT THIS IS. The design decisions made since v0:D60, written as a cairn patch for the orchestrator to import.
+# Its author (a planning subagent) did not import it. Dry-run first, then import with Claude provenance, as the
+# earlier 2026-12-26 patches were recorded (.gvp/config.yaml names the owner as `user`, so override it):
+#   cairn import .gvp/patches/2026-12-26-surface-and-plan.yaml --dry-run
+#   cairn --override user.name="Claude Code" --override user.email=noreply@anthropic.com \
+#     import .gvp/patches/2026-12-26-surface-and-plan.yaml --yes
+# Checked 2026-12-26 on a scratch copy of the library: the import adds D61-D97 and S1 and updates nine decisions;
+# `cairn validate` then reports no errors and no W003 or W014, and five more W006 flags (D37, D42, D46, D53, D55).
+#
+# WHOSE CALLS. Every element here is Claude's, made on 2026-12-26 while the owner was asleep, after he ended the
+# planning phase and asked for no questions unless they require him. He has confirmed none of it. An owner quote
+# appears only where a real one exists in the sources.
+#   ⚑ ONE DECISION IS FLAGGED FOR HIS REVIEW: ruling R1 ("A declared spine may answer the six core
+#     capabilities"), because it touches a requirement he decreed (project:U4).
+#
+# SOURCES. docs/sketches/round-2/RULINGS.md (R1-R7, the rows, the gap notes); docs/sketches/round-2/SURFACE.md;
+# docs/v0/ARCHITECTURE.md (section 2, items 1-20; section 10, N1-N17); docs/v0/TESTING.md (section 7);
+# docs/v0/PLAN.md (section 8). The rejected alternatives are the dialects of the two sketch rounds
+# (docs/sketches/round-1/SYNTHESIS.md section 4; docs/sketches/round-2/SYNTHESIS.md).
+#
+# WHAT IS IN IT.
+#   1. implementations/v0 — 37 new decisions (pseudo-ids ?d_...), in three groups: the authoring surface; server,
+#      wire and clients; how the build is cut, tested and gated.
+#   2. implementations/v0 — 9 existing decisions refined, not duplicated: D2, D14, D17, D28, D37, D42, D46, D53, D55.
+#      In each, the present rationale is kept word for word and one paragraph beginning "Refined 2026-12-26 by
+#      Claude" (D53: "Amended") is appended; present alternatives are kept and new ones added. Two further edits:
+#      D2's name changes, and one sentence of D53 changes from "declared triggers" to "declared raisers".
+#      These will show as W006 "unreviewed update": that is honest — the owner has not reviewed them.
+#   3. project — 1 procedure (S1): how worker friction reports are acted on. It carries out project:R9.
+#
+# PRODUCT OR PRACTICE. Choices about how the build is run were put through the product/practice test. Most are
+# single moves of this build (its milestones, its test format, its gates) and are recorded as decisions tagged
+# `process`, like v0:D24 and v0:D36. The standing practice behind them is already upstream and is mapped to, not
+# restated (me:personal:P5, P13, P16, P18, P22; me:code-common:CP13; me:code-testing:TP3; project:R5, R6, R9).
+# Only the friction loop is an ordered protocol that recurs, so only it is a procedure.
+#
+# NOT RECORDED HERE, ON PURPOSE (each stays where it is written; none is lost):
+#   - Names and small shapes (ruling rows 8-15; SURFACE.md section 4 choices E-H; `cards` renamed `placards`):
+#     the contract, docs/v0/threshold.d.ts, is their record.
+#   - Small rules and defaults of ARCHITECTURE.md: item 2 (`free`), item 14 (rematch, lobby start, two hubs,
+#     exchange reach), item 15 (two homes for a step's rules), N7 (tsx, no build step), N12 (Realm settings as
+#     node state).
+#   - The gate roster of TESTING.md section 4 beyond the three choices recorded: it calls itself provisional.
+#   - Open for the owner and built with a working default: ARCHITECTURE.md item 3 (arriving with 0 health); the
+#     spend line for milestone 1 (PLAN.md section 5, stop 5).
+#   - `refs`: none are set. Decision refs are re-established as v0 is built (.ai/STATE.md, "Library").
+meta:
+  multi_document: true
+project:
+  document: project
+  patch:
+    procedures:
+    - id: S1
+      name: Worker friction reports are filed unedited, counted at each chunk boundary, and answered by changing a tool,
+        building one, or recording why not
+      description: 'How project:R9 is carried out. The value is in the order: a report is kept as written before anyone
+        judges it, a missing capability is fixed before anything depends on it, and a tool is built only on repeated evidence
+        and then checked. A running worker is never interrupted with a new tool; the next worker inherits it. Written
+        by Claude on 2026-12-26 while the owner was asleep, from docs/v0/TESTING.md section 5; the owner asked for the
+        loop ("at the end of each turn, each worker should report any issues it had interfacing / testing, and that should
+        feed back into either building new tools OR tweaking the ones we already use") and has not reviewed these steps.'
+      when: A build is being run by worker agents under project:R9, and a worker has ended a turn of build work, with
+        or without friction to report.
+      steps:
+      - id: S1.1
+        name: File the report as written, through one writer
+        description: The worker's fixed block (what it used, what it had to do by hand, each friction with its kind, its
+          cost in calls and the command it wanted) is appended unedited to the phase's friction file by one script. Nothing
+          else writes that file, so parallel workers cannot collide and nobody summarises a report before it is counted.
+          A turn with nothing to report still files the block, saying "none".
+      - id: S1.2
+        name: Look at once for anything a player could do and the tool could not
+        description: Such a report is a defect in the agent-facing tool, not a wish. It is fixed in the next piece of
+          work, before any work that depends on it.
+        maps_to:
+        - project:U7
+      - id: S1.3
+        name: At each chunk boundary, count the file by kind and by tool
+        description: A count, not a re-read. The counts are what the next step decides on.
+      - id: S1.4
+        name: Build or change a tool only when the evidence repeats
+        description: 'Evidence repeats when two workers ask for the same thing, or one report shows a large cost in calls,
+          or workers keep reaching round the tools with raw commands of one shape. Frequency alone is not enough: a cheap
+          call needs no wrapper. Change a tool before adding one, because each new command is a line every worker must
+          read. Before building, write its "done when" and one example with its output. Declining is a legal answer.'
+        example: 'v0''s thresholds (docs/v0/TESTING.md section 5): the same `wanted` from two workers; ten or more calls
+          in one report; or five or more raw calls of one command shape.'
+        maps_to:
+        - me:personal:P18
+      - id: S1.5
+        name: Record the decision in one line
+        description: Which reports it answers; built, changed or declined; the reason; and the tool's "done when". Everything
+          not acted on waits in the file for the review at the end of the phase.
+      - id: S1.6
+        name: Check that it worked
+        description: 'If two workers report the same friction after the change, the tool is wrong: change it once more
+          or remove it. A tool that no usage log shows in use over a whole phase is listed for removal.'
+      related:
+      - project:R9
+      - project:P5
+      - me:code-testing:TH1
+      - me:ai-common:C4
+      tags:
+      - process
+      - observability
+      maps_to:
+      - project:U7
+      - project:G3
+      - project:V10
+      - project:R9
+v0:
+  document: implementations/v0
+  patch:
+    decisions:
+    - id: ?d_spine
+      name: 'A Game is one plain object built on a spine: a thick built-in piece that brings everything a Game of that
+        shape needs'
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep; he has not reviewed it. A spine is `rounds`,
+        `turns` or a `world` kind. A Game names at least one (`rounds` or `turns` may sit on at most one world). The spine
+        owns drawing, camera, controls, the HUD, the text client''s view and commands, the actions it raises, what it
+        does by itself about each of them, and the six core answers. The Game supplies content as data and only the rules
+        that are its own. It follows from the main finding of sketch round 1 (docs/sketches/round-1/SYNTHESIS.md section
+        1): every sketch was short only because it assumed such a piece, and the hub, which had none for trading, spent
+        about 50 of its 93 lines on it. The owner set the aim of that exercise: "the ultimate goal being to make the development
+        of games as dead simple and easy as possible, especially if they have 0 customization and use all standard / built-in
+        pieces." Round 2 tested it: thirteen sketches type-checked against one declaration file, every game written twice
+        chose the same spine, and the eight round-1 games fell from 339 hand-counted plain lines to 189 measured. Cost
+        accepted: the spines hide most of the unbuilt framework, so each spine''s list in docs/sketches/round-2/SYNTHESIS.md
+        section 7 is its acceptance list.'
+      tags:
+      - design
+      - architecture
+      maps_to:
+      - project:G3
+      - project:V1
+      - project:U5
+      - project:G2
+      - v0:D23
+      considered:
+        Thin pieces that each Game assembles itself:
+          description: The round-1 brief's model. A Game composes its scene, phases, controls and plumbing from small
+            parts.
+          rationale: Written that way, plain trivia took 49 lines and the hub 93, and eight authors wrote the same plumbing
+            in eight dialects. A Game that customizes nothing was nowhere near empty.
+          would_have_served:
+          - project:V3
+          conflicts_with:
+          - project:G3
+        A named profile beside the pieces:
+          description: '`kind: ''match''` or `core: party`, asked for by the round-1 Pente and party sketches.'
+          rationale: A second vocabulary of profile names to learn. The spine already is the profile.
+        A switch the Game writes for turn-based or ticked play:
+          description: '`timing: ''ticked''`, written by three round-1 sketches.'
+          rationale: A timed game where everyone acts at once is neither, so `rounds` became a third shape, and the spine
+            already knows the timing. One line that says nothing new.
+    - id: ?d_core_by_spine
+      name: A declared spine may answer the six core capabilities; a Game writes `core` only to differ
+      rationale: 'FLAGGED FOR THE OWNER''S REVIEW: this touches a requirement he decreed (project:U4). Claude''s call,
+        made 2026-12-26 while the owner was asleep (ruling R1 in docs/sketches/round-2/RULINGS.md). A Game that declares
+        a spine has addressed the six (enter, exit, eliminate, acquire, vitality, resolve) through it. The loader prints
+        the six answers and where each came from, and the door shows them. A Game is refused only when nothing it declares
+        answers one (a cell marked WRITE IT in the spine''s table left unwritten, or no spine at all) or when two pieces
+        contradict. Grounds: project:U4 requires every Game to address each one, by interpreting it or by declaring it
+        a no-op, or be refused. A spine that states an answer for each is the Game addressing it, and "unaddressed means
+        refused" still holds. project:U5 (compatible by default, with no work by the Game) and the owner''s aim for the
+        sketches ("dead simple ... especially if they have 0 customization") need it: all eight round-1 sketches put the
+        six among their top three sources of boilerplate, 52 of 339 lines. Why it is flagged: his words in July were about
+        each Game being made to consider the six ("all games should handle, else the server won''t load them"), and printing
+        them at load is the weaker form of that. The stronger form is therefore a switch, not a rebuild: the server setting
+        `requireWrittenCore` (default off) refuses any Game that leaves an answer to its spine (docs/v0/ARCHITECTURE.md
+        section 2, item 1). One fact from round 2: all thirteen sketches wrote their WRITE IT answers with no loader to
+        insist.'
+      tags:
+      - design
+      - crossover
+      maps_to:
+      - project:U4
+      - project:U5
+      - project:G3
+      - project:V10
+      - v0:D17
+      - ?d_spine
+      considered:
+        Six explicit keys in every Game:
+          description: What all eight round-1 sketches wrote, under the brief's rule that silence is a load error.
+          rationale: Six to eight lines a Game, about 40 of the 52 saying only "not applicable" or "the usual". It is
+            the strongest reading of project:U4 and stays one setting away (`requireWrittenCore`).
+          would_have_served:
+          - project:U4
+          conflicts_with:
+          - project:U5
+          - project:G3
+        Silence means the usual for enter, exit and acquire; vitality and resolve stay explicit:
+          description: Asked for by the round-1 sidescroller and hub sketches.
+          rationale: Still two lines in every Game, and three defaults that nothing prints.
+        A named profile:
+          description: '`kind: ''match''` or `core: party` (round-1 Pente and party sketches).'
+          rationale: A second vocabulary of profile names. The spine is the profile.
+        One line listing what does not apply:
+          description: '`na: [...]` (round-1 trivia sketch).'
+          rationale: Every Game still writes it, and it cannot say "the usual", only "not applicable".
+    - id: ?d_rules_add
+      name: A rule a Game writes adds to the stock behaviour and never replaces it; `core` holds only data
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ruling row 6 in RULINGS.md; docs/sketches/round-2/SURFACE.md
+        section 1, departure 2; round-2 change 19). A rule in `on` adds to what the spine does by itself, to what a thing
+        confers, and to the answer chosen in `core`: a traveler is still placed, still leaves, still respawns, and a touched
+        coin is still picked up. `core` holds stock words and data, and the rule for a core moment is written in `on`
+        (`on.enter`, `on.eliminate`). It follows from three things. With replacement a Game can forget to spawn someone.
+        Rules get one home. And the six answers stay printable data, which the ruling on the core six needs. Round 2 showed
+        the cost of leaving a spine''s own behaviour unsaid: 11 of the 35 rule functions in the plain sketches restated
+        a default, so the contract now states at each spine what it does by itself. Cost accepted: a Game that wants no
+        stock behaviour at a core moment has no word for it yet. It comes back with the first Game whose `on.enter` or
+        `on.eliminate` must not be added to anything.'
+      tags:
+      - design
+      maps_to:
+      - project:G3
+      - project:V4
+      - project:U5
+      - ?d_spine
+      - ?d_core_by_spine
+      considered:
+        A Game's rule replaces the stock behaviour:
+          description: The round-1 sidescroller and survival sketches placed the traveler themselves in `enter`.
+          rationale: A Game can forget to spawn someone, and must restate the default to change one detail of it.
+          would_have_served:
+          - project:P8
+          conflicts_with:
+          - project:G3
+        A rule in each `core` slot:
+          description: The round-1 synthesis let a core answer be a stock word or a rule.
+          rationale: One slot cannot hold a stock word and a rule together, and a function in the slot cannot be printed
+            by the loader or the door.
+    - id: ?d_health_modes
+      name: Health in a Game is real or borrowed and the door says which; the default follows how long the Room is kept,
+        and nothing is clamped on leaving
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ruling R2; ARCHITECTURE.md section 4.8 and
+        N17). Real: the Game uses the traveler''s one real health, read through the Game''s ceiling, and what happens
+        there follows them out. Borrowed: the Room keeps its own value that it treats as health. The traveler starts at
+        the Game''s ceiling, items still heal, the HUD and the door show it, and nothing is written back. Default: a Room
+        kept forever uses real health; a Room that resolves (a match) uses borrowed. Either can be stated. Nothing is
+        clamped on leaving: what a traveler wakes with after a respawn is the Game''s own rule, and the loader refuses
+        a Game whose respawn would leave real health at zero. It follows from a hole four round-1 sketches hit: shared
+        health is one real value, so a respawn is a free heal and a lost quiz is permanent harm. Borrowed is v0:D56''s
+        "its own Room-scoped metric, optionally seeded from the real one" made one word, so the apple, the HUD and the
+        door warning keep working. The default is the rule of thumb the owner accepted in v0:D57 (persistent worlds use
+        the shared metric, match-based Games use their own). project:P8 leaves respawn to the Game. It differs from the
+        round-1 synthesis twice: the default is by Room lifetime, not by spine, and the clamp is dropped. Still open for
+        the owner: a traveler who arrives at 0 health (ARCHITECTURE.md section 2, item 3) is handled as v0:D46 says until
+        he decides otherwise.'
+      tags:
+      - design
+      - state
+      - crossover
+      maps_to:
+      - project:G1
+      - project:V2
+      - project:U5
+      - project:P8
+      - v0:D56
+      - v0:D57
+      - v0:D46
+      - v0:D16
+      considered:
+        Shared health is real in every Game:
+          description: The model before the sketches.
+          rationale: A respawn is a free heal, a casual loss is permanent, and arriving hurt changes the game. Found by
+            the round-1 trivia, sidescroller, survival and adventure sketches.
+          would_have_served:
+          - project:V4
+        A Game that wants isolation declares its own metric:
+          description: The round-1 brief's answer, which is v0:D56 with nothing added.
+          rationale: It detaches the apple, the HUD and the door warning, which all look for health.
+        Borrowed by default for every rounds or turns Game:
+          description: The round-1 synthesis set the default by spine.
+          rationale: How long the Room is kept is what the accepted rule of thumb in v0:D57 turns on. A kept-forever Room
+            built on `rounds` would have borrowed health without saying so.
+        In real mode a traveler leaves with no more than they brought:
+          description: The round-1 synthesis's clamp on leaving.
+          rationale: A hidden reconcile on exit, against v0:D56 (no copies and nothing to write back).
+          conflicts_with:
+          - project:P16
+        A stock full heal on respawn in real mode:
+          description: Refill real health whenever a Game respawns a traveler.
+          rationale: A free heal for anyone who walks into a respawning Game. The loader refusal is the honest form.
+    - id: ?d_conferral_key
+      name: A Game says what a carried item means by what the item confers, not by its verb; `refuse` is checked first
+      rationale: Claude's call, made 2026-12-26 while the owner was asleep (round-1 SYNTHESIS.md section 4, row 2, accepted
+        in RULINGS.md; SURFACE.md section 4, choice D). `interpret` is keyed by conferral (`damage`, `vitality`, `influence`).
+        A meaning is a stock word (`hurt`, `heal`, `eliminate`, `strike`, `weigh`), a rule, or either with a target and
+        a use limit. The verb owns its mechanics as framework code (`consume` uses the instance up; `shoot` spends a loaded
+        round and takes an aimed target), so no Game restates them. `refuse`, by verb, tag or item id, is checked first,
+        and a refused use spends nothing. It follows from v0:D7 and v0:P10 (an item declares abstract affordances and
+        each Game interprets them). The round-1 sketches split three against three on the key. Keying by verb made the
+        survival sketch write the same meaning for `shoot` and for `bite`, and left a new verb from another Game doing
+        nothing, which is against project:U5.
+      tags:
+      - design
+      - crossover
+      maps_to:
+      - project:U5
+      - project:G1
+      - project:V2
+      - v0:D7
+      - v0:D19
+      considered:
+        Key the meaning by verb:
+          description: '`interpret.shoot`, as the round-1 Pente, survival and paintball sketches wrote.'
+          rationale: Each Game restates item mechanics and repeats one meaning per verb, and a verb the Game has never
+            heard of does nothing.
+          conflicts_with:
+          - project:U5
+        A meaning that only names a metric:
+          description: '`{ metric }` in the round-1 synthesis''s surface.'
+          rationale: Nothing says whether it adds, multiplies or sets. A one-line rule does.
+    - id: ?d_unasked_items
+      name: A carried item works wherever its conferral can apply, without the Game asking; breaking a thing is an ordinary
+        effect
+      rationale: Claude's call, made 2026-12-26 while the owner was asleep (ruling R3). `damage` and `vitality` have stock
+        meanings in every Game. Damage hurts a thing that has health and is a blow on a thing that has none, and the thing's
+        material decides what the blow does (v0:D43). Vitality heals where health applies. A conferral named after a condition
+        the Game honours afflicts it. A blow is the effect `fx.strike`, so it appears in the action's effect list like
+        any other change. A Game opts out with one `refuse` line. Where nothing can apply, the effect is "not applicable"
+        (v0:D54), the player gets the can't-use message (v0:D19) and the item is not spent. It follows from project:U5,
+        in the owner's words "all games are compatible by default. personalization comes second, including opting-out
+        of or refusing to handle certain things outside of the minimum core." The round-1 brief said both "unlisted affordances
+        do nothing" and "works in every Game"; five sketches found the contradiction, and this settles it for the second.
+      tags:
+      - design
+      - crossover
+      maps_to:
+      - project:U5
+      - project:V2
+      - project:G1
+      - v0:D43
+      - v0:D54
+      - v0:D19
+      - ?d_conferral_key
+      considered:
+        An item does nothing in a Game that does not list it:
+          description: The round-1 brief's first statement, read that way by the Pente and sidescroller sketches.
+          rationale: A carried weapon does nothing anywhere until every Game opts in.
+          conflicts_with:
+          - project:U5
+        The world reacts with no effect in the list:
+          description: The round-1 trivia and paintball sketches let a material react to a shot with no rule returning
+            anything.
+          rationale: State changes that no rule returned, so nothing prints them and nothing can refuse them (v0:D54).
+          conflicts_with:
+          - v0:P6
+    - id: ?d_minting
+      name: Only declared data creates real items, the door states what could be gained, and the Realm caps what a traveler
+        takes from each Game
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ruling R4; the cap''s unit is ARCHITECTURE.md
+        section 2, item 14). Real items enter play only through data: a thing placed in a world, a loot table (`holds`,
+        `drops`), `items.lend` (taken back when the Room ends) and `items.prize`. `fx.give` and `fx.move` take an existing
+        thing and never an item id, so a rule cannot create an item; writing it is a type error (project:P2). Because
+        the sources are data, the door counts what a traveler could gain. The Realm setting `mintPerTravelerPerDay` (default
+        100; 0 means no cap; may be set per Game; loaners are not counted) caps the real items one traveler takes from
+        one Game''s declared stock in a day. At the cap the take is refused and the item stays where it is. It follows
+        from v0:D29, whose "nothing is ever copied" covered moving and not creating: the sidescroller''s coins, the adventure''s
+        lantern, survival''s loot and paintball''s trophy were each an endless tap. The cap follows from the farming argument
+        in v0:D38 and from the owner''s standing preference for a config option with a default.'
+      tags:
+      - design
+      - state
+      - crossover
+      maps_to:
+      - project:G1
+      - project:V2
+      - project:P2
+      - v0:D29
+      - v0:D38
+      considered:
+        A rule may create an item:
+          description: '`fx.give(who, ''coin'')`.'
+          rationale: An endless tap that the door cannot count, since it sits inside a function.
+        No cap:
+          description: Declared stock only, with no limit on how often it is taken.
+          rationale: Replaying an easy Game fills an inventory that every other Game then has to live with (v0:D38).
+        A cap per Room:
+          description: Limit what one Room hands out.
+          rationale: It does not stop farming by replay, because every new Room starts a new count.
+    - id: ?d_mailbox
+      name: A grant that does not fit waits in the traveler's Realm mailbox; it is never dropped
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (the note on gap 12 in RULINGS.md; ARCHITECTURE.md
+        section 4.8). The mailbox is a container with no capacity, one per traveler per Realm. `fx.give` puts there what
+        does not fit; the command `mailbox` lists it and `claim <item>` moves it when there is room. A rule that wants
+        failure or best effort instead says so with `fx.must` or `fx.attempt`, the two explicit forms of v0:D54. It follows
+        from me:personal:V5 (never silently discard) and from a conflict four round-1 sketches found between "not applicable
+        is harmless" and all-or-nothing: a full backpack could undo the end of a match, or the prize would vanish. It
+        is a container like any other (v0:D29, project:P13), not a new kind.'
+      tags:
+      - design
+      - state
+      - crossover
+      maps_to:
+      - project:G1
+      - project:V2
+      - me:personal:V5
+      - project:P13
+      - v0:D29
+      - v0:D54
+      considered:
+        The grant fails and undoes its action:
+          description: v0:D54's ordinary outcome for a full container.
+          rationale: A full backpack would undo the end of a match for everyone.
+        Drop the item on the ground, or discard it:
+          description: Leave what does not fit behind.
+          rationale: A prize silently lost, or left where the Room is about to end.
+          conflicts_with:
+          - me:personal:V5
+          - me:personal:R2
+    - id: ?d_metric_or_state
+      name: A value per traveler is a metric; `state` holds only what belongs to the Room
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ruling row 5). A metric gets a HUD meter,
+        a text line, triggers, a reset (`renew`) and a visibility rule for free; Room state gets none of them. `fx.add`
+        and `fx.set` change a metric and `fx.patch` changes state. Every Room also gives each traveler a `score`, a Room-scoped
+        count owned by the Game, so ranking by score has something to rank on. It follows from a gap five round-1 sketches
+        found: a Room-scoped metric and a per-player field of Room state were one value with two homes, and the sidescroller
+        made its checkpoint team-wide because neither fitted.'
+      tags:
+      - design
+      - state
+      maps_to:
+      - project:G3
+      - project:V4
+      - v0:D15
+      - v0:D56
+      considered:
+        Per-player fields inside Room state:
+          description: The round-1 Pente score, the hub's trading record and the party game's vote weight.
+          rationale: No meter, no text line, no trigger and no reset, and two homes for one kind of value.
+    - id: ?d_extend
+      name: 'A variant is `extend(base, patch)`: a patch of the Game''s own shape, and a theme is just another patch'
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ruling row 7; SURFACE.md section 1, departure
+        1; round-2 change 4). Objects merge by key; scalars, arrays and functions replace; `{ also: rule }` written where
+        a rule goes keeps the base''s rule and appends to it; a patch may add metrics and Room state. A variant is its
+        own Game folder that imports the base (`games/trivia-hearts`). It follows from project:U5: personalization comes
+        second, so it should cost a few lines, and one mechanism serves variants and themes alike. Rules live in keyed
+        tables so that a patch can reach them. `also` is data and not a helper function because, measured with tsc 5.9.3,
+        a rule wrapped in a helper call inside the patch lost its types under all three signatures tried. Costs accepted:
+        `also` is a reserved key in an `on` table, and a patch cannot reach inside a function or part of a list (eight
+        round-2 sketches reported it).'
+      tags:
+      - design
+      - coding
+      maps_to:
+      - project:G3
+      - project:V1
+      - project:U5
+      - project:P8
+      considered:
+        '`base.with(patch)`':
+          description: A method on the Game, as the round-1 sidescroller, paintball and party sketches wrote.
+          rationale: The same merge under a second name. One function was chosen so that a theme is a patch like any other.
+        A standalone copy of the Game:
+          description: The round-1 Pente and adventure sketches.
+          rationale: 42 and 51 lines, for variants that changed 2 and 4 lines and added 9 and 11.
+          conflicts_with:
+          - project:G3
+        '`also()` as a helper function':
+          description: The form the ruling named, from the round-1 trivia sketch.
+          rationale: Loses the rule's types inside a patch (measured). The data form is fully typed and needs no import.
+        A rule that goes in front of the base's:
+          description: '`{ before }`, asked for by the round-2 paintball and card-game sketches.'
+          rationale: 'Not purely additive in the cases seen: each patch also changed the base''s test. Revisit when a
+            second Game restates a rule for this reason.'
+    - id: ?d_plain_data
+      name: Steps, worlds, predicates and random draws are plain objects with a `kind`, not constructor functions
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (SURFACE.md section 4, choice A, and section
+        1, departure 4). A Game writes `{ kind: ''poll'', … }`, `{ kind: ''side-view'', … }`, `{ everyone: { metric, atMost
+        } }`, `{ draw: […] }`. The only code in a Game is a rule: a pure function that takes one context and returns a
+        list of effects. Three reasons, the first measured. TypeScript infers a Game''s state and metric types from the
+        object passed to `game()`; a generic helper call nested in that object is resolved before those are known, so
+        every rule inside `poll({…})` saw `unknown`, while a plain object is typed from the outside in. A patch can reach
+        inside data and cannot reach inside the result of a call. And data can be printed, which the door and the text
+        client rely on (v0:D46). It serves project:V10: types and "does it compile" are the author''s feedback. The kinds
+        are open interfaces (`Worlds`, `Steps`, `Fx`), so a new world kind, step kind or effect is added by declaration
+        and nothing existing changes (project:G5).'
+      tags:
+      - design
+      - coding
+      maps_to:
+      - project:G3
+      - project:V10
+      - project:G5
+      - project:P2
+      - ?d_extend
+      considered:
+        Constructor functions:
+          description: '`poll({…})`, `sideView({…})`, `everyone(''guesses'', 0)`, `draw(list)`: the round-1 synthesis''s
+            surface, and what ruling rows 8 and 15 named.'
+          rationale: Rules written inside them lost their types (measured), a patch cannot reach inside them, and each
+            needs an import.
+        A world as an opaque value:
+          description: '`world: text({ … })` returning a `World`.'
+          rationale: A patch must be able to reach inside a world, for example to change what one creature drops. An opaque
+            value does not allow it.
+    - id: ?d_inferred_types
+      name: A Game's state and metric types are inferred by `game()`, so a misspelt metric or state key is a compile error
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (SURFACE.md section 4, choice B). `who.guesses`
+        is a number because `metrics: { guesses: budget() }` says so. `fx.add(who, ''gueses'', 1)` and `costs: ''gueses''`
+        are type errors, `fx.add` rejects a flag, and `fx.patch` is checked against the state type. It follows from
+        project:V10 and project:P15: a misspelt name is the likeliest mistake in a file like this, and otherwise it is
+        found at load or never. v0:D49 makes an unsupported use of a metric an error, and part of that is now a compile
+        error. A narrowing that is Claude''s own choice, and not the owner''s: a Game may not declare a metric of its
+        own named `health` or `height`; that is a type error too. The library allows more: in v0:D51 the owner lets a
+        Game "use a namespaced health with a custom type", and v0:D38 names `<game>:health` for a Game that wants
+        isolation. Claude''s reason for the narrowing: inside a Game the name would collide with `who.health`, which
+        is the built-in; `mode: ''borrowed''` already gives a Game a health that is isolated from the real one; and a
+        metric under another name covers a custom type. Costs accepted: every
+        rule-bearing type carries `<S, M>`, and a helper written outside `game()` must name its types. Known gap: a rule
+        written without its context (`() => …`) is checked before the state type is known, which is why the dispatcher
+        checks patches again at run time.'
+      tags:
+      - coding
+      - design
+      maps_to:
+      - project:G3
+      - project:V10
+      - project:P15
+      - project:P2
+      - v0:D49
+      considered:
+        Names as plain strings:
+          description: 'The round-1 synthesis typed metric names as `string` and `fx.patch(change: object)`.'
+          rationale: A wrong name is found at load or never.
+          would_have_served:
+          - me:personal:V1
+          conflicts_with:
+          - project:P15
+        Metric handles:
+          description: '`armour.add(target, -1)`: declare a handle, then register it (round-1 paintball and hub sketches).'
+          rationale: Declaring twice is an easy miss, which the paintball sketch reported of itself.
+        A third type parameter that types each world kind's queries:
+          description: Typed `c.world` per kind.
+          rationale: A parameter on every rule type for one user, the board, which became a state piece instead.
+    - id: ?d_one_thing
+      name: 'Travelers, creatures, pieces, board cells and items are one `Thing` type, and a rule''s context has no optional
+        fields: what is absent reads as nothing'
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (SURFACE.md section 4, choice C; ruling row
+        10; the note on gap 16). Every rule takes one context. The actor is `who` and the thing acted on is `target`;
+        `item`, `amount`, `round`, `entry` and `left` are always present, and what an action does not carry is a thing
+        of kind ''nothing'' or the number 0. Every effect takes any Thing, and on a Thing that lacks what the effect acts
+        on it ends "not applicable". A Thing may carry health and may confer (spikes confer damage on touch), so a creature
+        or a piece is hurt, healed and eliminated like a traveler. It follows from v0:D54 (not applicable is harmless)
+        and v0:P11 (a missing thing reads as nothing, never as a crash), and from project:P13. The round-1 sketches used
+        eight rule signatures and named the actor five different ways. It removes every `?.` and `!` from Game code. Cost
+        accepted: a rule can read `c.item` where there is none and get nothing back, and the types do not stop it.'
+      tags:
+      - design
+      - coding
+      maps_to:
+      - project:G3
+      - project:V4
+      - project:P13
+      - v0:P11
+      - v0:D54
+      considered:
+        Separate Traveler, Thing, Item, Cell and Piece types, with optional context fields:
+          description: The round-1 synthesis's surface.
+          rationale: Read against the strict compiler setting, its own trivia example would not compile, and Game code
+            fills with `?.` and `!`.
+        A signature per rule table:
+          description: The eight signatures of the round-1 sketches.
+          rationale: An author, human or AI, guesses a different shape for each table.
+    - id: ?d_state_patch
+      name: Room state changes only through `fx.patch` and a state piece's own builders, and the dispatcher checks each
+        patch against the declared state
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (the note on gap 6 and ruling row 11; SURFACE.md
+        section 1, departure 3; ARCHITECTURE.md section 2, item 13). The model has no update function and no recipe-function
+        effect (`fx.change`). A state piece such as `board()` changes through its own typed builders (`put`, `clear`),
+        which return effects and print themselves. When the dispatcher applies a patch it checks it against the shape
+        of the declared state: an unknown key or a value of another type fails the action, loudly; an object that is empty
+        in the declared state is an open map. It follows from v0:P6 and v0:D54: every outcome is reported, so every change
+        must be printable data, and a recipe function would first have to print the change it made. The run-time check
+        exists because the compiler misses a misspelt key in a rule written without its context.'
+      tags:
+      - design
+      - state
+      - coding
+      maps_to:
+      - project:G5
+      - project:V9
+      - project:P2
+      - v0:P6
+      - v0:D18
+      - v0:D54
+      considered:
+        Room state with a function that updates it:
+          description: The round-1 brief's wording, beside "logic returns effects".
+          rationale: Three round-1 sketches found the two statements contradict each other. Effects won.
+          conflicts_with:
+          - v0:P6
+        '`fx.change(recipe)`':
+          description: A recipe function over state, in ruling row 11 and the hub's hand-written trade.
+          rationale: Its one user became the `exchange` feature, and it cannot print what it changed. It comes back if
+            a Game needs list surgery in state.
+        Trust the compiler for patches:
+          description: No check when a patch is applied.
+          rationale: One case passes the compiler with a misspelt key, and it would write a stray key into Room state.
+          conflicts_with:
+          - project:V9
+    - id: ?d_creatures
+      name: 'A creature never runs code: it is a Thing with health that confers on a traveler when its world kind says
+        so'
+      rationale: Claude's call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md section 2, item 12). In the
+        `text` world a creature answers each act a traveler makes in its place, on that traveler, as a follow-on; its
+        health is one shared value, and nobody waits for anybody. In `side-view` it confers on touch. Pursuit belongs
+        to `first-person` and is not built in v0. It follows from v0:D52 (whatever is not a player raises actions the
+        way a player does) and project:P13 (a creature is a Thing, not a new kind). The round-1 adventure hand-rolled
+        its troll as a bare number in Room state, and its round-2 author asked for a `takesTurns` key; both are now a
+        stated default of the world kind, so a Game writes nothing.
+      tags:
+      - design
+      - state
+      maps_to:
+      - project:G3
+      - project:V1
+      - project:P13
+      - v0:D52
+      - ?d_one_thing
+      - ?d_spine
+      considered:
+        Creature behaviour as Game code:
+          description: A function per creature that decides what it does.
+          rationale: A rule must stay a pure function the door can dry-run, and every Game would write its own creature
+            loop.
+          conflicts_with:
+          - project:G3
+        A `takesTurns` key on a thing:
+          description: The round-2 adventure sketch's addition.
+          rationale: It became what the `text` world does by itself, so no key is needed.
+        A bare number in Room state with hand-written wiring:
+          description: The round-1 adventure's troll.
+          rationale: About six lines per creature, and nothing else in the framework knows the troll has health.
+    - id: ?d_sealed_steps
+      name: '`ask` and `poll` steps are sealed: what the step changes about a traveler is real at once, shown to them
+        at once, and shown to everyone else when the step ends'
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md section 2, item 8). The
+        scoreboard must not tell the Room who was right before the reveal. The state is real at once, so rules and ranking
+        by score see it; only what each surface is told waits. A Game writes nothing for this. The seam for a Game that
+        wants the opposite is a `sealed: false` step option, which is not built. It follows from round-2 friction 5 (five
+        sketches asked who sees which line: a private "Wrong." beside a public score that moves) and from project:U5:
+        a quiz should hide its answers until the reveal with no work by the Game.'
+      tags:
+      - design
+      - state
+      maps_to:
+      - project:G2
+      - project:V4
+      - project:U5
+      - ?d_spine
+      considered:
+        Show every change to everyone at once:
+          description: The surface as it stood after round 2.
+          rationale: Score added during a poll moves the public scoreboard and tells the Room who was right.
+        Hold the change back and apply it at the reveal:
+          description: Keep a pending change per traveler until the step ends.
+          rationale: Rules and ranking would not see it, and there would be a second, pending state to keep true.
+          conflicts_with:
+          - v0:D52
+        Leave it to each Game:
+          description: Every quiz hides its own scores until its own reveal.
+          rationale: The same work in every quiz, and a Game cannot hold back a line that the framework prints for an
+            applied effect.
+          conflicts_with:
+          - project:G3
+    - id: ?d_three_messages
+      name: The server tells each surface three things — a view, the commands possible now, and one event per applied
+        effect — and words are made at the client's edge by one shared module
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md N3 and sections 1, 4.9,
+        6.1 to 6.3). The text client, the browser and the stage are three renderings of the same three messages. One function,
+        `project(room, surface)`, decides what a surface is told; it is the only place that knows owner-only metrics,
+        sealed steps, hidden hands and private lines, so two clients cannot disagree about who sees what. The server derives
+        the command list from what is declared (the spine''s inputs, the Game''s `actions`, item verbs, stock commands),
+        and a client only matches a typed line or a tap against it. The server never parses typed text: a tap and a typed
+        line produce the same structured `act`. Each framework piece prints itself through one shared module, and a piece
+        with no entry there fails the build, so no Game writes a line for the text client or the browser. Words are made
+        at the client''s edge, so "you", names and units are the viewer''s (project:P17). It follows from v0:P5 (thin
+        clients), v0:D60 and round 1''s finding that no sketch wrote a line only for the text client, which holds only
+        if every framework piece can print itself.'
+      tags:
+      - architecture
+      - networking
+      - observability
+      maps_to:
+      - project:U7
+      - project:U5
+      - project:G3
+      - project:V4
+      - project:P17
+      - v0:P5
+      - v0:D60
+      considered:
+        The server sends finished text:
+          description: One rendered string per surface.
+          rationale: Units, names and "you" belong to the viewer, and the browser would need a second path anyway.
+          conflicts_with:
+          - project:P17
+        Each client works out its own commands and what it may show:
+          description: Send state and let the client decide.
+          rationale: Two clients can disagree, and hidden state would have to be sent to the client to be hidden there.
+          conflicts_with:
+          - v0:P5
+        The server parses typed lines:
+          description: The text client sends the line as typed.
+          rationale: A tap and a typed line would be two kinds of message, and the grammar would live in the authority.
+        Each Game writes its own text view:
+          description: A text layout per Game.
+          rationale: Round 1 showed no Game needs to, and it would be work a Game must do to take part.
+          conflicts_with:
+          - project:U5
+          - project:G3
+    - id: ?d_dry_run
+      name: A dry run is the real action run inside a transaction and rolled back; the door card and the command list
+        both use it
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md section 2, item 9, and section
+        4.3; the note on gap 17 in RULINGS.md). One function gates, judges and applies an action against the present state
+        and then rolls it back. It is safe because rules are pure and nothing interleaves with a unit (v0:D52). The door
+        uses it to word a meaning that is a rule ("for example: guesses +1") and to say what entering or being eliminated
+        would do. The command list uses it: a command that would be refused is not listed; sent anyway, it is refused
+        with its reason; `look --all` lists the hidden ones with their reasons. Purity is checked: contexts are deep-frozen,
+        and with `THRESH_STRICT=1`, set in tests, every rule is called twice and a difference is a diagnostic. It follows
+        from v0:D46 (what entering would set off must be known before entry) and from round-2 friction 3: eight sketches
+        found that a rule written as a function is invisible to the door and to the command list. It also serves the owner''s
+        "we also want to minimize token costs": no call is spent on a command that was never possible.'
+      tags:
+      - architecture
+      - state
+      - observability
+      maps_to:
+      - project:U7
+      - project:G3
+      - project:V5
+      - project:P11
+      - v0:D46
+      - v0:D52
+      considered:
+        A hand-written preview beside each rule:
+          description: A `can` test or a description that the Game supplies.
+          rationale: A second statement of every rule that can drift from the first, and work for every Game.
+          conflicts_with:
+          - project:G3
+        Rules as data only:
+          description: No functions, so everything can be read.
+          rationale: A Game's own rule needs code. The surface keeps exactly one kind of code and makes it dry-runnable.
+        A sentence of help on a meaning or an action:
+          description: Asked for by two round-2 sketches.
+          rationale: Left out. Revisit if the dry run proves not to be enough.
+        List every command and let the refusal teach:
+          description: No filtering of the command list.
+          rationale: An agent spends a call to learn what the list could have said.
+    - id: ?d_one_shot_client
+      name: An agent drives the text client one process per command, with no daemon; a seat lease and a per-session backlog
+        keep it present between commands
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md N4, N6 and sections 6.3
+        and 6.4). `threshold do --as NAME "<command>"`: one command in, text out, exit code set. Every request carries
+        a `seq`; when its whole unit has run, follow-ons included, the server sends `done`, and the client prints everything
+        up to it and exits. `rev` numbers a Room''s committed units. Because the process disconnects after each command,
+        a text session keeps its seat for `textLease` (default 120s, renewed by each command), and the server keeps, per
+        session, the last `rev` delivered and a backlog of later events (the last 200) that the next command prints first.
+        `--as NAME` picks a profile file that holds the session. The interactive `play` and `watch` modes hold the socket
+        instead. It follows from project:U7 and from the owner''s mandate: "we also want to minimize token costs, so where
+        it would be helpful to write our own CLI or own tools that aid in either -- better interfacing with the game in
+        different ways or interfacing in a way that is more intuitive/easy with text for an LLM -- we should plan our
+        own custom utilities." For an agent, cost is turns times context, and one call that prints what changed and what
+        is possible now is one turn.'
+      tags:
+      - architecture
+      - networking
+      - observability
+      maps_to:
+      - project:U7
+      - project:V10
+      - project:G3
+      - v0:D60
+      - me:code-testing:TP3
+      considered:
+        A background daemon per agent that holds the socket:
+          description: The command-line tool talks to a long-lived local process.
+          rationale: A process to start, find and leave orphaned, and one more thing for two workers to collide on.
+        Presence only by socket:
+          description: A traveler is present while connected and away otherwise.
+          rationale: A one-shot agent would be marked away between every two commands.
+        Timeouts, or a reply per message, to end a command:
+          description: The client waits a fixed time, or stops at the first reply.
+          rationale: 'Neither is a definite end: the follow-ons of a unit arrive after the first reply, and a timeout
+            is a guess.'
+        An MCP server wrapping the text client:
+          description: About 4k tokens of code giving typed arguments and no shell quoting.
+          rationale: '`do` is already one call, and tool schemas are paid for on every turn. Not built. Revisit after
+            two friction reports about quoting or shell limits.'
+    - id: ?d_text_verbs
+      name: In a real-time world a text player gets verbs above the controls, carried out by a pilot inside the world
+        kind on the server
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ruling R5; ARCHITECTURE.md section 2, item
+        10, and section 6.7). `go to <thing>`, `aim at <name>` and `shoot <name>` are inputs of the world kind. The pilot
+        feeds the body the inputs a controller would, jumps gaps, avoids every hazard it can, and stops short of one it
+        cannot, saying which. A named shot is resolved exactly like a pointed one: cover, range and a moving target can
+        make it miss, and there are no dice. Any surface may use the pilot, so the browser gets tap-to-walk from the same
+        code. A Game writes nothing. It follows from project:U7 and the owner''s "even if a bit laggy because duh": laggy
+        is acceptable and impossible is not. In round 1 the sidescroller''s text player fell into the first pit, because
+        every line was a timing guess against a joystick. The world kind knows the map and the body''s physics, and on
+        the server its timing is exact. Built with `side-view` (milestone 4), after a spike, since nobody yet knows what
+        right looks like.'
+      tags:
+      - design
+      - architecture
+      - observability
+      maps_to:
+      - project:U7
+      - project:U5
+      - project:G2
+      - project:V10
+      - v0:D60
+      considered:
+        Raw controls with timed waits:
+          description: '`right`, `jump`, `wait 0.6`, as the round-1 sidescroller''s text play had.'
+          rationale: Every line is a timing guess. This is the impossible case project:U7 rules out.
+          conflicts_with:
+          - project:U7
+        A pilot inside the text client:
+          description: The client turns `go to` into inputs.
+          rationale: The client does not have the map or the physics, its timing crosses the network, and the browser
+            would not get it.
+          conflicts_with:
+          - v0:P5
+        A named shot never misses:
+          description: What the round-1 survival sketch noticed its text aim did.
+          rationale: Unfair to everyone who points.
+        Dice for a named shot:
+          description: A chance to hit.
+          rationale: A second hit rule beside the real one.
+    - id: ?d_text_time
+      name: A shared real-time Room never pauses for a text player; step and turn clocks start late for a text surface
+        by a Realm setting
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ruling R5; ARCHITECTURE.md N5). The setting
+        is `textAllowance`, default `10s`, which is about one model turn. It starts a text traveler''s step or turn clock
+        late by that much, so the time left stays honest for scoring by speed. It does not apply to a tick. It follows
+        from project:U7 and from round 1, where no Game could fix this by itself: one text player spent 16 of 30 seconds
+        on `look` and `inventory`, and reply latency was part of a quiz score. The default and the seat lease are guesses
+        (docs/v0/PLAN.md section 7, risk 7), which is why they are Realm settings.'
+      tags:
+      - design
+      - networking
+      maps_to:
+      - project:U7
+      - project:V11
+      - v0:D60
+      considered:
+        No allowance:
+          description: The same clock for every surface.
+          rationale: A text player spends a large share of a short step reading it.
+        A multiplier on the clock for text surfaces:
+          description: Text players get, say, twice the time.
+          rationale: The time left is no longer honest for speed scoring, and long steps grow longest.
+        Pause the Room while a text player types:
+          description: Stop the world for the slow client.
+          rationale: It freezes everyone else in a shared Room.
+    - id: ?d_checked_names
+      name: 'The loader checks every name a Game uses: one that a rule or state depends on refuses the Game, one that
+        only changes presentation falls back and warns'
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md section 2, item 6). A name
+        that changes a rule or state and resolves to nothing refuses the Game: it cannot run as declared, so it does not
+        load (v0:D49). A name that only changes presentation (a cue, a sound, `look`, a style, an asset) falls back and
+        warns, because a missing cue or asset must not break a Game (v0:D44, v0:D45, v0:P11). An `on` key that nothing
+        raises, or an `interpret` key that nothing installed confers, warns. Every refusal names the nearest valid id.
+        The compile-time half arrives in milestone 2: `threshold names` writes a file that fills the contract''s `Names`
+        interface for items, pieces and camera rigs, so a wrong id there is a type error; materials, cues and conferrals
+        stay strings because a Game may add its own. It follows from the commonest complaint of round 2: twelve of thirteen
+        sketches reported ids that nothing checks.'
+      tags:
+      - design
+      - coding
+      - observability
+      maps_to:
+      - project:G3
+      - project:V10
+      - project:V9
+      - project:P15
+      - v0:D49
+      - v0:D50
+      - v0:P11
+      considered:
+        Refuse a Game on any unresolved name:
+          description: One strict rule.
+          rationale: A missing sound file would seal a Game's door.
+          conflicts_with:
+          - v0:P11
+        Warn on every unresolved name:
+          description: One lenient rule.
+          rationale: A Game would run with a rule that points at nothing.
+          conflicts_with:
+          - project:V9
+        Generate every family of ids into the contract:
+          description: Materials, cues and conferrals as well.
+          rationale: Those sets are open, because a Game may add its own.
+        A third type parameter so the compiler checks a Game's own zones and step ids:
+          description: Asked for by two round-2 sketches.
+          rationale: A parameter on every rule type. The loader checks those names instead.
+    - id: ?d_unbuilt_refused
+      name: A piece the contract types and v0 does not build is a load refusal that names the piece and its trigger
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md N8 and section 9; PLAN.md
+        section 8). The contract is wider than the first build: `first-person`, `arena`, `deck()`, `teams`, `bestOf` and
+        others are typed and not built. The loader refuses a Game that uses one and names the piece and what brings it
+        back, so nothing typed is silently ignored. One exception, from the plan: a piece that a later milestone of v0
+        builds, and whose absence leaves every rule intact, loads with a `built-later` warning (the hub''s `exchange`
+        feature). It follows from project:V5 and project:R6: silence would make the contract lie, and every deferral carries
+        its trigger. v0:P14 is why the pieces are typed at all: build the seam, defer the cost.'
+      tags:
+      - design
+      - observability
+      maps_to:
+      - project:G5
+      - project:V5
+      - project:R6
+      - v0:P14
+      - v0:D50
+      considered:
+        Ignore a key v0 does not build:
+          description: Load the Game and do nothing about the key.
+          rationale: The Game plays differently from what its file says, and nobody is told.
+          conflicts_with:
+          - project:V5
+          - me:personal:R2
+        Warn and load, always:
+          description: A warning for every unbuilt piece.
+          rationale: A Game would run without part of its rules. Kept only where no rule depends on the piece.
+        Type only what is built:
+          description: Narrow the contract to the first build.
+          rationale: The contract would change at every milestone, and it would no longer be the surface the two sketch
+            rounds measured.
+    - id: ?d_unit_transaction
+      name: One committed unit is one store transaction, and only a Room kept forever survives a restart
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md N11 and section 4.10). Everything
+        durable goes through one `Store` interface. A unit (an action and every follow-on it causes) can be undone whole
+        (v0:D53), so it must be durable whole. Persisted: Realms and their settings, sessions and names, each traveler''s
+        metric values, the metric registry, item instances and containers, conditions, the minting ledger, and Rooms kept
+        `forever`. Every other Room ends at a restart, and its travelers land in the hub with what they carry: a match
+        is cheap to replay.'
+      tags:
+      - architecture
+      - state
+      maps_to:
+      - project:G5
+      - project:V9
+      - me:personal:V5
+      - v0:D52
+      - v0:D53
+      - v0:D30
+      considered:
+        A transaction per batch:
+          description: Commit each batch to the store by itself.
+          rationale: A unit cut off between a batch and its follow-ons would leave a half-finished state behind.
+          conflicts_with:
+          - v0:D53
+        Persist every Room:
+          description: Restore matches in progress after a restart.
+          rationale: Clocks, steps and seats to restore mid-match, for Rooms that are cheap to play again.
+    - id: ?d_drizzle
+      name: The ORM is Drizzle, with SQLite locally and Postgres in production, behind the `Store` interface
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md N16). It picks the tool
+        for v0:D30, where the owner said "I''d actually favor an ORM so that we can readily swap in local-friendly dbs
+        or production-ready dbs." With Drizzle the schema is TypeScript and there is no generated client to go stale (project:V10,
+        project:P15). There are no migrations in v0: the schema is created fresh (me:code-common:CR3). Cost accepted:
+        one thin table file per dialect. It is built in milestone 2; milestone 1 implements `Store` in memory. Risks named
+        by the plan: a native SQLite driver has to install, and no Postgres is known on the build machine, so that path
+        may go untested at first.'
+      tags:
+      - coding
+      - state
+      maps_to:
+      - project:G5
+      - project:V3
+      - project:V10
+      - v0:D30
+      - me:code-common:CP15
+      considered:
+        Prisma:
+          description: The ORM with the largest ecosystem and a single schema file.
+          rationale: A generate step and install scripts, and a generated client that can go stale between agents.
+          would_have_served:
+          - v0:P9
+        Kysely:
+          description: A typed query builder.
+          rationale: Not an ORM, which is what v0:D30 asks for.
+    - id: ?d_workspace_layout
+      name: v0 is one workspace of five packages under `modules/`, with shared content in `library/` and Games in `games/`;
+        the old `packages/` directory is deleted first
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md N1 and section 3). The packages
+        are `threshold` (the authoring package), `@threshold/shared` (pure TypeScript with no node and no DOM: ids, units,
+        the wire, the view, words, commands, the client session), `@threshold/server`, `@threshold/text` and, from milestone
+        2, `@threshold/web`. Each Game is one folder under `games/`, and the folder''s name is the Game''s id. `shared`
+        is exactly what the server, the text client and the browser all import, which is v0:D60 and v0:P8 made into a
+        package. A fresh top-level name makes "`packages/` is gone" something a command can check, which is v0:D36: the
+        prototype is reference, never a base.'
+      tags:
+      - architecture
+      - coding
+      maps_to:
+      - project:G5
+      - project:V1
+      - v0:D36
+      - v0:D60
+      - v0:P8
+      - v0:D4
+      considered:
+        Reuse `packages/`:
+          description: Build v0 in the prototype's directory.
+          rationale: Nobody could check that the prototype is gone, and agents copy the patterns they see in the tree.
+          conflicts_with:
+          - me:ai-common:P2
+        One package:
+          description: Server, clients and authoring surface together.
+          rationale: The text client and the browser would import server code.
+        A package per subsystem:
+          description: Metrics, items, dispatcher and the rest as packages.
+          rationale: More seams than the three consumers need.
+          conflicts_with:
+          - me:personal:V1
+    - id: ?d_contract_file
+      name: 'The declaration file is the build contract: the authoring package''s types are generated from it, and a test
+        ties the implementation to it'
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md N2 and section 3). `docs/v0/threshold.d.ts`
+        is what a Game author writes against and what the package `threshold` must export. The package''s type file is
+        generated from it by removing the `declare module` wrapper; a test fails if the two differ, and a conformance
+        file assigns the implementation to the contract''s types. Games are compiled against it with no DOM, no `console`,
+        no timers and no node, so a rule cannot do I/O. It follows from project:P2 and project:P15: contract and code
+        cannot drift. It is also the surface the two sketch rounds measured, so what was tested is what is built. The
+        plan guards it: a change to a contract type that makes a proof Game fail stops that line of work (PLAN.md section
+        5, stop 4).'
+      tags:
+      - coding
+      - process
+      maps_to:
+      - project:G3
+      - project:V10
+      - project:P2
+      - project:P15
+      - v0:D4
+      considered:
+        Hand-kept types in the package:
+          description: Copy the declaration file into the package and maintain both.
+          rationale: Two copies drift.
+          conflicts_with:
+          - project:P2
+        Types inferred from the implementation:
+          description: Let the code define the surface.
+          rationale: The implementation would decide what authors see, and the surface the sketches measured would be
+            lost.
+    - id: ?d_spine_order
+      name: 'Spines are built in this order: rounds and the text world, then turns and board, then side-view, then the
+        walkable hall; first-person and arena are typed now and built after v0''s suite'
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ruling R6). The text client and a flat hub
+        come with the first step. v0''s suite is trivia, a party game, Pente and a sidescroller, plus the hub and trading
+        (carried from the 2026-07 plan); the text adventure joins because it carries the text client. The owner works
+        at a terminal, so text-first is also the first thing he can play. Round 2 agreed with the order: what is built
+        first needed least (`rounds` drew 5 escapes and `text` 4, each answered by one key or one stated default), while
+        the thickest spines hide the most unbuilt framework.'
+      tags:
+      - process
+      - architecture
+      maps_to:
+      - project:U7
+      - project:G2
+      - project:V5
+      - me:personal:P22
+      considered:
+        Build every typed spine in v0:
+          description: Include `first-person` and `arena`.
+          rationale: They hide the most unbuilt framework, and no Game in v0's suite needs them.
+        The thickest spine first:
+          description: Start with a real-time world.
+          rationale: The most unbuilt framework before anything can be played or tested through text, with the agent-facing
+            client arriving last.
+    - id: ?d_milestone_one
+      name: Milestone 1 is a text-first vertical slice held in memory, and the build stops there for the owner's go-ahead
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (.ai/STATE.md, "Milestone 1"; ARCHITECTURE.md
+        section 11; PLAN.md sections 1 and 5). Milestone 1 is the server core, the authoring surface, `rounds`, the `text`
+        world, a flat hub and the text client, with seven Games (trivia, the party game, the text adventure, a variant
+        of each, and the hub). It is done when text clients can play the three Games end to end from the hub and an apple
+        taken in the adventure buys a guess in trivia. Rule for the cut: the server core is built whole, because it must
+        not be rebuilt (project:G5, project:V9); what no milestone-1 Game exercises is proven by fixture Games; spines
+        and content are cut to what milestone 1 plays. There is no browser and no persistence: `Store` is in memory, a
+        restart forgets everything, and the server says so when it starts. v0 is five milestones (2: persistence and the
+        browser; 3: turns and board; 4: side-view; 5: the walkable hall and trading). Only the first is cut into chunks;
+        each later one is cut when it is reached, from what the one before actually built (me:personal:P5). The stop is
+        a default he can lift with "keep going": he gave no usage line. It answers his mandate to "build a comprehensive
+        implementation plan in phases".'
+      tags:
+      - process
+      maps_to:
+      - project:U7
+      - project:G5
+      - project:V9
+      - me:personal:P5
+      - ?d_spine_order
+      considered:
+        A browser-first slice:
+          description: The first playable thing is a web page.
+          rationale: Agents would test through pictures before the text client exists, and the requirement that an agent
+            can play (project:U7) would be met last.
+        Persistence in milestone 1:
+          description: Build the ORM store before anything is playable.
+          rationale: The slice proves the model. Persistence is the first work of milestone 2.
+        A JSON-file store for milestone 1:
+          description: About 1,500 tokens for a restart that remembers.
+          rationale: A second persistence path kept for one milestone is a shim (me:code-common:CR3).
+        Run all five milestones back to back:
+          description: No planned stop.
+          rationale: The owner gave no usage line and has other sessions on the same limit.
+        Cut every milestone into chunks now:
+          description: Plan milestones 2 to 5 in the same detail.
+          rationale: Chunks planned before the code they stand on exists are guesses (me:personal:P5).
+    - id: ?d_scenario_files
+      name: A scenario file of plain lines is the one test format for anything a player can meet, and a recording is a
+        scenario
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (docs/v0/TESTING.md sections 1.4, 2 and 3,
+        and decisions 1 and 4 of its section 7). `threshold run` plays a scripted session by any number of travelers through
+        the real server and the real text client, and asserts on what each traveler was shown. A test asserts on one of
+        five things and nothing else: a line the text client printed for a traveler, the command list, an exit code, a
+        value read through `inspect`, or the return value of a pure function. Recording is always on: every client command
+        is logged, and `threshold record` turns the log into a scenario without assertions, so one file reproduces a bug,
+        puts an agent back in the state where it happened, and then guards against it. A Game author''s whole test suite
+        is a few such files and no code. It follows from project:U7 (the text client is "both how Games are tested and
+        how an agent plays alongside people"), from project:R5 (a test asserts an observable outcome) and from project:G3.
+        Tests drive the program an agent uses, so there is no second harness to keep in step.'
+      tags:
+      - process
+      - observability
+      maps_to:
+      - project:U7
+      - project:G3
+      - project:V5
+      - project:V10
+      - project:R5
+      - v0:D60
+      considered:
+        Tests written as code against a separate test harness:
+          description: A harness with its own way of driving the server.
+          rationale: A second interface to keep in step with the first, and a Game author would have to write code.
+          conflicts_with:
+          - project:G3
+        Whole-output snapshots:
+          description: Compare everything a command printed with a stored copy.
+          rationale: A snapshot is re-approved wholesale and then asserts nothing anyone chose, and it breaks whenever
+            wording changes.
+          conflicts_with:
+          - project:R5
+        Recording as a mode that must be switched on:
+          description: Record only when asked.
+          rationale: A bug met by accident could not be replayed.
+    - id: ?d_in_process_tests
+      name: Tests run the real server and the real text client in one process over an in-memory transport; a marked subset
+        must give the same transcript through real processes and a socket
+      rationale: Claude's call, made 2026-12-26 while the owner was asleep (TESTING.md section 7, decision 2, and gate
+        member P3; ARCHITECTURE.md section 6.8). The server offers an in-memory transport and the text client's session
+        object runs against it, so a test is a player with no socket, no port and no browser. Scenario files marked `ws`
+        also run through a started server, real `threshold do` processes and a real socket, and the transcript must equal
+        the in-process one. It follows from me:personal:P13 (green tests in a harness are not proof in the real runtime)
+        and me:code-common:CP13 (testability is a design input).
+      tags:
+      - process
+      - architecture
+      - networking
+      maps_to:
+      - project:G5
+      - project:V5
+      - project:V9
+      - me:personal:P13
+      - me:code-common:CP13
+      - v0:D60
+      considered:
+        Every test over a real socket:
+          description: Start processes for each scenario.
+          rationale: Ports and process start-up on every test, for no added proof in most of them.
+        In-process only:
+          description: Never run through real processes.
+          rationale: A seam that works in one process and not between two would never be seen, for example a `done` message
+            dropped only by the socket transport.
+          conflicts_with:
+          - me:personal:P13
+    - id: ?d_dev_channel
+      name: Tests and debugging read the server's truth through a dev channel that exists only when the server is started
+        with `--dev`
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (TESTING.md section 2, `threshold inspect`,
+        and section 7, decision 3). `threshold inspect room|log|traveler` reads state with no visibility rule applied
+        and the last 500 units of each Room''s effect log, each effect with its outcome and reason. It keeps a list of the Rooms
+        that have ended, each with its outcome, so that a result can still be read after a Room has emptied. The channel may also
+        advance a manual clock. It can change nothing else, a player never has it, and a server started without `--dev`
+        does not accept its messages. It replaces adding log lines and reading them back, one-off dump scripts, and guessing
+        from a player''s view why an effect did nothing. It follows from project:V5 and v0:D25 (a log line is never proof:
+        observe the effect), project:P11 (loud on demand) and project:P5 (build the right tool).'
+      tags:
+      - observability
+      - architecture
+      maps_to:
+      - project:G5
+      - project:V5
+      - project:P11
+      - project:P5
+      - v0:D25
+      considered:
+        Assert on log lines:
+          description: Tests read the server log.
+          rationale: project:R5 bans a log as a stand-in for behaviour.
+          conflicts_with:
+          - project:R5
+        Tests import the server's internals:
+          description: Read state objects directly in the test process.
+          rationale: It works only in-process, and an agent debugging from a shell has no such access.
+        The channel is always on:
+          description: Every server answers `inspect`.
+          rationale: Any client could read sealed answers and hidden hands.
+    - id: ?d_clock_and_seed
+      name: Every timer runs off one injectable clock and every random draw comes from one seeded generator per Room,
+        so a run can be repeated exactly
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (ARCHITECTURE.md section 4.2, "Clocks and
+        dice"; TESTING.md section 7). A server started with `--clock manual` moves time only when told (`threshold advance
+        20s` runs every timer that falls due, in order): a 60-second step must not cost 60 real seconds, and a replay
+        must be exact. `--seed N` repeats join codes, draws, shuffles and loot. Rules stay pure either way: the server
+        rolls the dice and stamps the time. It follows from me:code-common:CP13 and project:R5: a test that a race can
+        decide is not falsifiable in any useful way.'
+      tags:
+      - architecture
+      - coding
+      - observability
+      maps_to:
+      - project:G5
+      - project:V5
+      - project:V9
+      - me:code-common:CP13
+      - v0:P6
+      considered:
+        Real timers and unseeded randomness:
+          description: Tests wait for real time and take whatever the dice give.
+          rationale: Slow, and a failing run cannot be played again to see why.
+    - id: ?d_browser_as_text
+      name: The browser and 3D scenes are tested as text and compared with what the text client prints; a screenshot is
+        never a pass or a fail
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (TESTING.md section 6). From milestone 2,
+        `threshold page` prints the web client''s page as text (each block and control, console errors, overflow, image
+        sizes) and ends with a parity line against the text client. Browser and text client render the same view and command
+        messages, so any difference is a defect in one of them. `threshold scene` prints what a debug function behind
+        the engine facade returns: each named entity with its position, size, material and visibility. A visual question
+        gets a number first (alignment is bounding boxes, colour is a computed style). `threshold shot` writes a picture
+        only when those are clean and the question left is one of taste. It follows from the owner''s standing instruction
+        to every agent (his global CLAUDE.md, 2026-12-11): "images are expensive. the last thing i want is for some subagent
+        to hit a bug, then spend 100 turns trying to debug it with 3 screenshots every turn and then bam the weekly limit
+        is used up in 1 night." What always needs a person is whether it is fun and looks right; nothing waits for him.'
+      tags:
+      - process
+      - rendering
+      - observability
+      maps_to:
+      - project:U7
+      - project:V5
+      - project:G5
+      - project:P5
+      - v0:D21
+      considered:
+        Screenshots as the check:
+          description: An agent looks at pictures to decide whether the browser is right.
+          rationale: Costly in tokens on every look, and a picture cannot be asserted on.
+        A browser test suite driven by selectors:
+          description: A separate set of browser tests with their own assertions.
+          rationale: A second harness, with no check that the browser and the text client agree.
+    - id: ?d_review_routes
+      name: How much review a chunk of the build gets is fixed by one of four routes, set by how many defensible readings
+        the chunk has and not by its size
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (TESTING.md section 4; PLAN.md section 2,
+        rule 3). Forced (one right answer: the workspace, library content, a Game copied from a proof folder): the mechanical
+        gate and no review. Bounded (one module with a clear contract): test first and one reviewer. Open (what later
+        chunks stand on: the dispatcher, the projection, the loader, a spine, the wire): test first, one reviewer and
+        one breaker. Novel (nobody knows what right looks like: the `go to` pilot): a spike first, then as Open. The plan
+        prints each chunk''s route and a worker does not choose it; a worker who meets a real choice inside a Forced chunk
+        stops and says so. A review grades a finding by when a wrong answer would surface, only a high finding blocks,
+        and there are at most two rounds. It follows from the `ai-infra` doctrine the owner maintains (route by uncertainty,
+        not size; gates that terminate) and from me:personal:P22, me:personal:P16 and me:personal:P18.'
+      tags:
+      - process
+      maps_to:
+      - project:G5
+      - project:V9
+      - me:personal:P16
+      - me:personal:P18
+      - me:personal:P22
+      considered:
+        The same review for every chunk:
+          description: One reviewer for everything.
+          rationale: It spends reviewers on work with one right answer and under-reviews what later chunks stand on.
+          conflicts_with:
+          - me:personal:P18
+        Review depth by size:
+          description: Bigger chunks get more review.
+          rationale: A large mechanical chunk has one answer, and a small change to the dispatcher has many.
+        The worker picks its own route:
+          description: Leave it to the implementer's judgement.
+          rationale: The path of least effort (me:personal:C2).
+    - id: ?d_recorded_bites
+      name: A test is proven able to fail by its first red run, and a critical list also gets a recorded break-it-see-red
+        cycle; v0 sets no coverage threshold and runs no mutation testing
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (TESTING.md section 3, "What makes a test
+        count"; section 2, "Weighed and not built now"; section 7, decisions 5 and 6). Every test is written before its
+        code and seen to fail for the stated reason; that first red run is its proof and costs nothing extra. The critical
+        list (`tests/critical.md`: milestone 1''s seven acceptance outcomes and the invariants, such as "a batch applies
+        whole or not at all", "one primary per session", "zero means zero", "a sealed value stays sealed") gets a negative
+        counterpart and one recorded cycle each, made with the `bite` tool: break the code, see red, restore, record.
+        A break that stays green is itself the finding. Each gate member is proven to bite once in the same way. This
+        is project:R5 applied. A record is made once and never re-run for freshness.'
+      tags:
+      - process
+      maps_to:
+      - project:G5
+      - project:V5
+      - project:R5
+      - project:P15
+      - me:personal:P18
+      considered:
+        A recorded bite for every test:
+          description: Break and restore the code for each test.
+          rationale: About six calls a test by hand, when the first red run already showed it can fail.
+          conflicts_with:
+          - me:personal:P18
+        A mutation-testing run:
+          description: A package and about 2k tokens of setup that finds tests that cannot fail.
+          rationale: '`bite` covers the critical list. Not run in v0. Revisit when a defect reaches a later phase that
+            a mutation would have caught.'
+        A coverage threshold:
+          description: Fail the gate below a line-coverage figure.
+          rationale: Coverage with no outcome check proves nothing, which project:R5 already says.
+          conflicts_with:
+          - project:R5
+    - id: ?d_cold_play
+      name: A milestone is not done until a fresh agent, given only a server address and the tool's own help, plays each
+        of its Games through to a result
+      rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (TESTING.md section 4, gate member P4, and
+        section 7, decision 7). It is checked by facts and not by the agent''s word: the agent plays from a home folder
+        of its own that holds only the server''s address; `inspect` shows, for each Game, a Room it played to a result;
+        and that home''s usage log holds only `help`, `do`, `look` and `wait`. It costs one worker, once per milestone:
+        about 100k to 150k tokens by the per-agent figure. That is not spend: with cache reads counted, it is part of
+        the 12M that PLAN.md gives chunk M1-34. It defends against a text client that passes scripted tests written by agents who
+        know its insides and that a newcomer cannot work out. It is the only direct test of project:U7, and of what the
+        owner asked for when he wrote "agents should be able to interface 100% with the game like a user". From milestone
+        2 it runs a second time through the browser''s text form.'
+      tags:
+      - process
+      - observability
+      maps_to:
+      - project:U7
+      - project:V5
+      - me:code-testing:TP3
+      - v0:D60
+      considered:
+        Scripted tests only:
+          description: Trust the scenario files.
+          rationale: They are written by agents who built the client, and pass while a newcomer is lost.
+        The owner's playtest as the check:
+          description: Wait for him to try it.
+          rationale: Nothing in the build waits for him; he playtests when he likes.
+    - id: D2
+      name: Standalone authoritative server; every client is thin, and a browser is all a person needs to play
+      rationale: 'user said, "yes, we absolutely need a central server to act as the authority :) i would propose that
+        we always ship a standalone server to run this, and clients are simply web browsers. the server itself is the
+        authority. yes, this does mean there can be lag issues, but what realtime game doesn''t have that?" Refined 2026-12-26
+        by Claude, while the owner was asleep: "browsers are the only clients" is no longer literally true and was never
+        the point of the quote. v0:D60, the owner''s own addition, makes a text-only command-line client a first-class
+        client, and ruling R7 (docs/sketches/round-2/RULINGS.md) makes the shared screen a stage surface. What the quote
+        decides still holds: the server is the one authority, every client only shows what it is told and sends what the
+        player chose (v0:P5), and a person needs nothing but a browser to play (project:U3). The text client is an extra
+        way in for agents and for people at a terminal, never something anyone must install to take part.'
+      maps_to:
+      - project:G4
+      - project:V4
+      - project:U3
+      - project:U7
+      - v0:P5
+      update_rationale: 'The name said browsers are the only clients. Since v0:D60 (a first-class text client) and ruling
+        R7 (a stage surface) that is partly overtaken. Name and rationale now say what still holds: one authority, thin
+        clients, and a browser is all a person needs. The owner''s quote is unchanged. Claude''s edit of 2026-12-26; the
+        owner has not reviewed it.'
+    - id: D14
+      rationale: 'The v0 commitments are the surface = privacy × role MODEL, phone-as-controller (jackbox / shared-screen
+        thin controllers), and the single-primary HARD INVARIANT — user said (invariant), "i''d like to favor **strongly**
+        ensuring we only ever treat one surface as primary ... (1) no session has multiple primary surfaces, and (2) no
+        state-changing action is ever actioned if it came from a non-primary source." The companion role ships as a SEAM,
+        validated in v0 via the multi-client harness (a companion attaches, receives its assigned scoped view as server-computed
+        data, and its writes are rejected by provenance). Its informational second-screen FEATURES are designed-around,
+        NOT committed to v0 — user said (companion/second-screen), "if i join an FPS from my computer, i can have the
+        option to join from my phone as a sort of second informational screen (minimap, set up a base camera / monitor
+        lmao, whatever the game permits)" — included in v0 only if trivial to wire in when the first game needing a second-screen
+        view is built, otherwise deferred (user-wants; DL14; me:personal:P17). Refined 2026-12-26 by Claude, while the
+        owner was asleep (ruling R7 in docs/sketches/round-2/RULINGS.md; docs/v0/ARCHITECTURE.md section 2 item 4, section
+        4.9 and N10). (1) The shared screen is a surface of its own: a STAGE, public, with no role, owned by the Room.
+        It joins by the Room''s code, belongs to no session, shows only public state and sends nothing, and a Room may
+        have several. Each traveler''s own surface, browser or text, is their primary, so the invariant is untouched.
+        (2) Whether a traveler''s own surface also shows the public view is a setting of that surface and not of the Room:
+        the stage shows nothing else, a text client always gets it, and a browser shows it by default when the Room has
+        no stage and can be switched either way. (3) A connection asks for its role when it connects, and handoff is explicit. The text
+        client''s `do` and `play` and a browser ask for primary; `threshold watch` asks for companion. A connection that
+        asks for primary gets it only when its session has no primary connected; otherwise it attaches as a companion.
+        One that asks for companion is never primary by arriving. A companion becomes primary only by sending `takeover`
+        (named apart from the mailbox''s `claim <item>`); the server demotes the old primary in the same step and tells
+        it. Nothing is promoted silently. A one-shot text session has no primary connected between two commands: its
+        seat lease holds the seat, not the role, and its next command gets the role at once. The server
+        holds "the set of primaries" with at most one member, so the number can change later (v0:U1). The companion seam
+        is proven in milestone 1 by `threshold watch`, whose writes a test shows rejected.'
+      considered:
+        The shared screen is a session's primary and the phones are its companions:
+          description: The round-1 brief's reading of this decision, "one primary that controls, plus companions".
+          rationale: 'Claude''s reasoning, 2026-12-26: it does not describe a television nobody controls and a phone per
+            player. The round-1 trivia and party sketches both assumed something else and wrote nothing.'
+        Every surface shows the public view only when no stage is connected:
+          description: Ruling R7 as first made, a rule per Room.
+          rationale: 'Claude''s reasoning, 2026-12-26: a player joining from another house, and every text client, cannot
+            look up at that television. So it became a setting of each surface.'
+        The last connection of a session becomes its primary:
+          description: A new tab or device takes control on connecting.
+          rationale: 'Claude''s reasoning, 2026-12-26: silent promotion, which this decision rules out.'
+        The old primary must confirm a handoff:
+          description: A pairing step between the two surfaces.
+          rationale: 'Claude''s reasoning, 2026-12-26: a pairing flow to build, and a lost phone would lock its session.'
+      update_rationale: 'Records three refinements made on 2026-12-26 by Claude while the owner was asleep: the stage
+        as a third kind of surface (ruling R7), the public view as a per-surface setting (ARCHITECTURE.md section 2, item
+        4), and a role asked for on connecting, with primary handoff by an explicit `takeover` (N10). The single-primary invariant and the owner''s quotes are
+        unchanged. The owner has not reviewed this edit.'
+    - id: D17
+      rationale: 'user said, "i think there should be a minimum number of core defined crossover verbs that all games
+        should handle, else the server won''t load them. helps enforce and maintain that crossover experience ... you
+        could drink poison in any game and ''die'' lol, even a trivia game." Refined 2026-12-26 by Claude, while the owner
+        was asleep (ruling R1 in docs/sketches/round-2/RULINGS.md): the core set is six answers (enter, exit, eliminate,
+        acquire, vitality, resolve), and a Game may give them through the spine it declares, writing `core` only to differ.
+        A Game with an answer nobody gave is still refused. That ruling is recorded as its own decision, "A declared spine
+        may answer the six core capabilities; a Game writes `core` only to differ", and is flagged for the owner''s review,
+        because his words here are about every Game being made to handle the set.'
+      update_rationale: 'Points this decision at ruling R1 of 2026-12-26: the six core answers may be supplied by a declared
+        spine. The requirement that a Game with an unaddressed answer does not load is unchanged. Claude''s edit; the
+        owner has not reviewed it, and ruling R1 itself is flagged for him.'
+    - id: D28
+      rationale: 'user reasoning, (1) MINIMAL renderers to keep the reusable wrapper library small and cut how many models/sprites
+        we must author, "minimal renderers to simplify how many models/sprites we have to build. i want a reusable wrapper
+        library that makes it easy to build lots of games without too much effort. the more renderers, the more wrapper
+        stuff we have to build." (2) HUD ALWAYS DOM buys the shared crossover experience for free regardless of how a
+        game is built under the hood, "having the HUD always DOM means we get to help keep a shared crossover experience
+        for basically free regardless of how the game is created under the hood." (3) React/DOM as the SECOND world renderer
+        (not "always Three") so a pure-text/quiz game is not forced onto a 3D engine, "it seems unkind to overclock someone''s
+        GPU showing them text :p" (this is the project:P14 right-size case, text gets DOM, spatial gets Three). Claude
+        framing (not separately weighed by the user), exotic/other rendering libs are permitted only as CONTENT INSIDE
+        a sanctioned surface (e.g. a 2D drawing canvas shown as a texture in a Three scene), never as a third top-level
+        renderer, so the HUD/universe still wraps them. Refined 2026-12-26 by Claude, while the owner was asleep (docs/v0/ARCHITECTURE.md
+        sections 7 and 8): a Game author no longer names a renderer. A Game names a spine, and the framework draws it:
+        each spine is a built-in module with a server half, a words half and a web half, every view block has one DOM
+        component, and the HUD is always DOM. The two sanctioned renderers are therefore the framework''s business inside
+        those web halves, chosen by the test in v0:D42. The text client (v0:D60) is not a third renderer in this decision''s
+        sense: it is another client, which prints the same view blocks as text through one shared module, and it adds
+        no models, sprites or wrapper library.'
+      update_rationale: With world kinds (the authoring surface of 2026-12-26) the choice between the two renderers moved
+        from each Game to the framework's spines, and a text client now exists beside the browser. The rationale says
+        how "two renderers, no third" reads under both. The decision and the owner's quotes are unchanged. Claude's edit;
+        the owner has not reviewed it.
+    - id: D37
+      rationale: 'A raw number is meaningless across Games (is "50" half your health, or 50 of 20?), so a metric that
+        travels is stored in ONE canonical representation and each Game translates at its own edge. user said, "global
+        metrics all speak one language -- 0.0-100.0. your game, if it wants, simply adds a per-metric translation, e.g.:
+        `in this game, Health has a ceiling of 20 and Wisdom has a cap of 50`. then if a gun does 2dmg in your game, that
+        automatically translates to `(realm_ceiling / game_ceiling) * dmg` == `(100 / 20) * 2` == 10". So a carried value
+        means the same THING everywhere ("you are at half") rather than the same number. Two metric kinds fall out: BOUNDED/proportional
+        (health, hunger, a Wisdom bar) carry a canonical range — default 0.0-100.0, declarable per metric so signed ranges
+        are possible — and translate by ceiling ratio; UNBOUNDED/quantity (gold, score, XP, counts) have no ceiling and
+        translate by a declared rate (default 1:1), which is also how a Game declares an exchange rate on a shared currency.
+        The canonical value is stored FULL-PRECISION and is never rounded; rounding/formatting is a DISPLAY-layer option
+        a Game opts into per widget (user, "i''d let that be a game decision ... some `ui.metrics.add(Realm.HEALTH, rounded=True)`
+        or similar"), because rounding the stored value would silently heal or harm a player round-tripping between incommensurate
+        ceilings. Refined 2026-12-26 by Claude, while the owner was asleep (ruling row 4 in docs/sketches/round-2/RULINGS.md;
+        docs/v0/ARCHITECTURE.md section 2, item 7). (1) A rule written inside a Game speaks that Game''s own units, for
+        example "a spike costs 1 heart" in a 3-heart Game, and an amount conferred by an item arrives already translated.
+        This is the gun example above made the rule of the authoring surface, and it overrules the round-1 synthesis,
+        which recommended stored 0-100 units in rules. Cost accepted: a patch that changes the ceiling changes what every
+        written amount means. (2) A translated amount is never rounded: a pistol''s 30 on a ceiling of 1 takes 0.3 of
+        the one heart, and a Game that wants every hit to cost a whole heart writes one `interpret` rule (project:P8).
+        (3) Zero means zero. After a write, a value within one part in 10^9 of its range from a bound is set to that bound.
+        This removes float error and nothing else, so three one-heart hits on three hearts leave exactly zero and the
+        health-zero trigger fires. A display may round, but never shows a value above zero as zero.'
+      considered:
+        Store each Game's raw local units as-is (no canonical form):
+          description: persist the number in whatever scale the Game uses (20-max health stored as "14")
+          rationale: rejected — the value becomes meaningless or silently wrong the moment it travels; a 20-ceiling "14"
+            read by a 100-ceiling Game is not 14% health, and every consumer would need to know every producer's scale.
+            Normalizing once at the boundary is strictly cheaper than N×N scale-awareness.
+          would_have_served:
+          - me:personal:V1
+          conflicts_with:
+          - project:V2
+          - project:V4
+        Round metric values at rest:
+          description: store rounded integers rather than full-precision canonical floats
+          rationale: rejected — with incommensurate ceilings (3 hearts vs 7) repeated translation accumulates drift, silently
+            granting or destroying health across Place transitions. Full precision at rest, rounding only at the display
+            edge.
+          conflicts_with:
+          - me:personal:V5
+          - project:V5
+        Stored 0-100 units in a Game's rules:
+          description: The round-1 synthesis's recommendation and the survival sketch's dialect; the ceiling would be
+            display only.
+          rationale: 'Claude''s reasoning, 2026-12-26: one heart of three is then written 34, and it goes against the
+            owner''s own example in this decision. What it would have bought: changing the ceiling would not silently
+            change every number in the Game.'
+        Round a translated amount to whole Game units:
+          description: A pistol's 30 against one heart becomes 0 or 1.
+          rationale: 'Claude''s reasoning, 2026-12-26: it invents harm or immunity that no rule chose, and it makes the
+            stored truth depend on a display choice.'
+          conflicts_with:
+          - project:P17
+        Leave float error alone:
+          description: No snap at the bounds.
+          rationale: 'Claude''s reasoning, 2026-12-26: three hits can leave a sliver above zero, and a traveler at 3.55e-15
+            health is never eliminated.'
+      update_rationale: Records ruling row 4 (rules speak the Game's units) and ARCHITECTURE.md item 7 (no rounding; snap
+        to a bound within float error) of 2026-12-26 as refinements of this decision, with the alternatives they rejected.
+        Claude's calls, made while the owner was asleep; his quotes and the decision are unchanged, and he has not reviewed
+        this edit.
+    - id: D42
+      rationale: 'Amends v0:D28''s dividing line. The test is whether the Game contains shared world objects (things that
+        could be carried, shot, or imported into another Game): if it does, its world is a Three scene, so those objects
+        keep one real 3D representation everywhere; the DOM world renderer is kept for Games whose world is purely text.
+        A flat trivia Game is therefore a Three scene whose cards are ordinary shared objects. user said, "i do still
+        want that to be three.js" and, on the proposed line, "agreed, world objecs is a good line." A static scene draws
+        a frame only when something changes, so showing a still screen does not keep the GPU busy; long text stays in
+        the always-DOM HUD. (Claude''s design, endorsed by the user: "i can dig". On-demand rendering is assumed available
+        in react-three-fiber and is NOT yet verified in this project.) A text-only Game stays compatible with shared objects
+        through the name/glyph rungs of the representation chain. Refined 2026-12-26 by Claude, while the owner was asleep
+        (docs/v0/ARCHITECTURE.md section 7; docs/v0/PLAN.md section 4, phase M2-P3): the line is now drawn by the framework
+        for each spine, not by each Game. The `text` world kind is the text-only world and is drawn in the DOM. A `rounds`
+        Game whose `poll` draws each choice as a card is a Game with shared world objects, because a card is a Thing made
+        of a material and can be shot, so trivia''s stage is a Three scene with glass cards. On-demand rendering in react-three-fiber
+        is still unverified, and the first Three phase of milestone 2 begins with a spike on it.'
+      update_rationale: With world kinds (the authoring surface of 2026-12-26) the "shared world objects" test is applied
+        by the framework per spine and no longer by each Game. The rationale now says which kinds fall on which side.
+        The decision and the owner's quotes are unchanged. Claude's edit; the owner has not reviewed it.
+    - id: D46
+      rationale: 'A trigger — when a metric meets a condition, raise an action — is declared as data, with a condition
+        that can be read without running Game code. So before a traveler enters a Game the framework can check that Game''s
+        triggers against the values the traveler would arrive with, and warn them: a generic warning works with no effort
+        from the Game, and a Game may supply its own words. If the traveler goes ahead, joining counts as an action and
+        the trigger fires on entry, so nobody is left alive at zero health. Claude had proposed only the fire-on-entry
+        half. Asked "Should arriving at zero trigger that Game''s zero rule on entry?", user said, "i might... have a
+        warning? "if you enter this game, you will die and lose all your inventory" or at least, "you are at 0 health
+        which will trigger an event when you enter this game, are you sure you wnt to enter?". so we need such a trigger/event
+        (do X when metric matches condition) to be recognizable before entry". Claude''s addition: the check belongs to
+        the entry handshake itself, so it applies however a traveler arrives (a hub door, a direct link, a rejoin), not
+        only at the hub. Refined 2026-12-26 by Claude, while the owner was asleep (docs/v0/ARCHITECTURE.md N15 and section
+        4.4): a trigger raises when its test BECOMES true, and once on entry if it is already true; it does not raise
+        again while the test stays true. It is checked on entry and after any batch that wrote the tested metric. Writing
+        `vitality` brings one trigger built in: health at most 0 raises `eliminate`. Still open for the owner (ARCHITECTURE.md
+        section 2, item 3): a traveler who arrives with 0 health is handled exactly as this decision says, the hall cannot
+        heal them, and a third `vitality` answer is the seam if he wants otherwise.'
+      considered:
+        Fire the zero rule on entry with no warning:
+          description: 'Claude''s first proposal: entering at zero health simply triggers the Game''s zero rule.'
+          rationale: Not chosen as it stood — the user wanted the traveler told first (quote in the decision rationale).
+            The fire-on-entry behaviour is kept for a traveler who goes ahead.
+        A trigger raises on every check while its test is true:
+          description: Level-triggered instead of edge-triggered.
+          rationale: 'Claude''s reasoning, 2026-12-26: a traveler at zero would be eliminated again on every action until
+            the follow-on budget of v0:D53 trips.'
+      update_rationale: 'Adds ARCHITECTURE.md N15 of 2026-12-26: a trigger fires when its test becomes true, and once
+        on entry if already true. Claude''s call, made while the owner was asleep; the decision and his quote are unchanged,
+        and he has not reviewed this edit.'
+    - id: D53
+      rationale: 'Consequences triggered by a batch (a vital reaching zero, a Game''s own after-the-fact rule) do not
+        join that batch. They run afterwards as follow-on batches, first come first served, each all-or-nothing on its
+        own; a follow-on that fails is undone alone and never undoes the action that caused it (a failed inventory drop
+        does not refund the bullet). Follow-ons are raised only by declared raisers — a trigger, a spine''s own moment,
+        or an `fx.raise` in a committed effect list — never by an effect changing state mid-batch. A chain is not cut
+        off at a fixed depth, because stopping mid-chain can strand someone at zero health who never dies. Instead each
+        unit has a generous, configurable budget of follow-ons, and exceeding it is treated as a bug: the entire unit,
+        including the original action, is undone and a loud error is reported. That is the one case where a follow-on
+        undoes the original, and it guarantees no half-finished state. Claude''s design; asked "Agree?" on the runaway
+        rule, user said, "looks good to me :)". Builds on the design''s existing rule that derived events fire after the
+        batch settles. Amended 2026-12-26 by Claude, while the owner was asleep (docs/v0/ARCHITECTURE.md section 2 item
+        16, N13 and N14): this decision first read "raised only by declared triggers". `fx.raise` is an explicit request,
+        in an effect list, for a follow-on that runs after the action commits. It is declared data and not a mid-batch
+        change of state, so it keeps this decision''s reason and departed only from its letter; the wording now says "declared
+        raisers". An `fx.raise` counts against the follow-on budget. The budget''s default in v0 is 1000 follow-ons per
+        unit (the setting `followOnBudget`), far above any chain the sketches produced.'
+      considered:
+        Chain reactions inside the same batch as the action:
+          description: A death and its consequences are part of the shot that caused them.
+          rationale: 'Claude''s reasoning, accepted by the user ("those make sense to me"): a failed follow-on, such as
+            an inventory drop that cannot complete, would undo the shot and refund the bullet.'
+        A depth limit that stops the chain:
+          description: Stop running follow-ons after N levels and keep what has been applied.
+          rationale: 'Claude''s reasoning: it can leave someone at zero health who never dies, and it drops work silently.'
+          would_have_served:
+          - me:personal:V1
+          conflicts_with:
+          - me:personal:R2
+          - me:code-common:CP12
+        Remove `fx.raise`, so that only triggers and a spine's own moments raise follow-ons:
+          description: Keep this decision's first wording to the letter.
+          rationale: 'Claude''s reasoning, 2026-12-26: a rule sees the Room before its own effects apply, and `fx.raise`
+            is how it acts on the state they leave (going out on the last card). Removing it would leave no way to do
+            that.'
+        A default budget of 100, or no budget:
+          description: The other values weighed for `followOnBudget`.
+          rationale: 'Claude''s reasoning, 2026-12-26: 100 could trip on a long but legitimate chain, against the agreed
+            word "generous"; with no budget a runaway chain never stops.'
+      update_rationale: 'Applies ARCHITECTURE.md N14 of 2026-12-26: "declared triggers" becomes "declared raisers", so
+        that `fx.raise` fits the letter as well as the reason, and records the budget''s default (N13). Claude''s edit,
+        made while the owner was asleep, to a decision he assented to only briefly; he has not reviewed it.'
+    - id: D55
+      rationale: 'By default each action is judged against the state left by the one before it, in arrival order: simple,
+        deterministic, and right for turn-based Games and for races (two players, one coin: the first one gets it). The
+        consequence is that of two players who shoot each other in the same tick, one survives, where a shooter usually
+        expects both to die. So a ticked Game may instead have all of a tick''s actions judged against the state at the
+        start of that tick and then applied in order, with follow-ons after all of them. Offered arrival order as the
+        default plus that per-Game option, user said, "looks good to me :)". Whether to BUILD the option in v0 or only
+        leave room for it was asked and not answered. CLAUDE''S CALL (2026-12-26): build it and prove it with a test-only
+        consumer, and let no V1 Game depend on it. Claude''s reasoning: it lives in the dispatcher''s intake loop, the
+        one choke point every action passes through, and its interplay with run-to-completion (D52) is subtle enough that
+        an unexercised seam would be a guess — the case me:personal:P17 says to build, not defer; v0:P14 keeps the cost
+        down because every real Game ships on the cheap default; and it follows the precedent of the companion-surface
+        seam (v0:D14), shipped and validated by a harness with no Game using it. Refined 2026-12-26 by Claude, while the
+        owner was asleep (docs/v0/ARCHITECTURE.md section 2, item 11): the order inside one tick. Player actions come
+        first, in arrival order. Then comes what the world itself raised (two touches from its own physics do not "arrive"),
+        in seat order, starting one seat further on each tick. Under tick-start judging, rules see the tick-start state,
+        effects still apply in order to the one real state, follow-ons run after all of the tick''s actions, and a contested
+        item still goes to one traveler. The option is a parameter of the unit. It is proven in milestone 1 by a dispatcher
+        test (two travelers shoot each other in one unit and both go out) and again in milestone 4 in a ticked Room; no
+        v0 Game depends on it.'
+      considered:
+        Arrival order only, with no option:
+          description: Every Game resolves strictly one action at a time.
+          rationale: 'Claude''s reasoning: the simultaneous-shooters case then has no answer, and shooter-style Games
+            are among the user''s stated wants.'
+          would_have_served:
+          - me:personal:V1
+          conflicts_with:
+          - project:G2
+        Tick-start resolution for every Game:
+          description: All Games batch their actions per tick.
+          rationale: 'Claude''s reasoning: turn-based Games have no ticks, and most Games do not need it.'
+          would_have_served:
+          - project:V4
+          conflicts_with:
+          - v0:P14
+        Leave room for the option but do not build or test it:
+          description: Seam only.
+          rationale: 'Claude''s reasoning: an unexercised seam in the core loop is an unvalidated assumption (me:personal:P17).
+            The user has not ruled this out and may prefer it.'
+          would_have_served:
+          - me:personal:V1
+        World-raised actions in fixed seat order:
+          description: Seat 1's touch is always judged first.
+          rationale: 'Claude''s reasoning, 2026-12-26: seat 1 would win every tied coin.'
+        A seeded random tie-break:
+          description: What the round-1 sidescroller assumed and could not see.
+          rationale: 'Claude''s reasoning, 2026-12-26: a rotation is deterministic, fair over time and one line to test;
+            a draw is none of the three to a player.'
+      update_rationale: 'Adds ARCHITECTURE.md item 11 of 2026-12-26: where world-raised actions fall inside a tick, and
+        what tick-start judging means for a contested item and for follow-ons. Claude''s call, made while the owner was
+        asleep; the rest of the decision is unchanged, and he has not reviewed this edit.'

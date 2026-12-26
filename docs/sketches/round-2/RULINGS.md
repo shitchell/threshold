@@ -20,6 +20,8 @@ Ids are library elements (`cairn inspect <id> --no-registry`).
 | R6 | **Build order**: `rounds` and the `text` world first (with the text client and a flat hub), then `turns` + `board`, then `sideView`, then the walkable `hall`; `firstPerson` and `arena` are typed now and built after v0's suite. | v0's suite is trivia, a party game, Pente and a sidescroller, plus the hub and trading (2026-07 plan); the text adventure joins because it carries the text client. The owner works at a terminal, so text-first is also his first playable. | Same order; adds the cut-off |
 | R7 | **The shared screen is a surface of its own**: a stage owned by the Room that shows public state only. Each traveler's own surface is their primary. With no stage connected, each surface also shows the public view. | `v0:D14` already models a surface as privacy × role; the round-1 brief under-described it. | Same |
 
+R7's last sentence was later refined: `docs/v0/ARCHITECTURE.md` section 2, item 4 makes the public view a setting of each surface, and replaces it.
+
 ## Disagreements (§4 of the synthesis)
 
 Rows 1, 2, 3 are R1 and R3 above. The rest are accepted as recommended **except row 4**:

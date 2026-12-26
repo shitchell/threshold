@@ -3,8 +3,8 @@
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-26 ~06:55 by Claude (Fable 5.2) · **Current phase**: 3 Specify → 4 Prepare
-(sketch rounds done; plan-and-review workflow running)
+**Last updated**: 2026-12-26 ~09:45 by Claude (Fable 5.2, the top session) · **Current phase**: 6 Build
+(milestone 1 handed to the PM)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -44,11 +44,11 @@ modules / language". Recorded as `project:U7` + `v0:D60`.
 
 | # | Step | State | Evidence / where |
 |:--|:---|:---|:---|
-| 1 | Ask only the questions that require him | **asked 2026-12-26, awaiting answers** | "Open decisions needing the human" below |
+| 1 | Ask only the questions that require him | **he signed off before they were asked**; defaults chosen and listed below | "Open decisions needing the human" and "Decisions made in the owner's absence" |
 | 2 | GVP library up to par | **done for now** (see "Library" below for what was deliberately left) | `cairn validate` → only the cosmetic `W009` P6 gap + `W006` review flags; patches in `.gvp/patches/2026-12-26-*` |
 | 3 | Game sketches against a non-existent framework | **done** (two rounds) | Round 1: 8 games, 339 plain lines by hand count; finding = games are short only on a thick built-in "spine". Rulings: `docs/sketches/round-2/RULINGS.md`. Round 2: the surface as a real declaration file; 13 sketches all type-check; the eight round-1 games take **189 plain lines**, measured by script; every game written twice chose the same spine; verdict *fix-then-build*; surface v2 = `docs/sketches/round-2/threshold.v2.d.ts`. Read `docs/sketches/round-2/SYNTHESIS.md` §1–2 |
-| 4 | Comprehensive phased implementation plan (incl. testing design, text CLI, custom tools) | **running** | workflow writes `docs/v0/ARCHITECTURE.md`, `docs/v0/threshold.d.ts` (the build contract), `docs/v0/TESTING.md`, `docs/v0/PLAN.md`, the `.ai/` slots and agent briefs, and `.gvp/patches/2026-12-26-surface-and-plan.yaml` (not imported by it); then one Fable agent reviews for coherence, at most two rounds |
-| 5 | PM → phase managers → workers build v0 | not started — needs step 4 and the owner's answers | topology constraints below |
+| 4 | Comprehensive phased implementation plan (incl. testing design, text CLI, custom tools) | **done** | `docs/v0/ARCHITECTURE.md`, `docs/v0/threshold.d.ts` (the build contract), `docs/v0/TESTING.md`, `docs/v0/PLAN.md`; `.ai/` slots and the three briefs under `.ai/agents/`. **The owner's requested review**: one Fable agent, two rounds, verdict **coherent** — no blocking finding; nine should-fix findings from round 1 fixed and re-checked; the round-2 leftovers (one should-fix, eleven notes) applied afterwards by a separate agent and not re-reviewed |
+| 5 | PM → phase managers → workers build v0 | **milestone 1 launched 2026-12-26** on branch `build/v0`; the PM keeps this row and the section "Build — milestone 1" from here | ledger `.ai/progress/M1.md`; brief `.ai/agents/pm.md`; plan `docs/v0/PLAN.md` |
 
 ## ai-infra phase status
 
@@ -57,52 +57,68 @@ modules / language". Recorded as `project:U7` + `v0:D60`.
 | 0 Orient | done | this file; session of 2026-12-26 |
 | 1 Design | done — owner closed the design conversation 2026-12-26 | decisions `v0:D1`–`D60`, 8 user requirements, in `.gvp/` |
 | 2 Guiding | **partial** | library merged and de-duplicated against upstream; **convergence + coherency workflows NOT run** (ai-infra's blind-reconstruction bar is unmet — decide in step 4 whether it is worth its cost; `F-08` warns against mechanism before value) |
-| 3 Specify | in progress | sketch round 1; the 2026-07 design doc is source material, to be replaced by the spec that comes out of the sketches |
-| 4 Prepare | not started | no `.ai/` slots besides this file; no plan at the hand-off bar |
-| 5 Gate | not started | — |
-| 6 Build | not started | — |
-| 7 Reflect | not started | — |
+| 3 Specify | done | two sketch rounds → `docs/v0/threshold.d.ts`, type-checked against proof games; `docs/v0/ARCHITECTURE.md`. ai-infra's three-lens pre-flight was **not** run as such; the owner's one-agent coherence review stood in for it |
+| 4 Prepare | done | `.ai/` slots filled; `docs/v0/PLAN.md` cuts milestone 1 into 6 phases and 34 chunks with runnable checks |
+| 5 Gate | inside the build | gates are built and each proven to bite in phase M1-P0 (chunks M1-02, M1-06), so they have something to bite on (`F-08`) |
+| 6 Build | **running** | milestone 1, by the PM |
+| 7 Reflect | not started | due at milestone 1's close |
 | 8 Self-review | **always last** | — |
 
 ## Next action
 
-When the plan-and-review workflow finishes, look at `final_verdict` in its result:
+**The PM is running milestone 1** as a background subagent of the top session (launched
+2026-12-26; brief `.ai/agents/pm.md`). It launches one phase manager per phase, which launches
+workers. The top session does not supervise or poll.
 
-- `coherent` → (1) read `docs/v0/PLAN.md` (milestone 1) and the three briefs under `.ai/agents/`
-  yourself before trusting them; (2) dry-run the library patch on a scratch copy, then import it
-  with Claude provenance and validate; (3) commit everything with explicit paths; (4) launch the PM
-  (one background subagent, briefed by `.ai/agents/pm.md`) for **milestone 1 only**.
-- `blocking-findings` after two rounds → **do not launch.** List the remaining findings here and on
-  the status board, and stop for the owner.
+When the PM returns (its last message has a fixed shape — see section 11 of its brief):
 
-**Milestone 1 (Claude's call, per ruling R6): a text-first vertical slice.** Server core + the
-authoring surface + the `rounds` spine + the `text` world + the text client + a flat hub, with
-trivia, the party game and the text adventure playable end to end through the text client,
-including one crossover (an apple taken in the adventure grants a guess in trivia). The owner works
-at a terminal, so this is also the first thing he can play. The build stops there for his go-ahead.
+- `done` → read `.ai/reports/M1.md`; tell the owner the three commands to play; **do not start
+  milestone 2** without his go-ahead.
+- `handover` → launch a successor PM with the same prompt; it continues from `.ai/progress/M1.md`.
+- `stopped` / `blocked` → read `.ai/reports/M1.md`, tell the owner what stopped it and the PM's
+  recommended next action. Do not relaunch into the same stop.
 
-Still owed after the launch (not blocking it): the deferral-ledger migration and the rationale sweep
-listed under "Known-broken"; `GLOSSARY.md` predates the sketch vocabulary (spine, stage, borrowed
-health) and needs updating; one fresh agent should write the card game and the sidescroller against
-the final declaration file before the `turns` spine is built (round-2 synthesis, last open item).
+If this is a **new session** and no PM is running: `.ai/progress/M1.md` (the PM's ledger) and the
+section "Build — milestone 1" below say how far it got; `git log --oneline build/v0 | head` shows
+the merged chunks. Relaunch the PM with the prompt in "Known-broken / in flight".
+
+Owed by the top session, not the build: at milestone 1's close, record ARCHITECTURE section 9's
+deferrals and open items 17–20 as `deferred` decisions (`project:R6`); migrate the open rows of
+`docs/DEFERRALS.md` and `user-wants.md` the same way; run the rationale sweep listed under
+"Known-broken"; update `GLOSSARY.md` for the sketch vocabulary (spine, stage, borrowed health).
+Before milestone 3: one fresh agent writes the card game and the sidescroller against the contract
+(PLAN stop 6).
 
 ## Open decisions needing the human
 
-Asked 2026-12-26; each has a recommended default he can accept wholesale.
+None blocks the build; each has a default in force, chosen by Claude. He had signed off before any
+was asked.
 
-1. **Pace of the unattended build** — run phases back to back and pause only on a failed gate
-   (recommended), or pause for his OK after every phase? And is there a usage line the build must
-   not cross?
-2. **Permissions** — may the PM and phase-manager processes run with permission prompts skipped,
-   confined to this repo, as his maintainer agents already do? (recommended: yes)
-3. **When he is needed** — only to playtest at the end of a phase, never blocking the build
-   (recommended)?
-4. **GitHub** — nothing has ever been pushed; the whole history exists only on this machine. Push
-   the branch?
+1. **⚑ The six core things (`project:U4`).** Ruling R1 lets a Game's declared spine answer them; the
+   loader prints the six and the door shows them. Default in force: as ruled. The stronger form —
+   every Game writes all six — is one server setting, `requireWrittenCore`, not a rebuild.
+2. **Go-ahead after milestone 1, and a usage line.** The build stops at the end of milestone 1.
+   Milestone 1 is estimated at ~570M tokens of spend (cache reads included); it stops itself past
+   730M. Both numbers are Claude's; he gave none. "keep going" lets milestones 2–5 run.
+3. **Arriving at a Game with 0 health.** Default in force: `v0:D46` — the door warns, the traveler
+   confirms, the trigger fires on entry. No milestone-1 Game uses real health, so it cannot bite yet.
+4. **GitHub.** Nothing has ever been pushed; the whole history is on this machine only. No agent
+   pushes. A refusing `pre-push` hook would make that certain, but it changes his repository
+   configuration, so none was installed (`.ai/residue.md` B-13).
+5. **`fx.raise` and `v0:D53`.** The surface lets a rule raise a follow-on action; D53 said follow-ons
+   come only from declared triggers. The patch rewords D53 to "declared raisers". D52–D58 were
+   accepted briefly and late, so he should see this.
+6. **At his first playtest:** whether the text client's terseness and wording suit him.
 
 ## Known-broken / in flight
 
-- **Plan-and-review workflow** — started 2026-12-26 ~06:55, run id `wf_412b53fb-306` (architecture → testing → plan → operating files ∥ library patch → Fable review → fix → re-review). Writes `docs/v0/`, `.ai/` (not this file), and one patch file under `.gvp/patches/`.
+- **The PM (milestone 1)** — a background subagent of the top session. Relaunch prompt, if ever
+  needed: *"You are the PM of the Threshold v0 build. Repository root:
+  /home/guy/code/git/github.com/shitchell/threshold. Read .ai/agents/pm.md under that root and do
+  what it says. Return only the report in its fixed shape."*
+  **While it runs the repository root is its integration checkout (branch `build/v0`): the top
+  session must not edit or commit there** except this file's own sections.
+- Plan-and-review workflow — finished ~09:17 (151 minutes, 8 agents), run id `wf_412b53fb-306`.
 - Round-2 sketch workflow — finished ~06:42 (103 minutes, 15 agents, ~2.05M subagent tokens), run id `wf_38b6a459-1b1`.
 - Round-1 sketch workflow — finished ~04:54 (27 minutes, 9 agents, ~880k subagent tokens), run id `wf_93f3e0bb-9d0` (8 sketch agents, then one synthesis agent that writes `docs/sketches/round-1/SYNTHESIS.md`). Resumable: the Workflow tool with its saved script path + `resumeFromRunId`. While
   a workflow runs, **never `git add -A`** in this repo (ai-infra
@@ -112,8 +128,8 @@ Asked 2026-12-26; each has a recommended default he can accept wholesale.
 - The 2026-07 docs (`docs/plans/*`, `docs/agents/*`, `docs/PREFLIGHT.md`,
   `.claude/workflows/threshold-stage.mjs`) describe an execution approach (S0–S5 stages, one
   supervisor) that the mandate above replaces. They carry a banner and are source material only.
-- `docs/DEFERRALS.md` and `user-wants.md` are still markdown ledgers. Migrating their open items
-  to `deferred` decisions belongs with step 4, when v0's scope is fixed.
+- `docs/DEFERRALS.md` and `user-wants.md` are still markdown ledgers; their migration to `deferred`
+  decisions is owed by the top session at milestone 1's close (see "Next action").
 - A keyword scan flagged ten decisions (D12, D14, D23, D24, D26, D27, D29, D32, D34, D36) that may
   carry deferred or future-version material in their rationale, against the owner's rule that a
   rationale states only what was chosen. Not yet read against that rule.
@@ -140,11 +156,12 @@ Each is a default he can flip; none was confirmed by him.
   So: this session → PM → phase manager → worker, and workers cannot spawn. Nothing deeper exists.
 
 - **Topology the owner asked for**: this session → v0 PM → phase managers → workers.
-- **Cost model** (`agent-token-economics`): cost ≈ turns × context; a *subagent* that waits on
-  others has a 5-minute cache and pays twice. So the PM and each phase manager should be their own
-  `claude -p`/`--bg` process (a main session, 1-hour cache), launched via Bash the way the
-  `repo-maintainer` agents are; workers are short-lived subagents that never wait. Bound every
-  agent's lifetime (~100–150 turns or ~250k context) and hand off through files.
+- **Cost model** (`agent-token-economics`): cost ≈ turns × context. The PM and each phase manager are
+  nested subagents launched with the Agent tool (a five-minute cache), so the briefs keep them lean:
+  a few tool calls per child, state in files, bounded lifetimes (~100–150 turns or ~250k context,
+  then a handover). Spend is measured by depth at each phase close; if depths 1 and 2 pass about
+  15% of milestone spend, running managers as their own processes (one-hour cache) is the owner's
+  option (`.ai/residue.md` B-5).
 - **The top session is the debrief interface, not a supervisor.** It launches and reads reports;
   it does not poll.
 - **Worker friction reports** are a library rule (`project:R9`): every worker ends its turn by

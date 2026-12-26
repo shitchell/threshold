@@ -1,0 +1,107 @@
+# Gates — the operating roster
+
+Written 2026-12-26 by Claude (the operating-files agent of the plan workflow); the owner has confirmed none of it.
+Transcribed from `docs/v0/TESTING.md` section 4 and `docs/v0/PLAN.md` section 2, rule 4. From the first chunk on,
+**this file is the roster in force**: a change to a gate is made here, by the PM only, with a dated line in section 6.
+TESTING section 4 stays as the design record of 2026-12-26.
+
+## 1. The roster in one page
+
+**A chunk passes seven members (C1–C7) and a phase passes four more (P1–P4). Each member has four fields: what it
+defends against, what "met" looks like, what it leaves to others, and how severe a finding outside its bar may be.
+Each is seen to fail once before it is trusted. The threat in every row is a careless implementer, not an adversary.**
+
+- `gate chunk <id>` runs C1–C5 and prints one line per member, then the aggregate. `gate friction <phase>` is C6. C7
+  is a reviewer, a worker dispatched by the phase manager. `gate phase <phase> [--cold <home>]` runs P1–P3, and P4's
+  check when given the cold player's home folder.
+- **Exit codes**: 0 all passed · 1 something failed or nothing was asserted · 2 usage · 3 something was skipped and
+  nothing failed.
+- **Three states per member**: `pass`, `fail`, `skipped-<reason>`. A member whose subject is not built yet reports
+  `skipped-no-subject`; section 4 names the chunk that ends each. A skipped check is never a pass.
+- **Who runs what**: the worker runs `gate chunk` and keeps the output; the phase manager runs it again on the
+  merged tree, and that run is the one that counts; the PM runs `gate phase` itself after each phase.
+
+## 2. The chunk gate
+
+| Member | Defends against | Met when | Out of scope (what covers it) | Cap outside the bar |
+|---|---|---|---|---|
+| **C1 types** | code, or a Game, that no longer compiles against the contract | `tsc --noEmit` under the repository's strict settings exits 0 over the workspace and `games/`; files checked > 0 | behaviour (C2, C3); whether a type could be tighter | minor |
+| **C2 unit** | a pure rule that changed its answer; a test dropped to get to green | Vitest: failed 0; run > 0; run ≥ the count in `.ai/gate-baseline.json`, which the phase manager's accepting run raises; the skipped tests are exactly those named in `.ai/gate-exceptions.md` | what a player sees (C3) | minor |
+| **C3 scenarios** | behaviour broken as a player meets it | `threshold run` over every `.scn` under `tests/scenarios/` and `games/*/tests/`: failed 0; files > 0; every file has ≥ 1 assertion. The files that must fail, under `tests/fixtures/scn/`, are not in this set: only the runner's own tests run them | wording and taste (the owner's playtest) | minor |
+| **C4 load** | a Game that stops loading, or one that loads when it must not | every folder under `games/` is accepted; every folder under `tests/fixtures/refused/<code>/` is refused with exactly that code; folders checked > 0 | play (C3) | minor |
+| **C5 proof** | "done" with no test behind it | every line of `tests/acceptance/<chunk>.list` — the chunk's Check lines from PLAN, each followed by its test ids — names at least one test, and each ran and passed in this run; lines > 0 | whether the test is a good one, and whether the list matches the plan (C7) | medium |
+| **C6 friction** | `project:R9` written down and not lived | the worker's final message ends with a FRICTION block that `gate friction` accepts, `used:` and `raw:` included (TESTING 5) | whether the report is complete | minor |
+| **C7 review** | a test that cannot fail; work that passes its tests and still departs from the contract | the reviewer answers three questions and grades no finding high: (1) for each new test, the one-line change to product code that turns it red; (2) for each Check line of the plan, its test and which of the five assertable things that test asserts on; (3) each place the chunk departs from `docs/v0/threshold.d.ts` or the ARCH section it names | style, naming, other designs; anything a member above would catch on its next run | medium, logged, not fixed now |
+
+Rules of C7, binding on every reviewer and on the phase manager:
+
+- **Grade by when a wrong answer would surface.** No observable consequence: not a finding. On the next run of an
+  existing member: at most medium. Only after later chunks have built on it: high. **Only high blocks.**
+- **Success is "buildable, with medium and low findings listed"** — not "no findings". Say so to every reviewer.
+- **The loop is review first, at most two rounds.** If a high finding stands after the second review, the chunk
+  stops and its phase stops with it (PLAN section 5, stop 2): no re-cut, no third round. No fix is accepted that no
+  reviewer saw.
+- **The breaker** (Open route only) may do one thing: write up to three scenario files that try to break the chunk's
+  Check lines through the player seam, and run them. A file that fails is a high finding and becomes a test. In a chunk
+  cut before M1-17 has merged there is no `threshold run` yet: there its files are Vitest files that drive the text client
+  in process and assert on printed lines or exit codes (PLAN section 2, rule 3).
+- Which chunks get C7, and with what, is `.ai/routing.md`.
+
+## 3. The phase gate
+
+| Member | Defends against | Met when | Out of scope (what covers it) | Cap outside the bar |
+|---|---|---|---|---|
+| **P1 whole tree** | chunks that each passed and do not hold together | C1–C4 on the whole tree, every member `pass`; the only state permitted here is `pass`. For a member that has no subject yet, see `.ai/residue.md` B-1 | review of old chunks | minor |
+| **P2 acceptance** | a phase or milestone called done with an outcome unproven | every line of `tests/acceptance/<phase>.list` names test ids that ran and passed; in M1-P5 also `tests/acceptance/M1.list`, the seven outcomes of ARCH section 11. A list holds testable outcomes only (PLAN prints each phase's list under the phase's heading), and the worker whose test proves a line adds its id (PLAN section 2, rule 2). A bite and the cold play are never lines of a list | outcomes of later milestones | high for a listed line; none for an unlisted one |
+| **P3 real processes** | a seam that works in one process and not between two | every scenario marked `ws` passes through `threshold up`, real `threshold do` processes and a real socket, and its transcript equals the in-process one; files > 0 | load and speed | medium |
+| **P4 cold play** | a text client that passes scripted tests and that a new agent cannot work out (`project:U7`) | one fresh worker, given only a server address and "run `threshold help`", plays each Game of the milestone from the hub's door to a result. The server is started from one home, and the player gets a second, empty home that holds only the server's address, so that home's usage log holds the player's calls and nothing else. The server stays up until the PM's checklist has run. Checked by facts, read from the player's home and written nowhere in it: for each Game, `inspect` shows a Room that one of that home's travelers played to a result (a live Room, or one on the dev channel's list of ended Rooms), and that home's usage log holds only `help`, `do`, `look` and `wait` | playing well; winning; wording it disliked (a friction report) | minor |
+
+- **Walked by hand once per phase, with no exit code**: every entry of `tests/critical.md` whose chunk has landed has
+  its two tests and one dated record in `.ai/bites.md`. The phase manager makes each record itself with `bite`; a
+  worker's word is not the record. A record is made once, is never re-run for freshness, is never an input to a
+  gate, and is remade only when its member or test is replaced.
+- **Printed, not gated** (whether the number is good is a judgement): lines per command by tool; the cold player's
+  calls per Game; the friction tally.
+
+## 4. When each member starts, and its first bite
+
+**A member with nothing to check reports `skipped-no-subject` until the chunk named here; only that chunk may
+switch it on, in `tools/gate.subjects.json`.** (PLAN section 2, rule 4, which is the authority for this table.)
+
+| Member | `skipped-no-subject` until | Bite recorded in | The bite: break this, see red, restore |
+|---|---|---|---|
+| C1 types | — | M1-06 | write `costs: 'gueses'` in `games/trivia/game.ts` |
+| C2 unit | — | M1-06 | break `extend`'s merge; and a filter that matches no test must fail, not pass |
+| C5 proof | — | M1-06 | name a test id that does not exist |
+| C6 friction | — | M1-06 | pipe in a reply with no FRICTION block |
+| C7 review | — | M1-06 | plant `expect(true).toBe(true)` in a scratch copy; the reviewer must grade it high under question 1 |
+| P1 whole tree · P2 acceptance | — | M1-06 | P1 is the bites of C1–C4 · strike a test id from `tests/acceptance/M1-P0.list` |
+| C4 load | M1-09 | M1-12 | delete `core.vitality` from `games/text-adventure`; make a refused fixture valid |
+| C3 scenarios | M1-17 | M1-19 | break a fixture rule; a `.scn` with no assertion must fail. Again at M1-29: make the apple give 2 guesses |
+| P3 real processes | M1-17 | M1-19 | drop the `done` message in the socket transport only: in-process green, P3 red |
+| P4 cold play | M1-33 finishes its checker; it runs only under `--cold`, in M1-34 | M1-34 | run the checker on a usage log holding an `inspect` call and an unresolved Room |
+
+`bite` that prints `DID NOT BITE` has found a test that cannot fail. That is a finding, not a tool error.
+
+## 5. The legal move, and what is never done
+
+**When a member cannot honestly be met, the one legal move is an entry in `.ai/gate-exceptions.md`**: the member,
+the test id, the claim, what would refute it, and the trigger that removes it (`project:R6`). A worker proposes it;
+the phase manager accepts or refuses it. Lowering the C2 baseline is such an entry.
+
+Not legal for anyone below the PM: deleting or skipping a test to get to green, loosening an assertion, narrowing
+what a member looks at, editing `tools/gate.subjects.json` outside the chunk named in section 4, or reporting a
+check that did not run as passed. Changing a gate is a decision, and decisions go up.
+
+## 6. Review of this roster, and its change log
+
+**The roster is provisional. The PM reviews it whenever a gate fires, whenever a defect gets past one, and at every
+phase end. A member that twice fails to get a reachable "met" becomes a printed report instead of a gate.** A new
+member arrives with all four fields and its bite, or it does not arrive. Gates for the browser come with M2
+(TESTING 6).
+
+| Date | Who | Member | Change | Why |
+|---|---|---|---|---|
+| 2026-12-26 | Claude (operating-files agent) | all | transcribed from TESTING 4 and PLAN 2.4 | start of the build |
+| 2026-12-26 | Claude (applying the consistency review, before the build) | P2, P4, C7 | P2's lists hold testable outcomes only and workers add the test ids; P4 reads a home of the player's own and the dev channel's list of ended Rooms, and its checker is finished in M1-33; a breaker before M1-17 writes Vitest files; a high finding after round 2 stops the phase, with no re-cut | review findings F1, F3, F5, F6: each member now has a "met" that can be reached |
+| 2026-12-26 | Claude (applying the second consistency review, before the build) | C3 | C3's set is named: every `.scn` under `tests/scenarios/` and `games/*/tests/`. The files that must fail, under `tests/fixtures/scn/`, are outside it and are run only by the runner's own tests | review finding F11: M1-17 keeps scenario files that must fail, so "every `.scn`, failed 0" could not be met, and narrowing a member is not legal below the PM |
