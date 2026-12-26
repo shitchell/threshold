@@ -530,6 +530,7 @@ decisions:
     maps_to:
       - project:G4
       - project:V4
+      - project:U3
     considered:
       Peer-to-peer authority:
         rationale: Rejected for simplicity, resolving conflicts between peers would be a PITA (user, "deciding how to resolve conflicts between peers would be a PITA. far simpler to have a single SOT"). A single authoritative server is one source of truth with no cross-peer reconciliation to write, the same never-merge-divergent-state instinct as v0:R5, applied to network authority. Re-walked 2026-07-23, when cheating WAS named alongside conflict resolution — user said, "for turn-based games that might be alright, but i don't see a great reason for it, esp since it means it becomes easier for people to give themselves stuff; it sounds way more complicated trying to resolve conflicts where people disagree on present state; and there becomes little difference between your local storage in browser guest account vs a signed up account if you're not leaning on a server? just use a server like a normal person :p" Its only real upside would have been no central host to run, not tied to a guiding element, so no would_have_served.
@@ -562,6 +563,12 @@ decisions:
       - id: 1d0c5850-9f82-47e8-b1d4-d415d617d6c5
         date: '2026-12-26T07:44:25.797Z'
         rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI). Also corrected the peer-to-peer alternative: its rationale said cheating was never weighed, but the user named it on 2026-07-23 (session a85d40cb, recovered from prompt history).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+      - id: d9df1afa-d880-473a-bfaa-884ec92a3283
+        date: '2026-12-26T07:44:42.889Z'
+        rationale: D2 (browsers are the only clients) is the decision that actions the new browser-only requirement project:U3.
         by:
           name: Claude Code
           email: noreply@anthropic.com
