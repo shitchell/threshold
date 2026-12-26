@@ -447,7 +447,7 @@ describe('bite, given --breaks and no test name', () => {
       bite(['--breaks', breaksFile(triple)]),
       bite(['--breaks', breaksFile([])]),
       bite(['--breaks', breaksFile([triple, { in: 'src/double.ts', replace: 'n * 2' }])]),
-      bite(['--breaks', breaksFile([triple, { ...triple, replace: 'n * 9' }, { ...triple, replace: 'n' }, { ...triple, in: 'src/nothing.ts' }, { ...triple, with: 'n * 2' }])], {
+      bite(['--breaks', breaksFile([triple, { ...triple, replace: 'n * 9' }, { ...triple, replace: 'n' }, { ...triple, in: 'src/nothing.ts' }, { ...triple, with: 'n * 2' }, { ...triple, in: 'src' }])], {
         committed: alwaysRed,
       }),
       bite(['--breaks', breaksFile([triple]), '--in', 'src/double.ts']),
@@ -589,13 +589,14 @@ describe('bite, given --breaks and no test name', () => {
       expect(malformed.reply.lines.join('\n')).not.toContain('break 1 ');
     });
 
-    it("exits 2 before any test runs, naming each fault by its break's number, when a text is not in its file exactly once", () => {
+    it("exits 2 before any test runs, naming each fault by its break's number, when a text is not in its file exactly once or its file cannot be read", () => {
       const said = faulty.reply.lines.join('\n');
       expect(faulty.reply.code).toBe(2);
       expect(said).toContain('break 2: "n * 9" must be in src/double.ts, as committed, exactly once');
       expect(said).toContain('break 3: "n" must be in src/double.ts, as committed, exactly once');
       expect(said).toContain('break 4: no file src/nothing.ts');
       expect(said).toContain('break 5: "n * 2" must be in src/double.ts, as committed, exactly once and differ from its replacement');
+      expect(said).toContain('break 6: EISDIR');
       expect(said).not.toContain('break 1: ');
       expect(said).not.toContain('red without the break');
       expect(faulty.reply.lines).toHaveLength(1);

@@ -126,7 +126,12 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
     const inside = relative(root, resolve(one.in));
     if (!held.includes(inside)) return `no file ${one.in} in the ${copied}`;
     const target = join(copy, inside);
-    const text = readFileSync(target, 'utf8');
+    let text: string;
+    try {
+      text = readFileSync(target, 'utf8');
+    } catch (error) {
+      return error instanceof Error ? error.message : String(error);
+    }
     const found = text.split(one.replace).length - 1;
     if (found === 1 && one.replace !== one.with) return { ...one, target, text };
     return `"${one.replace}" must be in ${one.in}, as ${working ? 'it stands' : 'committed'}, exactly once and differ from its replacement; it is there ${found} times`;

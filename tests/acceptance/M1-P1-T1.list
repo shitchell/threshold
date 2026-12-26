@@ -33,7 +33,7 @@ in the form with no test name, `bite --breaks <file>` (1) reads a JSON list of b
   tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 when the file is not JSON
   tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 when the JSON is not a list, or is a list of no break
   tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2, naming the break by its number, when one of the list is not a break
-  tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 before any test runs, naming each fault by its break's number, when a text is not in its file exactly once
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 before any test runs, naming each fault by its break's number, when a text is not in its file exactly once or its file cannot be read
   tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 when --breaks is given together with --in, with --replace or with a test name
   tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 when --breaks has no file
 
