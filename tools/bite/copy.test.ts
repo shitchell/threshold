@@ -1,4 +1,4 @@
-import { readFileSync, readdirSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, committedTree, emptyFolder, git, removeFolders, scratchTree, type Reply } from '../gate/scratch';
@@ -30,12 +30,16 @@ interface Bite {
   status: string[];
   /** Whether `src/double.ts` of the tree was written at all, even if it was put back. */
   written: boolean;
+  /** What the tree's own `node_modules/.vite` holds, where Vitest keeps its cache: it starts empty. */
+  cache: string[];
 }
 
 /** One real `bite` with no test name, in a committed tree of its own, with what it left behind. */
 async function bite(args: string[], tree: { committed?: Record<string, string>; uncommitted?: Record<string, string> } = {}): Promise<Bite> {
   const root = committedTree({ ...files, ...tree.committed });
   symlinkSync('../lib/halve', join(root, 'node_modules/halve'));
+  rmSync(join(root, 'node_modules/.vite'), { force: true });
+  mkdirSync(join(root, 'node_modules/.vite'));
   for (const [path, text] of Object.entries(tree.uncommitted ?? {})) writeFileSync(join(root, path), text);
   const [temporary, bites, source] = [emptyFolder(), join(emptyFolder(), 'bites.md'), join(root, 'src/double.ts')];
   writeFileSync(bites, '');
@@ -47,11 +51,12 @@ async function bite(args: string[], tree: { committed?: Record<string, string>; 
     record: readFileSync(bites, 'utf8'),
     status: git(root, 'status', '--porcelain'),
     written: statSync(source).mtimeMs !== before,
+    cache: readdirSync(join(root, 'node_modules/.vite')),
   };
 }
 
 describe('bite, given no test name', () => {
-  const blank: Bite = { reply: { code: null, lines: [] }, left: ['not run'], record: 'not run', status: ['not run'], written: true };
+  const blank: Bite = { reply: { code: null, lines: [] }, left: ['not run'], record: 'not run', status: ['not run'], written: true, cache: ['not run'] };
   let caught = blank;
   let missed = blank;
   let narrowed = blank;
@@ -111,6 +116,7 @@ describe('bite, given no test name', () => {
 
     it('writes no file of the tree, records nothing and leaves no copy behind', () => {
       expect(caught.written).toBe(false);
+      expect(caught.cache).toEqual([]);
       expect(caught.status).toEqual(['?? src/uncommitted.spec.ts']);
       expect(caught.record).toBe('');
       expect(caught.left).toEqual([]);
