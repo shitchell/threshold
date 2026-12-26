@@ -7,6 +7,8 @@ const spec = (body: string): string => `import { expect, it } from 'vitest';\n${
 const tripled = ['--in', 'src/double.ts', '--replace', 'n * 2', 'n * 3'];
 const harmless = ['--in', 'src/double.ts', '--replace', 'n * 2', '2 * n'];
 const made = '· made in a copy · nothing recorded';
+const madeOfWorking = '· made in a copy of the working files · nothing recorded';
+const says = 'grep -q "n \\* 2" src/double.ts';
 
 /**
  * What each tree here commits beside the fixture's three tests: a `package.json` at its root, as the real tree has, so
@@ -26,6 +28,19 @@ const files = {
 const alwaysRed = { 'src/always.spec.ts': spec("it('is red with no break', () => expect(1).toBe(2));") };
 const notCommitted = { 'src/uncommitted.spec.ts': spec("it('is not in the commit', () => expect(1).toBe(2));") };
 const edited = { 'src/double.ts': 'export const double = (n: number): number => n * 7;\n' };
+const summed = { 'src/double.ts': 'export const double = (n: number): number => n + n;\n' };
+const summedTripled = ['--in', 'src/double.ts', '--replace', 'n + n', 'n * 3'];
+const ignoring = { '.gitignore': 'node_modules\nsrc/ignored.spec.ts\n' };
+/** Working files that differ from the commit in each way a file can: two edited, one new, one new and ignored, one deleted. */
+const standing = {
+  ...summed,
+  'src/halve.spec.ts': spec(
+    "import { halve } from '@tree/halve';\nimport { double } from './double';\nit('halves through the package', () => expect(halve(4)).toBe(2));\nit('halves a double', () => expect(halve(double(3))).toBe(3));",
+  ),
+  'src/fresh.spec.ts': spec("import { double } from './double';\nit('doubles three', () => expect(double(3)).toBe(6));\nit('keeps zero', () => expect(double(0)).toBe(0));"),
+  'src/ignored.spec.ts': spec("it('is ignored', () => expect(1).toBe(2));"),
+  'src/twice.spec.ts': null,
+};
 
 interface Bite {
   reply: Reply;
@@ -40,13 +55,14 @@ interface Bite {
 }
 
 /**
- * One real `bite` with no test name, in a committed tree of its own, with what it left behind. Given `under`, the tree
+ * One real `bite` with no test name, in a committed tree of its own, with what it left behind. An uncommitted file is
+ * written after the commit, or deleted when its text is `null`. Given `under`, the tree
  * is two folders below it and the call's temporary folder is `under` itself: the copy is then as deep as the tree, and
  * the path from the tree to a file in `under` leads from the copy to that same file.
  */
 async function bite(
   args: string[],
-  tree: { committed?: Record<string, string>; uncommitted?: Record<string, string>; under?: string } = {},
+  tree: { committed?: Record<string, string>; uncommitted?: Record<string, string | null>; under?: string } = {},
 ): Promise<Bite> {
   let root = committedTree({ ...files, ...tree.committed });
   if (tree.under !== undefined) {
@@ -58,7 +74,10 @@ async function bite(
   symlinkSync('../../lib/halve', join(root, 'node_modules/@tree/halve'));
   rmSync(join(root, 'node_modules/.vite'), { force: true });
   mkdirSync(join(root, 'node_modules/.vite'));
-  for (const [path, text] of Object.entries(tree.uncommitted ?? {})) writeFileSync(join(root, path), text);
+  for (const [path, text] of Object.entries(tree.uncommitted ?? {})) {
+    if (text === null) rmSync(join(root, path));
+    else writeFileSync(join(root, path), text);
+  }
   const [temporary, bites, source] = [tree.under ?? emptyFolder(), join(emptyFolder(), 'bites.md'), join(root, 'src/double.ts')];
   writeFileSync(bites, '');
   const before = statSync(source).mtimeMs;
@@ -87,8 +106,18 @@ describe('bite, given no test name', () => {
   let directory = blank;
   let unchanged = blank;
   let unknownWord = blank;
+  let asItStands = blank;
+  let byRed = blank;
+  let byGreen = blank;
+  let bySkipping = blank;
+  let byAlreadyRed = blank;
+  let byPlace = blank;
+  let byWithFiles = blank;
+  let byNoCommand = blank;
+  let both = blank;
   let outsideFile = '';
   let uncommittedTree: Reply = blank.reply;
+  let noRepository: Reply = blank.reply;
 
   beforeAll(async () => {
     const under = emptyFolder();
@@ -96,7 +125,7 @@ describe('bite, given no test name', () => {
     writeFileSync(outsideFile, edited['src/double.ts']);
     [uncommittedTree, unknownWord, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside, directory, unchanged] = await Promise.all([
       call('bite', tripled, { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
-      bite(['--by', 'true', ...tripled]),
+      bite(['--with', 'true', ...tripled]),
       bite(tripled, { uncommitted: notCommitted }),
       bite(harmless),
       bite([...tripled, '--', 'src/twice']),
@@ -109,7 +138,19 @@ describe('bite, given no test name', () => {
       bite(['--in', 'src', '--replace', 'n * 2', 'n * 3']),
       bite(['--in', 'src/double.ts', '--replace', 'n * 2', 'n * 2']),
     ]);
-  }, 180_000);
+    [noRepository, asItStands, byRed, byGreen, bySkipping, byAlreadyRed, byPlace, byWithFiles, byNoCommand, both] = await Promise.all([
+      call('bite', ['--uncommitted', ...tripled], { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
+      bite(['--uncommitted', ...summedTripled], { committed: ignoring, uncommitted: standing }),
+      bite([...tripled, '--by', `${says} || exit 7`]),
+      bite([...tripled, '--by', 'test -f src/double.ts']),
+      bite([...tripled, '--by', `${says} || exit 3`]),
+      bite([...tripled, '--by', 'test -f src/nothing.ts']),
+      bite([...tripled, '--by', `test "$GATE_ROOT" = "$(pwd -P)" && test "\${PATH%%:*}" = "$GATE_ROOT/bin" && ${says}`]),
+      bite([...tripled, '--by', 'true', '--', 'src/twice']),
+      bite([...tripled, '--by']),
+      bite(['--uncommitted', ...summedTripled, '--by', 'grep -q "n + n" src/double.ts'], { uncommitted: summed }),
+    ]);
+  }, 300_000);
 
   afterAll(removeFolders);
 
@@ -202,6 +243,94 @@ describe('bite, given no test name', () => {
     });
   });
 
+  describe('given --uncommitted', () => {
+    it('copies each tracked file as it is on disk: the text to replace is looked for in the working file', () => {
+      expect(asItStands.reply.lines).toContain('red: src/double.spec.ts > double > doubles a number');
+      expect(asItStands.reply.code).toBe(0);
+    });
+
+    it('runs a test that was written into a committed test file and not committed, and names it when the break turns it red', () => {
+      expect(asItStands.reply.lines).toContain('red: src/halve.spec.ts > halves a double');
+    });
+
+    it('copies an untracked file: a test that is not committed is run, and named when the break turns it red', () => {
+      expect(asItStands.reply.lines).toContain('red: src/fresh.spec.ts > doubles three');
+    });
+
+    it('leaves out an untracked file that is ignored, and a file that was deleted', () => {
+      expect(asItStands.reply.lines.join('\n')).not.toContain('ignored');
+      expect(asItStands.reply.lines.join('\n')).not.toContain('twice');
+      expect(asItStands.reply.lines.filter((line) => line.startsWith('red'))).toHaveLength(3);
+    });
+
+    it('ends with a count line that says the copy was of the working files', () => {
+      expect(asItStands.reply.lines.at(-1)).toBe(`3 red of 8 run ${madeOfWorking}`);
+    });
+
+    it('makes its break, and writes no file of the tree, records nothing and leaves no copy behind', () => {
+      expect(asItStands.reply.code).toBe(0);
+      expect(asItStands.written).toBe(false);
+      expect(asItStands.cache).toEqual([]);
+      expect(asItStands.status).toEqual([' M src/double.ts', ' M src/halve.spec.ts', ' D src/twice.spec.ts', '?? src/fresh.spec.ts']);
+      expect(asItStands.record).toBe('');
+      expect(asItStands.left).toEqual([]);
+    });
+  });
+
+  describe('given --by, where a command gives the verdict in place of the tests', () => {
+    it('prints one red line with the command and its exit code, then the count line, when the break turned the command red', () => {
+      expect(byRed.reply.lines).toEqual([`red: ${says} || exit 7 · exit 7`, `1 red of 1 run ${made}`]);
+    });
+
+    it('exits 0 when the break turned the command red', () => {
+      expect(byRed.reply.code).toBe(0);
+    });
+
+    it('prints the count line alone, with 0 red, and exits 1 when the command stays green', () => {
+      expect(byGreen.reply.lines).toEqual([`0 red of 1 run ${made}`]);
+      expect(byGreen.reply.code).toBe(1);
+    });
+
+    it('reads exit 3 as green, as the named form does', () => {
+      expect(bySkipping.reply.lines).toEqual([`0 red of 1 run ${made}`]);
+      expect(bySkipping.reply.code).toBe(1);
+    });
+
+    it('names a command that is red in the copy without the break, does not count it, and exits 1', () => {
+      expect(byAlreadyRed.reply.lines).toEqual(['red without the break: test -f src/nothing.ts', `0 red of 1 run, 1 red without the break ${made}`]);
+      expect(byAlreadyRed.reply.code).toBe(1);
+    });
+
+    it('runs the command in the copy: its own bin first on PATH, and GATE_ROOT naming it', () => {
+      expect(byPlace.reply.lines.at(-1)).toBe(`1 red of 1 run ${made}`);
+      expect(byPlace.written).toBe(false);
+    });
+
+    it('makes its break, and writes no file of the tree, records nothing and leaves no copy behind', () => {
+      expect(byRed.reply.code).toBe(0);
+      expect(byRed.written).toBe(false);
+      expect(byRed.cache).toEqual([]);
+      expect(byRed.status).toEqual([]);
+      expect(byRed.record).toBe('');
+      expect(byRed.left).toEqual([]);
+    });
+  });
+
+  describe('given --uncommitted and --by together', () => {
+    it('runs the command in a copy of the working files', () => {
+      expect(both.reply.lines).toEqual(['red: grep -q "n + n" src/double.ts · exit 1', `1 red of 1 run ${madeOfWorking}`]);
+      expect(both.reply.code).toBe(0);
+    });
+
+    it('makes its break, and writes no file of the tree, records nothing and leaves no copy behind', () => {
+      expect(both.reply.code).toBe(0);
+      expect(both.written).toBe(false);
+      expect(both.status).toEqual([' M src/double.ts']);
+      expect(both.record).toBe('');
+      expect(both.left).toEqual([]);
+    });
+  });
+
   describe('when it cannot make the break', () => {
     it('exits 2 when the text is not in the committed file exactly once, though an uncommitted edit holds it', () => {
       expect(absent.reply.code).toBe(2);
@@ -216,9 +345,29 @@ describe('bite, given no test name', () => {
       expect(unchanged.reply.lines.join('\n')).toContain('differ from its replacement');
     });
 
-    it('exits 2 at a word it does not know, such as --by, which needs a test name', () => {
+    it('exits 2 at a word it does not know', () => {
       expect(unknownWord.reply.code).toBe(2);
-      expect(unknownWord.reply.lines.join('\n')).toContain('--by means nothing');
+      expect(unknownWord.reply.lines.join('\n')).toContain('--with means nothing');
+    });
+
+    it('names --uncommitted and --by in its usage line', () => {
+      expect(unknownWord.reply.lines.join('\n')).toContain("bite [--uncommitted] --in <file> --replace '<text>' '<its replacement>' [--by '<command>' | -- <test files or folders>]");
+    });
+
+    it('exits 2 when --by is given together with test files after --, and leaves no copy behind', () => {
+      expect(byWithFiles.reply.code).toBe(2);
+      expect(byWithFiles.reply.lines.join('\n')).toContain('--by runs its command in place of the tests');
+      expect(byWithFiles.left).toEqual([]);
+    });
+
+    it('exits 2 when --by has no command', () => {
+      expect(byNoCommand.reply.code).toBe(2);
+      expect(byNoCommand.reply.lines.join('\n')).toContain('--by needs a command');
+    });
+
+    it('exits 2 and says why when --uncommitted is given where git lists no working files', () => {
+      expect(noRepository.code).toBe(2);
+      expect(noRepository.lines.join('\n')).toContain('has no working files to copy');
     });
 
     it('exits 2 and says why when the tree has no commit to copy', () => {
