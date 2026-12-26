@@ -389,20 +389,8 @@ decisions:
         - code/common:CP3
 
   # --- added 2026-12-26: versioning, item dimensions, units ---
-  - id: D46
-    name: Versions follow semver; build metadata is free-form
-    rationale: Major / minor / patch mean breaking change / feature change / bugfix. user said (2026-12-26),
-      "mostly semvar with major/minor/patch corresponding to breaking changes / feature changes / bugfixes
-      respectively" and "you are free to implement build as you like if you like". Within v0 a breaking
-      change needs no compatibility work at all (code-common:CR3).
-    tags:
-    - process
-    - coding
-    maps_to:
-    - project:V4
-    - project:V7
-    - project:G5
-    - me:code/common:CR3
+  # D46 intentionally vacated: the semver decision drafted here was promoted upstream as code-common:CR4
+  # (gvp-docs a39b611) and is now inherited. Renumber D47/D48 at merge if a gap-free sequence is wanted.
   - id: D47
     name: Every item declares its dimensions and mass; bulk is the derived volume; each Game and container
       interprets them

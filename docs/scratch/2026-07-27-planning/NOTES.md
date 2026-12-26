@@ -73,9 +73,10 @@
 - **Merge checklist additions:** import `pending-patch-project.yaml` first; add the new requirement ids to
   D43/D44 (`?u_compat_default`) and D40 (`?u_state_everywhere`); verify on-demand rendering in R3F (D42
   assumes it); update design §8/§9a + GLOSSARY "Representation" for D42/D45; D28's quiz clause for D42.
-- **Versioning (user aside, 2026-12-26):** D46 semver (build metadata free-form). The
-  no-backwards-compatibility-in-v0 requirement was promoted to the personal library the same day as
-  `code-common:CR3` (gvp-docs `20d60de`, pin bumped) and is now inherited, not restated here.
+- **Versioning (user aside, 2026-12-26):** both halves were promoted to the personal library the same day
+  and are now inherited, not restated here — `code-common:CR3` (no backwards compatibility in v0) and
+  `code-common:CR4` (semver: minor = feature, patch = bugfix, breaking = major from v1). Pin bumped to
+  gvp-docs `a39b611`. Provisional D46 vacated.
 - **Item dimensions (D47):** every item has W×L×H + mass; bulk = derived volume; Games/containers
   interpret. Dimensions default from the model's bounding box, mass from material density × volume
   ("yeah :D"). Stored in metres/kilograms.
