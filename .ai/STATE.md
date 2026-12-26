@@ -3,8 +3,8 @@
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-26 ~09:37 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1 handed to the PM)
+**Last updated**: 2026-12-26 ~16:25 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 proven; paused before M1-P1)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -98,11 +98,17 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: running — phase M1-P0, first phase manager launched 2026-12-26 ~09:37.
-- **Phases proven**: 0 of 6.
-- **Tip**: `build/v0` @ `ee1fe10` (the plan commit; no chunk merged yet).
-- **Spend**: not measured yet (measured at each phase close; the build stops itself past 730M).
-- **Stop reason**: none.
+- **Status**: **paused before M1-P1** (2026-12-26 ~16:25). No manager is running; none was launched for M1-P1.
+- **Why paused**: at the top session's instruction, on this evidence: a file `PAUSE.` (with a trailing dot) appeared in
+  `~/.cache/threshold-build/` at 14:51, just after the owner was shown the `touch` command. He has not said it in
+  words, and the brief's file `PAUSE` does not exist. Not a failure, not a handover.
+- **To resume**: remove `~/.cache/threshold-build/PAUSE.` (and `PAUSE`, if present) and relaunch the PM (prompt under
+  "Known-broken / in flight"); its successor launches M1-P1's manager 1 in `start` mode.
+- **Phases proven**: 1 of 7 — M1-P0 (gate exit 3: P1 and P2 pass, P3 has no subject yet; all six bites recorded).
+- **Tip**: `build/v0` — M1-P0 closed at `50db82e`, fast-forwarded to the top session's `top/settings` (`c332ed4`); the
+  PM's phase-close commit is on top of that (`git log -1`).
+- **Spend**: ≈128M for every subagent of the project since 09:35 (an upper bound: depth 1, 46M, also holds the top
+  session's own agents; managers 21M; workers 61M). M1-P0 ≈ 82M at depths 2–3 against PLAN's 56M. No cap (PLAN stop 5).
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
 
 ## Open decisions needing the human
