@@ -89,9 +89,15 @@
   a details page; form not settled).
 - **Authoring note (not a decision):** "if you want to design your game with its own isolated health, use
   `<yourgame>:health`, not `health`" → goes in the game-authoring guidance.
-- **OPEN — D38 vs D49:** D38 (07-27) lets a Game "declare global or your own namespace"; D49 says a Game
-  cannot define the global `health`. Unresolved: can a Game still contribute a NEW global metric (the
-  07-24 Wisdom example), and if so who owns its definition?
+- **RESOLVED → D51 (refines D38):** built-in globals (health) can only be USED, with their built-in type;
+  a Game may define a non-built-in global, identified by name + type (`Wisdom(int)` and `Wisdom(bool)`
+  coexist, no conflict); a same-name/different-type declaration is reported (missed sharing). Open detail
+  (Claude's proposal, unconfirmed): "type" = whatever changes the stored meaning (kind + canonical range),
+  not a Game's own ceiling or rounding — which lines up with D39's change buckets; and the check runs at
+  server load as a warning through D50, not as a separate lint step.
+- **Effect batching (in discussion).** Claude's proposed rules, user: "those make sense to me": one action =
+  one all-or-nothing batch; chain reactions run as follow-on batches after it commits; a failed effect
+  undoes its action by default, with per-effect best-effort. Walk-through of consequences pending.
 - **Still to talk through:** the older open threads in §3 (effect-batch atomicity first).
 
 ### Proposed guiding elements — **awaiting human review** (guiding-element gate, `me:personal:P15`)

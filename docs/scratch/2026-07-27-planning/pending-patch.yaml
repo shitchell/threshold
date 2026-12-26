@@ -514,3 +514,45 @@ decisions:
     - project:V11
     - project:P11
     - project:G1
+
+  # --- added 2026-12-26: built-in vs Game-defined globals ---
+  - id: D51
+    name: Built-in global metrics can only be used; a Game-defined global is identified by its name and
+      type together
+    rationale: 'Two kinds of global metric. BUILT-IN globals (health and the like) are defined by the framework:
+      a Game uses one with its built-in type or not at all. user said (2026-12-26), "built-in globals are
+      off limits. a game cannot define `health`, only use it because it is a built-in global. a game _can_
+      define a non-builtin global." and "if you ask for health, you cannot ask for a different type. you
+      get the built-in health and its type or you use a namespaced health with a custom type or you simply
+      use a differently named field. rationale: to help avoid situations where someone intends to write
+      a game that uses the global health but then accidentally uses the wrong type so miss out on sharing."
+      NON-BUILT-IN globals are requested by name AND type, and two requests share a value only when both
+      match, so differing declarations never conflict: "non-builtin globals are used by saying \"find /
+      use this PlayerState metric Wisdom(int)\". another game can instead say \"find/use this PlayerState
+      metric Wisdom(bool)\". both are stored on PlayerState and shared between gmes, but if they have a
+      different type, then they are not treated as in conflict. avoids the conflict issue nearly entirely.
+      and you can still namespace if you want isolation." A same-name, different-type declaration is reported
+      so that missed sharing is noticed: "might be nice to have some form of check like a linting step that
+      helps catch when you declare a name used by other games but of a different type (i.e.: you will miss
+      out on sharing)". Refines D38 (which said only "declare global or your own").'
+    tags:
+    - design
+    - state
+    - crossover
+    maps_to:
+    - project:V2
+    - project:V4
+    - project:P8
+    - project:G5
+    - v0:D17
+    considered:
+      No Game ever defines a global; sharing only by borrowing a namespaced metric:
+        description: 'Claude''s lean: exactly one definer per metric, so shapes can never disagree.'
+        rationale: Not chosen — user said, "i meant 1 -- built-in globals are off limits ... a game _can_
+          define a non-builtin global."
+        would_have_served:
+        - me:personal:V1
+      Refuse to load a Game whose global declaration differs in shape from an earlier one:
+        description: Claude's proposal for the conflicting-shapes case.
+        rationale: 'Superseded by name-plus-type identity above: differing types are simply different metrics,
+          so there is no conflict to refuse.'
