@@ -122,7 +122,7 @@ one); make the state file true; return `paused`. It is not a handover and counts
 1. `gate phase <phase>; echo $?` against the closing entry's Check. If it fails: one repair, as the next letter of the
    chunk that owns the failing piece (for a P2 line, the chunk that line names), then again. A second failure: `escalated`.
 2. **Bites.** Make each bite the closing entry lists yourself, with `bite`. Walk `tests/critical.md` by hand: each entry
-   whose chunk has landed has its two tests and a dated record in `.ai/bites.md`. `DID NOT BITE` is a finding: the
+   whose chunk has landed has at least its two tests and a dated record in `.ai/bites.md`. `DID NOT BITE` is a finding: the
    test goes back as the next letter of the chunk that wrote it.
 3. **Phase-end friction review** (TESTING 5; PLAN section 2, rule 7c). The counting and the tool changes were done at
    the chunk boundaries (section 5, step 7). Here: every repeated want that still has no line in
