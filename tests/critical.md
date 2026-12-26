@@ -35,8 +35,15 @@ changes no other paragraph. Until then the id is `—`.
 - negative: —
 
 **outcome 7** · M1-03 · The eight proof Games under `docs/sketches/round-2/_proof-v2/` type-check against the package's own types (the hub in a copy that says `placards`; the sketches are not edited), and `mistakes` reports 29.
-- positive: —
-- negative: —
+- positive: modules/threshold/proof.test.ts > proof folders against the package types > card-game has 0 errors
+- positive: modules/threshold/proof.test.ts > proof folders against the package types > paintball has 0 errors
+- positive: modules/threshold/proof.test.ts > proof folders against the package types > party-prompt has 0 errors
+- positive: modules/threshold/proof.test.ts > proof folders against the package types > sidescroller has 0 errors
+- positive: modules/threshold/proof.test.ts > proof folders against the package types > survival has 0 errors
+- positive: modules/threshold/proof.test.ts > proof folders against the package types > text-adventure has 0 errors
+- positive: modules/threshold/proof.test.ts > proof folders against the package types > trivia has 0 errors
+- positive: modules/threshold/proof.test.ts > proof folders against the package types > hub has 0 errors in a copy that says placards
+- negative: modules/threshold/proof.test.ts > proof folders against the package types > mistakes has exactly 29 errors
 
 ## The invariants
 
