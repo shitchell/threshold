@@ -86,7 +86,7 @@ describe('bite, given no test name', () => {
   let outside = blank;
   let directory = blank;
   let unchanged = blank;
-  let unknownWord: Reply = blank.reply;
+  let unknownWord = blank;
   let outsideFile = '';
   let uncommittedTree: Reply = blank.reply;
 
@@ -96,7 +96,7 @@ describe('bite, given no test name', () => {
     writeFileSync(outsideFile, edited['src/double.ts']);
     [uncommittedTree, unknownWord, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside, directory, unchanged] = await Promise.all([
       call('bite', tripled, { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
-      call('bite', ['--by', 'true', ...tripled], { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
+      bite(['--by', 'true', ...tripled]),
       bite(tripled, { uncommitted: notCommitted }),
       bite(harmless),
       bite([...tripled, '--', 'src/twice']),
@@ -217,8 +217,8 @@ describe('bite, given no test name', () => {
     });
 
     it('exits 2 at a word it does not know, such as --by, which needs a test name', () => {
-      expect(unknownWord.code).toBe(2);
-      expect(unknownWord.lines.join('\n')).toContain('--by');
+      expect(unknownWord.reply.code).toBe(2);
+      expect(unknownWord.reply.lines.join('\n')).toContain('--by means nothing');
     });
 
     it('exits 2 and says why when the tree has no commit to copy', () => {
