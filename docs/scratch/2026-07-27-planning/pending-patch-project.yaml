@@ -1,0 +1,21 @@
+# threshold — planning-session guiding elements for the PROJECT document · PENDING HUMAN REVIEW · NOT IMPORTED
+# Import (at merge time): cairn import docs/scratch/2026-07-27-planning/pending-patch-project.yaml --into project
+# Searched first (2026-12-26): `cairn libs search` for compatib / personaliz / "by default" / override —
+# nothing upstream states this. Nearest neighbours are project:P8 (games are sovereign) and project:G1.
+
+principles:
+  - id: "?p_compat_default"
+    name: Compatibility by default; personalization second
+    statement: >-
+      A shared thing works everywhere with zero effort from the Game that uses it; customizing it is
+      always allowed, without limit, but is opt-in and never a precondition. When the two pull apart,
+      get the compatible default right first and layer personalization on top as overrides. Source:
+      user (2026-12-26), "compatibility as a default, personalization comes second ... let's anchor
+      that -- compatibility comes by default, personalization-to-the-max is allowed but secondary."
+    tags: [design, crossover]
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:G1
+      - project:G3
+      - project:P8

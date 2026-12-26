@@ -43,6 +43,22 @@
   definition; the user's 08-03 position is that art/audio are implicit from the item's directory. Also the
   fallback chain `mesh3d → sprite2d → glyph → emoji → name` is fixed mesh-first, with no way for a Game to
   prefer a flavor (an 8-bit Game wanting the sprite before the mesh).
+- **Proposed principle — awaiting review (`pending-patch-project.yaml`):** *Compatibility by default;
+  personalization second.* User: "let's anchor that -- compatibility comes by default,
+  personalization-to-the-max is allowed but secondary."
+- **World-building primitive library (user, 2026-12-26).** A minimal library of things that show up across
+  very different Games (flat trivia, chess, a 2D sidescroller, a 3D shooter), with common names ("wall")
+  and materials/shaders. A Game overrides specific materials or mixes materials and shaders, so "a
+  'concrete wall' in this game looks wildly different from another". Shared reactions come for free
+  ("blowing a hole in a wall or setting soething on fire can kinda be shared for free; a game simply
+  offers overrides"). Trivia example: "a black backgrounnd with cards, and you could even import those
+  objets into a 3D world to get a trivia game where the cards / screen almost appear floating in midair
+  and can be shot". Extends `v0:D23` (component library beyond items).
+- **Art by folder convention + per-Game flavor preference — AGREED ("yes :)").** Replaces the
+  `representations` field in the item definition; the existing fallback chain applies inside each flavor.
+- **Tentative load rule (user: "maybe"):** "any defined objects _must_ define 2D + 3D copatible odels and
+  effecs in order to load". Open: must the author supply them, or does a framework-supplied default
+  satisfy it; and does "2D + 3D" also mean the DOM renderer.
 - **Still to talk through:** shareable effects / presentation assets (07-28, 08-03); currency as
   physical items (flat bills in a wallet) vs a metric; the "`<yourgame>:health`, not `health`" authoring note.
 
