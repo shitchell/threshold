@@ -1659,7 +1659,7 @@ decisions:
           - project:V4
   - id: D29
     name: Containers capability; Room-owned World Container; acquisition = atomic-move
-    rationale: user reasoning, (1) CONTAINERS factored in now on a gut feeling that a unique mechanic (a thing that holds things) may surface unique code considerations a design built around only apples+swords would miss, a variety of item types stress-tests whether the various mechanics are accounted for and designed for. The user was not sure it would be true, raised it, and Claude agreed it is worth including now. (This is the prototype-to-learn / YMNI instinct, deliberately include a DISSIMILAR item type early to force the model to hold up, the same spirit as the two deliberately-dissimilar POC games.) (2) INSTANCE-ID on every item, a cheap add that will almost certainly come up whenever we want to target a SPECIFIC instance of an item in the world. (3) ATOMIC-MOVE / no-cloning acquisition, Claude rationale the user endorsed (not separately recalled), moving the one instance (rather than copying) prevents dupe exploits and, because the server serializes the move, resolves races deterministically (two players grabbing one med-kit).
+    rationale: user reasoning, (1) CONTAINERS factored in now on a gut feeling that a unique mechanic (a thing that holds things) may surface unique code considerations a design built around only apples+swords would miss, a variety of item types stress-tests whether the various mechanics are accounted for and designed for. The user was not sure it would be true, raised it, and Claude agreed it is worth including now. (This is the prototype-to-learn / YMGNI instinct, deliberately include a DISSIMILAR item type early to force the model to hold up, the same spirit as the two deliberately-dissimilar POC games.) (2) INSTANCE-ID on every item, a cheap add that will almost certainly come up whenever we want to target a SPECIFIC instance of an item in the world. (3) ATOMIC-MOVE / no-cloning acquisition, Claude rationale the user endorsed (not separately recalled), moving the one instance (rather than copying) prevents dupe exploits and, because the server serializes the move, resolves races deterministically (two players grabbing one med-kit).
     maps_to:
       - project:V1
       - project:V2
@@ -1706,6 +1706,13 @@ decisions:
         by:
           name: Claude Code
           email: noreply@anthropic.com
+      - id: 52ca0955-7601-4544-8142-e2b5bb3a0b59
+        date: '2026-12-26T09:04:20.503Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D30
     name: Persistence via an ORM (swappable local <-> production DBs)
     rationale: user said, "I'd actually favor an ORM so that we can readily swap in local-friendly dbs or production-ready dbs."
