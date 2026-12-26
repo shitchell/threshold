@@ -73,12 +73,14 @@
 - **Merge checklist additions:** import `pending-patch-project.yaml` first; add the new requirement ids to
   D43/D44 (`?u_compat_default`) and D40 (`?u_state_everywhere`); verify on-demand rendering in R3F (D42
   assumes it); update design §8/§9a + GLOSSARY "Representation" for D42/D45; D28's quiz clause for D42.
-- **Versioning (user aside, 2026-12-26):** D46 semver (build metadata free-form) + USER REQUIREMENT
-  `?u_no_backcompat_v0` — no backwards compatibility in v0, "one self-consistent, coherent, clean version
-  that has no knowledge or traces of former/rejected paths". Same requirement exists in two other projects
-  (multi-orchestrai:U5, travel-app:U11) and not upstream → candidate for the personal library.
-- **Item dimensions (D47):** every item declares W×L×H; bulk = derived volume; Games/containers interpret.
-  Open: default the dimensions from the model's bounding box? carry mass too?
+- **Versioning (user aside, 2026-12-26):** D46 semver (build metadata free-form). The
+  no-backwards-compatibility-in-v0 requirement was promoted to the personal library the same day as
+  `code-common:CR3` (gvp-docs `20d60de`, pin bumped) and is now inherited, not restated here.
+- **Item dimensions (D47):** every item has W×L×H + mass; bulk = derived volume; Games/containers
+  interpret. Dimensions default from the model's bounding box, mass from material density × volume
+  ("yeah :D"). Stored in metres/kilograms.
+- **Units layer (D48):** stored metric, one units layer, imperial/metric is a user setting. Third instance
+  of "one canonical form, translate at the edge" (with D37 and the proposed personal principle below).
 - **Still to talk through:** the "`<yourgame>:health`, not `health`" authoring note; then the older open
   threads in §3.
 

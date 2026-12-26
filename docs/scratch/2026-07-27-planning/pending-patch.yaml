@@ -388,13 +388,13 @@ decisions:
         would_have_served:
         - code/common:CP3
 
-  # --- added 2026-12-26: versioning, item dimensions ---
+  # --- added 2026-12-26: versioning, item dimensions, units ---
   - id: D46
     name: Versions follow semver; build metadata is free-form
     rationale: Major / minor / patch mean breaking change / feature change / bugfix. user said (2026-12-26),
       "mostly semvar with major/minor/patch corresponding to breaking changes / feature changes / bugfixes
       respectively" and "you are free to implement build as you like if you like". Within v0 a breaking
-      change needs no compatibility work at all (the no-backwards-compatibility requirement, pending-patch-project.yaml).
+      change needs no compatibility work at all (code-common:CR3).
     tags:
     - process
     - coding
@@ -402,21 +402,26 @@ decisions:
     - project:V4
     - project:V7
     - project:G5
+    - me:code/common:CR3
   - id: D47
-    name: Every item declares its dimensions; bulk is the derived volume; each Game and container interprets
-      it
-    rationale: 'Every item declares width × length × height, and its bulk is the volume calculated from
-      them, for Games that do not care about specific dimensions. What bulk MEANS is up to each Game and
-      each container: a grid, a volume or weight limit, a rule on one dimension, or nothing at all. Asked
-      whether bulk should be a framework concept, user said, "yeah, i think all items should declare bulk
-      :) would it make sense to declare WxLxH? and then have a calculated volume field for your \"bulk\"
-      for games that don''t care about specific dimensions?" On thin items such as bills: "we could have
-      a game say \"if one dimension is below X, this containe (like a wallet) can hold infinitely many\"--
-      or it can impleent ore accurate dynamics where a wallet does in fact hold a lot but a caulcably finite
-      amount". Origin (2026-07-27): "a dollar doesn''t take up the same 1x1 grid that a metal can takes
-      up in inventory like in Unturned -- you should be able to fit many small bills into a wallet". Physical
-      currency then needs nothing special: a bill is an item with a quantity and a wallet is a container
-      (v0:D29).'
+    name: Every item declares its dimensions and mass; bulk is the derived volume; each Game and container
+      interprets them
+    rationale: 'Every item has width × length × height, and its bulk is the volume calculated from them,
+      for Games that do not care about specific dimensions. What bulk MEANS is up to each Game and each
+      container: a grid, a volume or weight limit, a rule on one dimension, or nothing at all. Asked whether
+      bulk should be a framework concept, user said, "yeah, i think all items should declare bulk :) would
+      it make sense to declare WxLxH? and then have a calculated volume field for your \"bulk\" for games
+      that don''t care about specific dimensions?" On thin items such as bills: "we could have a game say
+      \"if one dimension is below X, this containe (like a wallet) can hold infinitely many\"-- or it can
+      impleent ore accurate dynamics where a wallet does in fact hold a lot but a caulcably finite amount".
+      Origin (2026-07-27): "a dollar doesn''t take up the same 1x1 grid that a metal can takes up in inventory
+      like in Unturned -- you should be able to fit many small bills into a wallet". Physical currency then
+      needs nothing special: a bill is an item with a quantity and a wallet is a container (v0:D29). Authors
+      rarely type any of it: dimensions default to the bounding box of the item''s 3D model, and mass defaults
+      to the material''s density × volume (v0:D43), both overridable in the definition — asked whether to
+      default dimensions from the model and derive mass from the material, user said, "yeah :D". Stored
+      in metric (metres, kilograms), matching the engine''s one-unit-per-metre convention ("yeah, i can
+      dig").'
     tags:
     - design
     - state
@@ -425,6 +430,7 @@ decisions:
     - project:V2
     - project:P8
     - project:G1
+    - project:G3
     - v0:P10
     - v0:D29
     considered:
@@ -436,7 +442,34 @@ decisions:
         - project:V2
       A single abstract bulk number per item:
         description: 'Claude''s first proposal: one scalar, no dimensions.'
-        rationale: Superseded by the user's W×L×H proposal above, which keeps the scalar as a derived value
-          and lets a container reason about shape (a thin bill).
+        rationale: Superseded by the user's W×L×H proposal, which keeps the scalar as a derived value and
+          lets a container reason about shape (a thin bill).
         would_have_served:
         - me:personal:V1
+  - id: D48
+    name: Physical quantities are stored in metric and pass through one units layer; display units follow
+      a user setting
+    rationale: 'Every physical quantity (length, volume, mass) is stored in metric, and every place that
+      shows or accepts one goes through a single units layer, so switching between metric and imperial is
+      a user setting and not a change at each call site. user said (2026-12-26), "i''d go ahead and make
+      all metrics flow through some unified thingy so that it is painless in the code to flip between imperial
+      and metric based on user settings. but the base layer can be metric with imperial as a derived value
+      where convenient." The same shape as D37: one canonical stored form, translated at the edge.'
+    tags:
+    - coding
+    - design
+    maps_to:
+    - project:V4
+    - project:V11
+    - project:G5
+    - project:P2
+    - project:P12
+    considered:
+      Convert units ad hoc where they are displayed:
+        description: Each widget or message formats its own lengths and weights.
+        rationale: Not chosen — user said, "make all metrics flow through some unified thingy so that it
+          is painless in the code to flip".
+        would_have_served:
+        - me:personal:V1
+        conflicts_with:
+        - project:P2
