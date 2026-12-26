@@ -3850,7 +3850,7 @@ decisions:
           email: noreply@anthropic.com
   - id: D89
     name: Milestone 1 is a text-first vertical slice held in memory, and the build stops there for the owner's go-ahead
-    rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (.ai/STATE.md, "Milestone 1"; ARCHITECTURE.md section 11; PLAN.md sections 1 and 5). Milestone 1 is the server core, the authoring surface, `rounds`, the `text` world, a flat hub and the text client, with seven Games (trivia, the party game, the text adventure, a variant of each, and the hub). It is done when text clients can play the three Games end to end from the hub and an apple taken in the adventure buys a guess in trivia. Rule for the cut: the server core is built whole, because it must not be rebuilt (project:G5, project:V9); what no milestone-1 Game exercises is proven by fixture Games; spines and content are cut to what milestone 1 plays. There is no browser and no persistence: `Store` is in memory, a restart forgets everything, and the server says so when it starts. v0 is five milestones (2: persistence and the browser; 3: turns and board; 4: side-view; 5: the walkable hall and trading). Only the first is cut into chunks; each later one is cut when it is reached, from what the one before actually built (me:personal:P5). The stop is a default he can lift with "keep going": he gave no usage line. It answers his mandate to "build a comprehensive implementation plan in phases".'
+    rationale: 'Claude''s call, made 2026-12-26 while the owner was asleep (.ai/STATE.md, "Milestone 1"; ARCHITECTURE.md section 11; PLAN.md sections 1 and 5). Milestone 1 is the server core, the authoring surface, `rounds`, the `text` world, a flat hub and the text client, with seven Games (trivia, the party game, the text adventure, a variant of each, and the hub). It is done when text clients can play the three Games end to end from the hub and an apple taken in the adventure buys a guess in trivia. Rule for the cut: the server core is built whole, because it must not be rebuilt (project:G5, project:V9); what no milestone-1 Game exercises is proven by fixture Games; spines and content are cut to what milestone 1 plays. There is no browser and no persistence: `Store` is in memory, a restart forgets everything, and the server says so when it starts. v0 is five milestones (2: persistence and the browser; 3: turns and board; 4: side-view; 5: the walkable hall and trading). Only the first is cut into chunks; each later one is cut when it is reached, from what the one before actually built (me:personal:P5). The stop is a default he can lift with "keep going": he gave no usage line. It answers his mandate to "build a comprehensive implementation plan in phases". Refined 2026-12-26 by Claude, at the owner''s request of that day and while the build was running (docs/v0/PLAN.md, phase M1-P6; docs/v0/SETTINGS.md): milestone 1 gains a seventh phase after the slice described above, which builds the settings system (a registry, layered values, conditions, holds, a Game''s own settings, the text client''s `threshold settings`). The slice is proven as before, at the close of the sixth phase; milestone 1 is done when the settings phase is proven too, and the build stops there. The decision that says why the phase sits where it does is recorded beside this one.'
     tags:
       - process
     maps_to:
@@ -3879,6 +3879,13 @@ decisions:
       - id: 684a7311-0a23-453f-a306-4cc374c76b90
         date: '2026-12-26T14:33:45.913Z'
         note: Imported from 2026-12-26-surface-and-plan.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+    updated_by:
+      - id: 66b27e5d-81ff-42fd-ac58-bd884296f8a9
+        date: '2026-12-26T21:16:24.995Z'
+        rationale: Milestone 1 now has a seventh phase, settings, added on 2026-12-26 after the owner asked for high configurability and conditional settings. The description of the slice, the rule for the cut, the alternatives and the stop are unchanged; one paragraph is appended. Claude's edit; the owner has not reviewed it.
         by:
           name: Claude Code
           email: noreply@anthropic.com
@@ -4112,6 +4119,419 @@ decisions:
       - id: dbc55313-592c-462a-8dea-fcc60bee8aec
         date: '2026-12-26T14:33:45.913Z'
         note: Imported from 2026-12-26-surface-and-plan.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D98
+    name: Every setting is declared once, in a registry found by file, and a name the registry does not know is refused when it is loaded
+    rationale: 'Claude''s design, made 2026-12-26 at the owner''s request of that day, while the build of milestone 1 was running; he has not reviewed it (docs/v0/SETTINGS.md; docs/v0/ARCHITECTURE.md section 10). ARCHITECTURE.md N18; SETTINGS.md section 2. The owner asked for "a general rule of configurability for most things". A declaration is one file that gives the name, the type, the default, one line of meaning, the layers it may be set at, what a condition on it may read, when a new value is felt, and who chose the default. Code reads a setting only through the typed handle its declaration exports, so reading an undeclared setting, or one as another type, is a compile error, and no module keeps a default of its own. An unknown name, a value of the wrong type and a layer the setting may not be set at are refused when the server''s file is loaded or a command is sent, with the nearest valid name; this is the rule v0:D82 gives for the names a Game uses. A name in the namespace of a Game that is not installed only warns. `badSettings: skip` turns a refusal of the file into a diagnostic that players can read (v0:D50). Because each declaration records who chose its default, the text client can list the defaults the owner has not chosen.'
+    tags:
+      - coding
+      - design
+      - observability
+    maps_to:
+      - project:G5
+      - project:V3
+      - project:P2
+      - project:P15
+      - me:code-common:CP5
+      - me:code-common:CP9
+      - project:P18
+      - v0:D82
+      - v0:D50
+    considered:
+      A free-form settings object read by key:
+        description: Any key is accepted; each reader supplies its own default.
+        rationale: A misspelt name is silently the default, the defaults are scattered through the code, and there is nothing to list or explain.
+        conflicts_with:
+          - project:P2
+          - me:code-common:CP9
+      Check a name only where it is read:
+        description: Load any file; fail when the code asks for a name it does not find.
+        rationale: The mistake surfaces in the middle of play, on the path that happens to read it, and not when the file is loaded.
+        conflicts_with:
+          - project:P15
+      Warn about an unknown name and carry on:
+        description: The entry is ignored and a warning is logged.
+        rationale: 'A setting the owner wrote is then silently not applied. It is kept as a choice, not as the default: `badSettings: skip`.'
+        conflicts_with:
+          - me:personal:R2
+    origin:
+      - id: c86b38b2-5b76-443c-9be5-9d2f1efcf9d3
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D99
+    name: A setting's value is the nearest layer's — the Room, its Game, the Realm, the server's file, the default — and a condition never lifts an entry above a nearer layer
+    rationale: 'Claude''s design, made 2026-12-26 at the owner''s request of that day, while the build of milestone 1 was running; he has not reviewed it (docs/v0/SETTINGS.md; docs/v0/ARCHITECTURE.md section 10). ARCHITECTURE.md N19; SETTINGS.md section 3. It builds out what was already decided: settings live in the server''s file, and a Realm''s settings are its node''s shared state, read up the tree (v0:D34, ARCHITECTURE.md N12). The Realm, each Game and each Room are nodes; a node''s entries live in its shared state; the server''s file is the root above the Realm and the declarations are below everything. A read walks outward from where it is made and stops at the first layer that has an entry that counts. Inside one layer the latest entry that counts wins, and an entry with no condition always counts. Per-Game values are the Realm owner''s entries at that Game''s node. A surface''s own values come first for the few settings that belong to the viewer (project:P17). The rule is one sentence, so the text client can say for any value which entry won and why each other one lost.'
+    tags:
+      - architecture
+      - state
+      - design
+    maps_to:
+      - project:G5
+      - project:V4
+      - project:V3
+      - v0:D34
+      - v0:P13
+      - v0:D11
+      - project:P17
+    considered:
+      A conditional entry beats an unconditional one, whatever its layer:
+        description: Treat having a condition as being more specific.
+        rationale: A Realm-wide rule would then override what the owner set for one Game or one Room, and explaining a value would need two orderings.
+        conflicts_with:
+          - project:V4
+      The most specific condition wins:
+        description: Rank conditions by how many things they test.
+        rationale: Specificity of arbitrary conditions has no definition two readers would agree on.
+      Within a layer, the first-written entry wins:
+        description: Later entries only fill gaps.
+        rationale: A value set at run time is the newest and is the one the owner means; VS Code reads its rules from the last one back for the same reason.
+      A settings object beside the node tree:
+        description: Keep run-time settings in a structure of their own.
+        rationale: A second scoping mechanism next to the read-up tree the owner asked to have built up front (v0:D34).
+        conflicts_with:
+          - v0:D34
+    origin:
+      - id: 82550929-b870-450b-aa92-859dc1377e83
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D100
+    name: 'A setting may be conditional, in a small total expression language in the style of VS Code''s when clauses: it compares and does not compute'
+    rationale: 'The owner asked for it (2026-12-26): "i also generally love configurataion systems like VScodes where you have a small expression language and can configure settings to be true only when certain conditions are met. i''d look at impleenting that". The grammar and its limits are Claude''s design of the same day, which he has not reviewed (ARCHITECTURE.md N20; SETTINGS.md section 4). A condition is a comparison, or comparisons joined by &&, || and !, over declared variables and literal values, with `in` for lists. It is typed against the variable catalog when it is loaded, so every error is reported then, in plain words that name the place and the fix. It has no loop, no call, no arithmetic and no name a user can define, and every variable always has a value, so evaluating one cannot fail, cannot run long and cannot change anything. The parser is pure TypeScript in the shared module, so a browser can check a condition as it is typed (v0:P8); only the server evaluates (v0:P5).'
+    tags:
+      - design
+      - coding
+    maps_to:
+      - project:G5
+      - project:V3
+      - project:V10
+      - project:P15
+      - v0:P8
+      - v0:P5
+      - project:P18
+    considered:
+      A JavaScript function in the settings file:
+        description: The file is TypeScript already; let a value be `(ctx) => …`.
+        rationale: It can loop, throw and reach anything; it cannot be typed at a prompt, stored with the Realm, printed back, or explained entry by entry.
+        would_have_served:
+          - project:V3
+        conflicts_with:
+          - project:V5
+          - v0:P5
+      An existing rule language (JSONLogic, CEL):
+        description: Adopt a published expression format and a library for it.
+        rationale: A dependency to install and trust for a grammar of a dozen rules, with error messages that are not ours to word. JSONLogic is JSON to be typed by hand at a prompt; the owner named VS Code's form.
+      Arithmetic and computed values from the start:
+        description: Let a condition add and multiply, and let a value be an expression (five seconds for each player).
+        rationale: About 2,500 tokens with unit-aware types and their errors, for a need that can be written as cases today. The grammar keeps the place for it, and names already lex without spaces round a hyphen, so adding it changes no written condition (me:personal:H10).
+        would_have_served:
+          - project:V3
+    origin:
+      - id: 60877aad-6a14-4df1-af9d-fbc0a00e5c58
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D101
+    name: Conditions and holds refer only to variables that a catalog declares, each with a type and one line
+    rationale: 'The owner (2026-12-26): "have that settings config have access to some global variables to be able to easily manipulate various things (like a setting which pins player health to 100 by way of exposing realistic objects/variables)". The catalog itself is Claude''s design of the same day, which he has not reviewed (ARCHITECTURE.md N21; SETTINGS.md section 5). The objects are server, realm, game, room, traveler, surface and time. Each variable is one declaration — a path, a type, a sentence, whether it can be held, and the function that reads it from the server''s state — in one file per object, found by file. A traveler exposes a name, health and the other metrics, the conditions carried, and what is carried in outline. Amounts are on the stored scale (v0:D37), so 100 is full health in every Game. A name that is not in the catalog is refused when the entry is loaded, with the nearest one, and the text client lists the catalog. What a subject lacks reads as zero, false or empty, which is the contract''s own rule for a Thing.'
+    tags:
+      - design
+      - state
+      - observability
+    maps_to:
+      - project:G5
+      - project:V10
+      - project:V4
+      - project:P2
+      - v0:D82
+      - v0:D37
+      - v0:D73
+    considered:
+      Raw paths into the server's state:
+        description: Let a condition name any field of any object the server holds.
+        rationale: Every settings file would depend on internal shapes, nothing could be type-checked or listed, and a refactor would break the owner's file.
+        conflicts_with:
+          - project:G5
+      The rule context that a Game's rules read:
+        description: Reuse `Ctx` (who, target, state, round).
+        rationale: It exists only inside one action of one Game. A setting is read outside any action, and across Games.
+    origin:
+      - id: 867b009b-f895-4aee-a996-9ba55c367007
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D102
+    name: A setting is decided on the server at the moment it is used, held values are decided again only between units, and every value can say which entry won
+    rationale: 'Claude''s design, made 2026-12-26 at the owner''s request of that day, while the build of milestone 1 was running; he has not reviewed it (docs/v0/SETTINGS.md; docs/v0/ARCHITECTURE.md section 10). ARCHITECTURE.md N22; SETTINGS.md sections 6 and 9. A client sends the text of a condition and never a verdict (v0:P5). A setting is read when it matters and evaluated then, so it is always current and nothing is scheduled. What is held over time — holds and views — is decided again at three moments only: after a unit commits in a Room, when the clock passes a minute while an entry in force reads the time, and when a settings command is accepted or a traveler enters or leaves the Realm. A unit runs to completion (v0:D52), so nothing is re-decided inside one. Each declaration says when a new value is felt. `explain` is the same walk as a read, kept: each entry tried, whether it counted, and the value of each variable it read. The text client prints it (`threshold settings explain`), which is how an agent or a player learns why a value is what it is (project:U7).'
+    tags:
+      - architecture
+      - state
+      - observability
+    maps_to:
+      - project:G5
+      - project:V5
+      - project:U7
+      - project:P11
+      - v0:P5
+      - v0:D52
+      - v0:D93
+      - v0:D77
+    considered:
+      Decide in the client:
+        description: Send the entries and let each client evaluate them.
+        rationale: A client would then hold a rule, and two clients could disagree.
+        conflicts_with:
+          - v0:P5
+      Re-decide everything on a timer:
+        description: Evaluate every conditional entry every second.
+        rationale: Stale between ticks, and work when nothing has changed.
+      Re-decide inside a batch, the moment a variable changes:
+        description: Treat a setting as live within a unit.
+        rationale: The rules of a unit would change part-way through it.
+        conflicts_with:
+          - v0:D52
+    origin:
+      - id: 90d440ad-60bc-4032-a383-c6af5a4e1536
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D103
+    name: A hold is a setting that the dispatcher enforces with an ordinary effect inside the same batch; rules never see it
+    rationale: 'The owner''s example (2026-12-26): "a setting which pins player health to 100 by way of exposing realistic objects/variables". How it is done is Claude''s design of the same day, which he has not reviewed (ARCHITECTURE.md N23; SETTINGS.md section 7). A hold is a setting named pin., floor. or cap. and a variable the catalog marks as holdable: equal to, at or above, at or below. After a batch''s own effects have applied and before it commits, the dispatcher appends one `set` effect for each held value the batch left off its hold. That effect is applied, recorded and printed like any other and belongs to the same all-or-nothing batch (v0:D52); a batch that fails gets none. Rules stay pure and never read a hold (v0:P6). Triggers judge the committed, held state, so health held at 100 raises no elimination and nothing is special-cased. When a hold begins to apply and no batch is at hand, the server raises an action whose batch is that one effect, as a clock raises one. When a hold ends, nothing is put back (project:P16). The dry run includes the pass, so the door and the command list stay true (v0:D78). Like the amendment for `fx.raise` (ARCHITECTURE.md N14), this keeps the reason of v0:D53 and departs from its letter: the first sentence of v0:D53 says that consequences triggered by a batch do not join that batch, and the hold''s `set` is such a consequence and joins it. It runs no rule, raises nothing and writes a value that was checked when the hold was set, so no cascade starts inside the batch and nothing is left half-finished; every consequence that runs a rule still runs after the commit. Holds whose conditions set each other off would raise hold actions without end, outside the follow-on budget, which counts inside one unit: the server counts them for each traveler and stops at `holdChainBudget` with a diagnostic.'
+    tags:
+      - architecture
+      - state
+      - crossover
+    maps_to:
+      - project:G5
+      - project:V9
+      - project:P2
+      - v0:P6
+      - v0:D52
+      - v0:D53
+      - v0:D54
+      - v0:D78
+      - project:P16
+    considered:
+      Put the value back as a follow-on batch:
+        description: Let the batch commit, then correct the value.
+        rationale: The trigger on the changed value is already queued by then (v0:D53), so a traveler held at full health would still be eliminated.
+        conflicts_with:
+          - project:V9
+      Refuse each write to a held value:
+        description: The effect ends "not applicable" when its target is held.
+        rationale: A fourth meaning for v0:D54's three outcomes, and it cannot express a floor or a cap, where part of the change must land.
+        conflicts_with:
+          - v0:D54
+      Clamp silently where the metric is written:
+        description: The metric module refuses to move past the hold.
+        rationale: 'A change of state that is not an effect: nothing in the log, and nothing to tell the traveler.'
+        conflicts_with:
+          - v0:P6
+          - project:V5
+    origin:
+      - id: e1898174-6b01-4d79-8fc2-030878a82955
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D104
+    name: 'In v0 a Realm owner''s hold binds in every Game: the Game''s rules decide what happens, the hold decides the held value, and the traveler is always told'
+    rationale: 'FLAGGED FOR THE OWNER''S REVIEW: it sets aside three things he has said — v0:D41 (for the nearest case he decided, he chose the other way), v0:D38 and half of project:U5 — each named below. Claude''s design, made 2026-12-26 at the owner''s request of that day, while the build of milestone 1 was running; he has not reviewed it (docs/v0/SETTINGS.md; docs/v0/ARCHITECTURE.md section 10). ARCHITECTURE.md N24; SETTINGS.md section 7. Every effect a Game''s rules return is applied, and a hold cannot change, skip or reorder a rule; then the hold puts back the one value it holds. So project:P8 stands for the rules, and the Realm''s owner has the last word on a value he chose to hold in his own Realm. A Game cannot refuse a hold in v0. For carried conditions the owner chose that the Realm may switch one on and the Game may still refuse (v0:D41), saying "i think 2 for now but i''d leave the door open for 3 later"; a hold takes that binding level now, and only for holds. Reasons: a hold is the Realm owner''s own named switch and not content that arrives from another Game; his example is "a setting which pins player health to 100", and a pin a Game could refuse would fail in the Games where it is wanted; operator settings already bind every Game (the minting cap, the text allowance). Carried conditions keep v0:D41 unchanged. The hold''s `set` is the Realm''s own write, admitted by the ownership check of v0:D38 for that origin only; it gives no Game the right to write another''s metric. That is still a departure from v0:D38, where he asked that a Game could "register its in-game metric as unwritable outside of its world": with the default reach, the Realm''s hold writes such a metric. Against project:U5: a hold works in every Game with no work by the Game, which is its first half; its second half lets a Game personalize by "opting-out of or refusing to handle certain things outside of the minimum core", and in v0 a Game cannot opt out of a hold. The other reading is one setting away: `holdsReach: shared` limits holds to values the Realm shares, so that a Game refuses a hold by owning the value, which restores v0:D38 and gives the opt-out of project:U5. A hold is always shown: on the door card, on the status line and as an event line.'
+    tags:
+      - design
+      - state
+      - crossover
+    maps_to:
+      - project:G1
+      - project:V3
+      - project:V5
+      - project:P8
+      - project:U5
+      - v0:D41
+      - v0:D38
+      - v0:D46
+      - implementations/v0:D103
+    considered:
+      A Game may refuse a hold:
+        description: 'The shape of v0:D41''s second option: the Realm sets it and the Game keeps the last word.'
+        rationale: It needs a second new key in the contract, and it defeats the owner's example in exactly the Games built to hurt. Whether a hold applies is decided in one function, so a Game's word is one more link if he wants it.
+        would_have_served:
+          - project:P8
+      Holds reach only values the Realm shares, by default:
+        description: A Game's own metrics, a Room's score and borrowed health are out of reach unless the owner widens it.
+        rationale: 'In a match the health that counts is the Room''s borrowed health, so "pin health to 100" would do nothing in the quiz with hearts. Kept as the setting `holdsReach: shared`.'
+        would_have_served:
+          - project:P8
+          - v0:D38
+    origin:
+      - id: 64b5b194-8d2f-4aa4-aad8-2bc749b53837
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D105
+    name: A Game exposes a tunable value by naming where it is written in its own definition, and the Realm's value is applied as a patch when a Room starts
+    rationale: 'Claude''s design, made 2026-12-26 at the owner''s request of that day, while the build of milestone 1 was running; he has not reviewed it (docs/v0/SETTINGS.md; docs/v0/ARCHITECTURE.md section 10). ARCHITECTURE.md N25; SETTINGS.md section 8. A Game writes `settings: { name: { at: ''rounds.steps.guess.lasts'' } }`: a path to a number, a string or a yes/no in its own definition. What is written there is the setting''s type and its default, and the Realm sees it as <game>:<name>. The Realm owner''s value becomes a patch applied with `extend` (v0:D70), which is already how the contract makes a variant; every step of the loader runs on the result when the value is set, and a refusal refuses the change with the loader''s own reason. The patched definition is used for each Room that starts afterwards and at a rematch; an open Room keeps the definition it started with. A value a rule needs is written in `state` and read as c.state.<key>, which the contract already types, so a rule stays pure. Any written value is reachable by its path as well, so a Game that declared nothing can still be tuned (`gamePaths`, on by default). The contract gains one optional key, `settings`, and one interface; no existing key changes, and the proof Games compile as before (checked 2026-12-26: seven folders at 0 errors, the hub at its one known error, `mistakes` at 29). The door card says what the Realm changed.'
+    tags:
+      - design
+      - coding
+      - state
+    maps_to:
+      - project:G3
+      - project:V1
+      - project:V3
+      - project:P8
+      - v0:D61
+      - v0:D70
+      - v0:D82
+      - v0:D87
+    considered:
+      A setting() reference inside data fields:
+        description: '`lasts: setting(''secondsPerQuestion'')` wherever a value may be tuned.'
+        rationale: 'Every data field of the contract would have to accept a reference: a change to existing types, against the rule that the contract only gains optional keys.'
+        conflicts_with:
+          - v0:D87
+      The settings in a rule's context:
+        description: Rules read `c.settings.pointsPerRight`.
+        rationale: To be typed it needs a third type parameter through game(), Rule and Ctx, which touches every proof Game; untyped it gives up v0:D72. Room state already carries a value to a rule.
+        conflicts_with:
+          - v0:D72
+      A file beside the game file:
+        description: Declare tunables in a `settings.json` found by folder.
+        rationale: The Game is then no longer one plain object, and a variant would not inherit them through extend.
+        conflicts_with:
+          - v0:D61
+      Change an open Room at once:
+        description: Apply a new value to Rooms in play.
+        rationale: It would re-time running clocks and re-shape state under the players. The next Room, or a rematch, is a boundary everyone can see.
+    origin:
+      - id: 76d9a4f8-1b87-433d-b9db-19df763b6700
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D106
+    name: The Realm's owner is whoever presents the owner key that the server writes when it starts; there is no account
+    rationale: 'Claude''s design, made 2026-12-26 at the owner''s request of that day, while the build of milestone 1 was running; he has not reviewed it (docs/v0/SETTINGS.md; docs/v0/ARCHITECTURE.md section 10). ARCHITECTURE.md N26; SETTINGS.md section 3. v0 has no accounts and never requires one (project:U1, v0:D13), so "the Realm''s owner" needs a meaning that is not a login. The server makes a random key when it starts and writes it beside its address in the home folder of whoever started it; a client that presents it may set the Realm''s, a Game''s and a Room''s layers. Whoever started the server can therefore tune it with no further step, and a friend on the LAN, who has only the address, can list and explain and cannot set. `whoSetsRealm` opens setting to every traveler, or closes it so that only the server''s file speaks. A traveler may always set the few settings that belong to their own surface. A key is a capability: when accounts exist, an account can hold it. A client presents the key when it connects. A command that writes a shared layer comes either from a traveler''s own surface, where it passes the primary check of v0:U1 like any state-changing message, or from an owner connection: one that presented the key and belongs to no session, as a stage belongs to none, has no traveler, and may send settings commands and nothing else. Both checks of v0:U1 stand as written for every session; that an owner connection is outside them is Claude''s reading of v0:U1, which the owner has not seen. The scenario runner gives the key to `owner` lines only, in real-process runs too.'
+    tags:
+      - identity
+      - design
+    maps_to:
+      - project:U1
+      - project:V11
+      - project:G4
+      - v0:U1
+      - v0:D14
+      - v0:D13
+      - v0:D92
+    considered:
+      A traveler's name:
+        description: Name the owner in the settings file.
+        rationale: A name is chosen freely by anyone and proves nothing.
+      The first traveler to join:
+        description: Whoever connects first owns the Realm.
+        rationale: A race, and at a party the wrong person wins it.
+      The dev channel:
+        description: Set settings through the channel tests use to read the truth.
+        rationale: It exists only on a server started for development and may change nothing but the clock (v0:D92).
+        conflicts_with:
+          - v0:D92
+      Accept a settings command only from a session's primary surface:
+        description: No owner connection; the owner tunes the Realm as one of its travelers.
+        rationale: It keeps the letter of v0:U1 with nothing to read into it, but the owner must then enter his Realm as a traveler to tune it, and that traveler stands in the hub and is counted. Which connection may send a settings command is one check at intake, so this is one change if he reads v0:U1 that way.
+        would_have_served:
+          - v0:U1
+    origin:
+      - id: e6a7d6b0-e0ff-4e8c-8bc0-63ff3a4a395b
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D107
+    name: Every default that Claude chose for v0 without the owner is a named setting, or carries a written reason why it is not
+    rationale: 'The owner (2026-12-26): "a general rule of configurability for most things, ESPEcIALLY if you have to ask or make a decision without my input". The audit that applies it is Claude''s, of the same day, and he has not reviewed it (SETTINGS.md section 10). It walks every default Claude chose in ARCHITECTURE.md sections 2, 4 and 10, the rulings of sketch round 2, PLAN.md section 8 and the numbers written elsewhere, and gives each either the setting that now controls it or the reason it has none. The reasons are of four kinds: it is the owner''s own decision or requirement; a rule may rely on it, so changing it changes what every Game means; it guards an invariant; or it is how the build is run and not what the product does. A test fails when product code holds a duration or a quantity as a literal outside the registry, unless a file names the place and its reason. `threshold settings --unreviewed` lists the defaults that are still Claude''s.'
+    tags:
+      - process
+      - design
+      - observability
+    maps_to:
+      - project:G5
+      - project:V3
+      - project:V5
+      - project:R6
+      - project:P15
+      - project:P18
+      - implementations/v0:D98
+    considered:
+      Make everything a setting:
+        description: Expose every constant and every semantic choice.
+        rationale: A switch on something a rule relies on, such as the order of actions in a tick, would make every Game mean two things, and each would need its own proof.
+        conflicts_with:
+          - project:V9
+      Only the settings ARCHITECTURE.md's table already had:
+        description: Keep the eleven and add more as they are asked for.
+        rationale: It leaves most of the unattended choices fixed, which is the case the owner singled out.
+        conflicts_with:
+          - project:P18
+    origin:
+      - id: eae5e050-b04e-465e-8d92-95b0e5568c0f
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: D108
+    name: The settings system is built as a seventh phase of milestone 1, after the slice is proven, and the contract's new key is added by a chunk of that phase
+    rationale: 'Claude''s design, made 2026-12-26 at the owner''s request of that day, while the build of milestone 1 was running; he has not reviewed it (docs/v0/SETTINGS.md; docs/v0/ARCHITECTURE.md section 10). ARCHITECTURE.md N27; PLAN.md, phase M1-P6 and section 8. The build of milestone 1 was in its first phase when the owner asked. The phase is nine chunks (M1-35 to M1-43, about 63k tokens written and about 153M of spend) and runs after M1-P5, so no chunk id, file or order of the six running phases changes, and the first thing the owner plays has the settings he asked for. Milestone 1 now ends after it, and the build still stops at the end of milestone 1 (v0:D89). The cold play (v0:D97) stays at the close of M1-P5: the project manager reads its server once more when it proves that phase and then stops it, and the end-of-milestone checklist reads that record. The seven acceptance outcomes are proven a second time at the close of the settings phase. That phase''s closing chunk adds a cold run of the settings commands by a fresh agent, printed and not gated. The contract''s optional `settings` key is applied by a chunk, from a patch file checked in with the plan, together with the regenerated package types: a test compares the two copies of the contract (v0:D87), so changing one of them in the plan''s own commit would turn the running build red.'
+    tags:
+      - process
+    maps_to:
+      - project:G5
+      - project:V9
+      - project:U7
+      - v0:D89
+      - v0:D87
+      - v0:D97
+      - me:personal:P5
+    considered:
+      Fold the settings work into the phases already running:
+        description: Add registry, conditions and holds to the chunks that touch each area.
+        rationale: It changes chunks that agents are building against now, and it puts a dispatcher change into the dispatcher's own first proof.
+        conflicts_with:
+          - project:V9
+      Leave it for milestone 2:
+        description: Build settings with persistence and the browser.
+        rationale: The build stops after milestone 1 for his go-ahead, so his first playtest would have no settings, at the time he says he is working out what he likes.
+      Change the contract file in the plan's own commit:
+        description: Add the key to docs/v0/threshold.d.ts when the plan is merged.
+        rationale: The package types are generated from that file and a test compares the two; merged into the running build, it fails every chunk's gate until someone regenerates them.
+        conflicts_with:
+          - v0:D87
+      A second whole cold play after the settings phase:
+        description: Run the fresh-agent play-through again at the end.
+        rationale: The phase adds no Game, and every Game is played again from the hub to a result through real processes by the phase gate. A cold run of the settings themselves tests what is new.
+    origin:
+      - id: d2a98887-2a93-4e38-8ad5-bd15971f289c
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
         by:
           name: Claude Code
           email: noreply@anthropic.com

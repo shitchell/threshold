@@ -16,7 +16,8 @@ All of these are inside your worktree.
 2. `.ai/guardrails.md` — its live entries: mistakes this build has already paid for.
 3. `.ai/testing-strategy.md` — section 3 is your routine; section 4 is what to do when a check cannot be met.
 4. `docs/v0/PLAN.md` — section 2 and your chunk's entry only (`grep -n '^## \|^#### <chunk id>' docs/v0/PLAN.md`).
-5. What the entry names, and only that: sections of ARCH or TESTING, a ruling, parts of the contract.
+5. What the entry names, and only that: sections of ARCH, TESTING or SETTINGS (`docs/v0/SETTINGS.md`), a ruling,
+   parts of the contract.
 6. On a later dispatch, a review or a break: `.ai/progress/chunks/<chunk id>*` — the results and reviews so far.
 
 Do not read `.ai/STATE.md`, other chunks' entries, `docs/plans/`, `docs/agents/` or `packages/`.
@@ -102,7 +103,7 @@ exception proposed: <a gate exception in its five parts — or none>
 verdict: <buildable | high finding>
 q1 tests that cannot fail: <test ids, or none> of <n> new tests
 q2 Check lines without the right test: <which, or none> of <n>
-q3 departures from the contract or the ARCH section: <n>
+q3 departures from the contract or the ARCH or SETTINGS section: <n>
 - [<high|medium|low>] <category> · <file:line> · <what, in one line> · surfaces: <next run | after later chunks> ·
   preventable by <brief|plan|contract|testing|none>: "<the sentence that would have prevented it>" · scope: <this-chunk|this-project|any-project>
 round 1 findings: <id: closed | open, one line each>                      (round 2 only)

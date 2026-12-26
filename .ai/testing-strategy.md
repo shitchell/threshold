@@ -112,4 +112,5 @@ The cold player is not asked for a `used:` line: a `threshold usage` call would 
    `- [cannot]`.
 4. It does **not** run `threshold down`. The server stays up, and the manager writes both homes into
    `.ai/reports/M1-P5.md` (the report it returns has no line for them): the PM reads them there, runs the same `gate
-   phase` command against the same server in its last checklist (PLAN section 6), and then stops it.
+   phase` command against the same server when it proves M1-P5 (`.ai/agents/pm.md` section 6), and then stops it.
+   Milestone 1 goes on to M1-P6, which needs no such server.

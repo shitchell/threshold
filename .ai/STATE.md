@@ -58,7 +58,7 @@ modules / language". Recorded as `project:U7` + `v0:D60`.
 | 1 Design | done — owner closed the design conversation 2026-12-26 | decisions `v0:D1`–`D60`, 8 user requirements, in `.gvp/` |
 | 2 Guiding | **partial** | library merged and de-duplicated against upstream; **convergence + coherency workflows NOT run** (ai-infra's blind-reconstruction bar is unmet — decide in step 4 whether it is worth its cost; `F-08` warns against mechanism before value) |
 | 3 Specify | done | two sketch rounds → `docs/v0/threshold.d.ts`, type-checked against proof games; `docs/v0/ARCHITECTURE.md`. ai-infra's three-lens pre-flight was **not** run as such; the owner's one-agent coherence review stood in for it |
-| 4 Prepare | done | `.ai/` slots filled; `docs/v0/PLAN.md` cuts milestone 1 into 6 phases and 34 chunks with runnable checks |
+| 4 Prepare | done | `.ai/` slots filled; `docs/v0/PLAN.md` cuts milestone 1 into 7 phases and 43 chunks with runnable checks (the seventh, M1-P6 settings, was added 2026-12-26 at the owner's request; design in `docs/v0/SETTINGS.md`) |
 | 5 Gate | inside the build | gates are built and each proven to bite in phase M1-P0 (chunks M1-02, M1-06), so they have something to bite on (`F-08`) |
 | 6 Build | **running** | milestone 1, by the PM |
 | 7 Reflect | not started | due at milestone 1's close |
@@ -69,6 +69,13 @@ modules / language". Recorded as `project:U7` + `v0:D60`.
 **The PM is running milestone 1** as a background subagent of the top session (launched
 2026-12-26; brief `.ai/agents/pm.md`). It launches one phase manager per phase, which launches
 workers. The top session does not supervise or poll.
+
+**But the top session must relay.** Observed 2026-12-26: once the PM has ended a turn with no live
+agent child (its manager had paused on a backgrounded shell command), the harness treats the PM as
+finished, and every later notice from that manager — including its final report — comes to the top
+session, not to the PM. The PM then sits idle (it did, for 85 minutes, at the M1-P0 close). So: when
+a phase manager's notice arrives here, send it on to the PM at once with SendMessage. To pause or
+move the build, see `.ai/PAUSE-AND-MOVE.md`.
 
 When the PM returns (its last message has a fixed shape — see section 11 of its brief):
 
@@ -100,23 +107,34 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Open decisions needing the human
 
-None blocks the build; each has a default in force, chosen by Claude. He had signed off before any
-was asked.
+**Answered by the owner on 2026-12-26 (~14:10), in the top session's conversation:**
 
-1. **⚑ The six core things (`project:U4`).** Ruling R1 lets a Game's declared spine answer them; the
-   loader prints the six and the door shows them. Default in force: as ruled. The stronger form —
-   every Game writes all six — is one server setting, `requireWrittenCore`, not a rebuild.
-2. **Go-ahead after milestone 1, and a usage line.** The build stops at the end of milestone 1.
-   Milestone 1 is estimated at ~570M tokens of spend (cache reads included); it stops itself past
-   730M. Both numbers are Claude's; he gave none. "keep going" lets milestones 2–5 run.
-3. **Arriving at a Game with 0 health.** Default in force: `v0:D46` — the door warns, the traveler
-   confirms, the trigger fires on entry. No milestone-1 Game uses real health, so it cannot bite yet.
-4. **GitHub.** Nothing has ever been pushed; the whole history is on this machine only. No agent
-   pushes. A refusing `pre-push` hook would make that certain, but it changes his repository
-   configuration, so none was installed (`.ai/residue.md` B-13).
-5. **`fx.raise` and `v0:D53`.** The surface lets a rule raise a follow-on action; D53 said follow-ons
-   come only from declared triggers. The patch rewords D53 to "declared raisers". D52–D58 were
-   accepted briefly and late, so he should see this.
+- The six core things (`project:U4`, ruling R1): stays as ruled, with the `requireWrittenCore` setting —
+  "i'm good either way, dealer's choice :p as long as it's configurable, we can see how it works once i play".
+- Stop after milestone 1, and no spend cap on it: "milestone 1 is good. i wouldn't put a cap on it."
+  (Also: "i'm not super concerned about the token cost :) we get 2x usage".)
+- GitHub: "yeah, go ahead and push whenever". The top session pushes; build agents never do.
+- Arriving at a Game with 0 health: the `v0:D46` default stands — "perfect :)".
+- Configurability, as a general rule (~14:30): "high high high configurability is awesome ... a general rule
+  of configurability for most things, ESPEcIALLY if you have to ask or make a decision without my input".
+  In force as rule 11 of `.ai/implementer-brief.md`, `project:P18`, and the settings phase M1-P6.
+
+**Still open; each has a default in force, chosen by Claude. None blocks the build.**
+
+1. **A Realm owner's hold binds in every Game.** A setting such as `pin.traveler.health = 100` (his own
+   example) holds in every Game and a Game cannot refuse it. That sets aside his choice for carried
+   conditions in `v0:D41`, his words in `v0:D38` and half of `project:U5`. The other reading is one
+   setting, `holdsReach: shared`. An answer before chunk M1-40 is cut costs nothing.
+2. **Who may send a Realm settings command.** As designed, the Realm owner's keyed `threshold settings set`
+   may come on a connection that belongs to no session and is not asked the primary-surface check of
+   `v0:U1`. The alternative: accept it only from a session's primary surface. Setting: `whoSetsRealm`.
+3. **`fx.raise` and `v0:D53`.** The surface lets a rule raise a follow-on action; D53 said follow-ons come
+   only from declared triggers; the library now says "declared raisers". D52–D58 were accepted briefly and
+   late, so he should see this.
+4. **A `pre-push` hook** that refuses pushes from build agents would make "agents never push" certain. It
+   changes his repository configuration, so none was installed (`.ai/residue.md` B-13).
+5. **The new principle `project:P18`** reads as personal guidance; promoting it to his personal library is
+   his call.
 6. **At his first playtest:** whether the text client's terseness and wording suit him.
 
 ## Known-broken / in flight

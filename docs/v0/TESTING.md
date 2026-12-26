@@ -34,6 +34,7 @@ harness to keep in step.** (`project:U7`, `v0:D60`, ARCH 6)
 | record | `threshold record <file.scn>` | Writes everything this home folder did since `up` as a scenario file. Recording is always on; nothing has to be planned. |
 | replay | `threshold run <file.scn>` · `threshold run --keep [--until N] <file.scn>` | Plays the file and checks its assertions; with `--keep`, plays it and leaves the server up at that point. |
 | follow, or play as a person | `threshold watch --as NAME` · `threshold stage <code>` · `threshold play --as NAME` | A companion surface of that session; a Room's public screen (neither can act); the line-mode session of ARCH 6.6. |
+| tune the Realm (from M1-P6) | `threshold settings [--as NAME]` · `settings explain <name>` · `settings set <name> <value> [when <condition>] [for …]` · `settings unset …` · `settings variables` | Lists the settings that differ from their default; says which entry decided a value and why; sets or takes back one entry, for the Realm, one Game, one Room or the caller's own surface; lists what a condition may read. Setting needs the owner key, which `up` leaves in this home folder. Section 2 has the tool; `docs/v0/SETTINGS.md` section 9 has every form. |
 | learn all of this | `threshold help` | The tool card: every command above, one line each, at most 40 lines. A worker's brief says "run `threshold help` first" and repeats none of it. |
 | read the verdict | the exit code | Clients: 0 accepted, 1 refused (the reason is printed), 2 usage or connection, 3 `wait` timed out. `run` and `gate`: 0 all passed, 1 something failed or nothing was asserted, 2 usage, 3 something was skipped and nothing failed. |
 
@@ -86,8 +87,8 @@ clock moved between two commands, and the author adds the few assertion lines th
 
 ## 2. The tools to build
 
-**Nine small tools in M1 (about 10k tokens of code on top of ARCH's 140k) and three more when the browser arrives
-(section 6). Each replaces a habit that costs calls, since cost ≈ turns × context, and each has a "done when".**
+**Nine small tools in the first six phases of M1 (about 10k tokens of code on top of ARCH's 140k), a tenth,
+`threshold settings`, with the settings phase (M1-P6), and three more when the browser arrives (section 6). Each replaces a habit that costs calls, since cost ≈ turns × context, and each has a "done when".**
 
 ### `threshold run` and `record` — the scenario runner (M1, the chunk after the text client's `do`; ~3.6k)
 
@@ -105,6 +106,9 @@ on what each traveler was shown. A scenario file is plain lines:
 | `  bo + text` (also `-`, `~`) | The same, on what bo would be shown next (bo's backlog, which this consumes). |
 | `  can guess B` · `  cannot consume apple` | The sender's command list offers it now; does not. |
 | `  @ ada.guesses = 2` · `@ ada.inventory has apple` · `@ room.phase = resolved` | Server truth, read through `inspect`. Operators: `= != > < has lacks`. |
+| `owner> settings set pin.traveler.health 100` · `owner! settings set nosuch 1` (from M1-36) | The Realm's owner sends a `settings` command on an owner connection: with the owner key, as no traveler and in no session (SETTINGS 3, "Which connection may send a settings command"). It must be accepted, or refused. `owner` is not a traveler's name in a scenario file. |
+| `ada> settings explain textAllowance` · `ada! settings set grace 1s` (from M1-36) | The traveler ada sends a `settings` command from her own surface, with no key. The runner gives the key to `owner` lines only — in a `ws` run too, where a traveler's process must not pick up the `owner.key` that `threshold up` wrote — so both transcripts agree. |
+| `  @ ada.settings.textAllowance = 30s` (also `realm.` and `room.`; from M1-36) | Server truth: the value in force for that traveler where they stand. The header `set name=value` may end `when <condition>` from M1-39. |
 
 ```
 $ threshold run tests/scenarios/
@@ -187,6 +191,31 @@ prints one line per member with its number and threshold, then the aggregate; a 
 failures, each with the command that reruns it. `gate friction <phase>` reads a worker's friction block on stdin, checks
 its shape and files it (section 5). **Replaces:** four separate runs and several hundred lines of test-runner output
 read on every turn. **Done when** each member has its bite record.
+
+### `threshold settings` — list, explain, set (M1-P6: chunks M1-35, M1-36 and M1-39; ~2.5k)
+```
+$ threshold settings
+2 of 39 settings differ from their default · realm lan
+  textAllowance        30s   realm · when traveler.name == 'claude'     (default 10s)
+  pin.traveler.health  100   game trivia-hearts                         (default: not held)
+next: settings explain <name> · settings set <name> <value> [when …] [for …] · settings --all · settings variables
+$ threshold settings explain textAllowance --as claude
+textAllowance = 30s for claude · trivia KQXZ · text surface             (default 10s, Claude's: ARCH N5)
+  won    realm    30s  when traveler.name == 'claude'     traveler.name 'claude'
+  lost   default  10s
+next: settings set textAllowance <duration> [when …] [for realm|game <id>|room <code>] · settings unset textAllowance …
+$ threshold settings set textAlowance 30s ; echo "exit $?"
+no setting textAlowance — did you mean textAllowance?
+exit 1
+```
+
+It follows the output rules of section 1.3: the list holds only what differs from its default (`--all` prints every
+setting, `--unreviewed` those whose default Claude chose and nobody has set), the last line says what can be done next,
+and a refusal names the nearest valid word. `--as NAME` answers for that traveler where they stand; `set` and `unset`
+need the owner key, except for the caller's own surface. `settings check [file]` checks a settings file with no server.
+`docs/v0/SETTINGS.md` section 9 is the design. **Replaces:** reading source to learn a default; restarting a server to
+try another value; guessing why a clock or a health bar behaves as it does. **Done when** the acceptance lines of
+PLAN's M1-P6 hold, and the cold settings run of M1-43 has been made and its result printed.
 
 ### Four smaller tools (M1)
 
@@ -302,7 +331,9 @@ ada> inventory                      # accepted: her old session is unknown, so s
   `tests/critical.md`, one line per entry: its id, its positive test, its negative test. For M1 it holds the seven
   acceptance outcomes of ARCH §11 and these invariants: a batch applies whole or not at all; a runaway chain undoes its
   whole unit; one primary per session, both checks; the inventory is shown in every Game; zero means zero; a sealed
-  value stays sealed; a Game with an unwritten core answer is refused; the minting cap holds.
+  value stays sealed; a Game with an unwritten core answer is refused; the minting cap holds. M1-P6 adds three for
+  settings: a held value is where the hold put it after every unit; a wrong setting changes nothing; only the owner
+  key sets a Realm setting.
 - **A whole-output snapshot is not one of the five things.** It is re-approved wholesale and then asserts nothing anyone chose.
 
 ## 4. Gates
@@ -353,7 +384,7 @@ chunk gets is set by how many defensible readings it has, not by its size:**
 | P1 whole tree | chunks that each passed and do not hold together | C1–C4 on the whole tree, every member `pass`; the only state permitted here is `pass` | review of old chunks | minor | the bites of C1–C4 |
 | P2 acceptance | a phase or a milestone called done with an outcome unproven | every line of `tests/acceptance/<phase>.list` names test ids that ran and passed, and in a milestone's last phase every line of `<milestone>.list` too (M1: the seven of ARCH §11). A list holds testable outcomes only, printed in `PLAN.md` under the phase's heading; the worker whose test proves a line adds its id. A bite and the cold play are never lines of a list | outcomes of later milestones | high for a listed line; none for an unlisted one | strike one test id from the file: red |
 | P3 real processes | a seam that works in one process and not between two | every scenario marked `ws` passes through `threshold up`, real `threshold do` processes and a real socket, and its transcript equals the in-process one; files > 0 | load and speed | medium | drop the `done` message in the socket transport only: in-process green, P3 red |
-| P4 cold play | a text client that passes scripted tests and that a new agent cannot work out (`project:U7`) | one fresh worker, given only a server address and "run `threshold help`", plays each Game of the milestone from the hub's door to a result. The server is started from one home, and the player gets a second, empty home that holds only the server's address, so that home's usage log holds the player's calls and nothing else. The server stays up until the PM's checklist has run. Checked by facts, read from the player's home and written nowhere in it: for each Game, `inspect` shows a Room that one of that home's travelers played to a result (a live Room, or one on the dev channel's list of ended Rooms), and that home's usage log holds only `help`, `do`, `look` and `wait` | playing well; winning; wording it disliked (a friction report) | minor | run the checker on a log holding an `inspect` call and an unresolved Room: fail |
+| P4 cold play | a text client that passes scripted tests and that a new agent cannot work out (`project:U7`) | one fresh worker, given only a server address and "run `threshold help`", plays each Game of the milestone from the hub's door to a result. The server is started from one home, and the player gets a second, empty home that holds only the server's address, so that home's usage log holds the player's calls and nothing else. The server stays up until the PM has read it once more, when it proves the phase the cold play closes (in M1: M1-P5; the PM then stops it, and M1-P6 needs no such server). Checked by facts, read from the player's home and written nowhere in it: for each Game, `inspect` shows a Room that one of that home's travelers played to a result (a live Room, or one on the dev channel's list of ended Rooms), and that home's usage log holds only `help`, `do`, `look` and `wait` | playing well; winning; wording it disliked (a friction report) | minor | run the checker on a log holding an `inspect` call and an unresolved Room: fail |
 
 - **Walked by hand once per phase, with no exit code:** every entry of `tests/critical.md` has its two tests and a dated
   record in `.ai/bites.md`. A record is one cycle per gate member and per critical entry, made once, never re-run for

@@ -35,7 +35,7 @@ A premise you did not check is one you accepted. Do these once, in order; return
 4. Start the ledger: `started: <date -Is>`, the branch, `git rev-parse --short HEAD`. Add one entry to
    `/usr/share/CHANGELOG.md` (format in `/home/guy/CLAUDE.md`): the build keeps git worktrees under the worktree root.
 
-## 5. The loop, once per phase, M1-P0 to M1-P5
+## 5. The loop, once per phase, M1-P0 to M1-P6
 1. **Before** launching, check for the owner's pause: if `$HOME/.cache/threshold-build/PAUSE` exists, do "To pause" in section 7 and launch
    nothing. Otherwise append to the ledger and commit it by name: `<time> · M1-P<n> · launched manager <k> (<mode>) · tip <sha>`.
 2. Launch one phase manager with the Agent tool (general-purpose), **in the foreground**, with exactly this prompt:
@@ -46,7 +46,8 @@ A premise you did not check is one you accepted. Do these once, in order; return
    ```
 3. Append the first line of its report to the ledger. `done` → section 6. Anything else → section 7.
 4. Once the phase is proven: measure spend (section 8), append `proven · gate exit <n> · spend …`, update
-   `.ai/STATE.md` (section 9), commit your files by name, and start the next phase. After M1-P5: section 10.
+   `.ai/STATE.md` (section 9), commit your files by name, and start the next phase. After M1-P5: "M1-P5 only" in
+   section 6, then M1-P6. After M1-P6: section 10. Milestone 1 has seven phases: it does not end at M1-P5.
 
 ## 6. Proving a phase yourself
 **The report is a claim. These five are the proof. Run them at the root in one or two calls, and compare.**
@@ -56,6 +57,34 @@ A premise you did not check is one you accepted. Do these once, in order; return
    that does not pass through `gate`, in case `gate` is wrong.
 4. Each bite the closing chunk lists has a dated record in `.ai/bites.md` (`grep`).
 5. Every `[cannot]` in `.ai/friction/M1-P<n>.md` has an answering line in `.ai/friction/DECISIONS.md`.
+
+**M1-P5 only: the cold server, and the roster.** M1-P5's closing Check is the cold line, so proof 2 is
+`gate phase M1-P5 --cold <the player's home>`, run against the server that M1-34 left up (both homes are in
+`.ai/reports/M1-P5.md`). **Only once all five proofs hold** — never after a proof that failed — do these, in this order:
+- Append to the ledger `M1-P5 · P4 cold play · pass · <the P4 line gate printed>`. This line is P4's record for
+  the milestone: PLAN section 6 reads it, and P4 is not run again.
+- Stop that server: `THRESHOLD_HOME=<the server's home> threshold down`. Append `cold server stopped`. Nothing in
+  M1-P6 and nothing in section 10 needs it.
+- Bring the roster into line before you launch M1-P6 (you alone change it; one dated line in `.ai/gates.md` section 6
+  for each): P2's row — the milestone's list is read in the phase whose list has the highest number, which is M1-P5
+  until M1-35 creates `tests/acceptance/M1-P6.list` and M1-P6 from then on; P4's row — the server stays up until you
+  have proven M1-P5; C7's row — question 3 reads "the ARCH or SETTINGS section it names", because the chunks of
+  M1-P6 name sections of `docs/v0/SETTINGS.md`. In `.ai/routing.md` section 1 the count line becomes 2 Forced,
+  15 Bounded, 19 Open, 0 Novel and 7 closing chunks. Commit both files by name.
+
+**If a proof fails at M1-P5** (section 7: `done`, but a proof fails), what you do with the cold server depends on
+the P4 line that proof 2 printed:
+- **P4 printed `pass`, and something else failed.** Write no P4 line and **leave the server up**. The repair makes no
+  new cold play: the repair manager's gate and your second proof run the cold line against the same server and the
+  same player's home.
+- **P4 did not print `pass`** (it failed, or the server did not answer). That cold play is spent. Append
+  `M1-P5 · P4 cold play · fail · <what gate printed>`, **stop the server** (the `threshold down` above), and append
+  `cold server stopped · before the repair's new cold play`. Under `## PM verification` say that the cold play is to
+  be made again: the repair manager makes it (`.ai/testing-strategy.md` section 5), with a new server in two new
+  homes, and writes them into `.ai/reports/M1-P5.md`; your second proof reads those.
+
+Either way the first two bullets are done only after a proof in which all five held. So the last `P4 cold play`
+line of the ledger says `pass` and a `cold server stopped` line follows it: that is what PLAN section 6 checks.
 
 ## 7. When a phase does not come back done and proven
 - **`handover`** (the manager reached its bound): launch a successor in `resume` mode. A third handover in a phase:
@@ -83,9 +112,10 @@ A premise you did not check is one you accepted. Do these once, in order; return
   which phase, and that resuming means removing the file and relaunching the PM (whose successor launches that phase's
   manager in `resume` mode); commit your files by name; confirm `git status --porcelain` prints nothing; return `paused`.
   A pause is not a handover, not a failure, and counts against no cap.
-- **To stop** (PLAN section 5 is the authority): if M1-34 left its cold server up, stop it first with
-  `THRESHOLD_HOME=<the server's home> threshold down` (the home is in `.ai/reports/M1-P5.md`, or in
-  `.ai/progress/M1-P5.md` if the phase did not reach its report). Make the ledger and `.ai/STATE.md` true; write
+- **To stop** (PLAN section 5 is the authority): if M1-34's cold server is still up (you had not yet proven M1-P5 and
+  stopped it), stop it first with `THRESHOLD_HOME=<the server's home> threshold down` (the home is in
+  `.ai/reports/M1-P5.md`, or in `.ai/progress/M1-P5.md` if the phase did not reach its report). The same for a server
+  that M1-43's cold settings run left up (its home is in `.ai/progress/M1-P6.md`). Make the ledger and `.ai/STATE.md` true; write
   `.ai/reports/M1.md` — what is done, what stopped the build, the evidence file, then the pattern (not just the instance), your guess at the
   cause (marked as a guess), the change to a brief, the plan or a gate that would prevent the class, and the next
   action you recommend; commit; return `stopped`.
@@ -111,8 +141,8 @@ workers. Write its line in the ledger. An agent over 150 calls broke its bound: 
 ## 9. The state you keep
 - **The ledger** is append-only, one line per event, so that a successor needs only its last line.
 - **`.ai/STATE.md`** is the top session's. You own one section, `## Build — milestone 1 (kept by the PM)`, just above
-  `## Open decisions needing the human`: at most twelve lines — status, phases proven, the tip, spend, the stop reason,
-  a pointer to the ledger. You also keep the `Last updated` line and, when you finish or stop, row 5 of "The five
+  `## Open decisions needing the human`: at most twelve lines — status, phases proven (of 7), the tip, spend, the stop
+  reason, a pointer to the ledger. You also keep the `Last updated` line and, when you finish or stop, row 5 of "The five
   steps" and "Next action". Use Edit, re-read the file just before each edit, and never rewrite it whole.
 - **Decisions.** PLAN section 8 lets you change a default of the plan with one line in `.ai/residue.md` section C —
   except the stop points of PLAN section 5 (the spend line, the caps, no re-cut), which no build agent may change. It is
@@ -121,15 +151,18 @@ workers. Write its line in the ledger. An agent over 150 calls broke its bound: 
   question for him is one open line under "Open decisions needing the human", your default marked as yours; nothing waits.
 - **Gates** change only by a dated line in `.ai/gates.md` section 6, and only for a reason that section names.
 
-## 10. Ending milestone 1
+## 10. Ending milestone 1 — after M1-P6 is proven, never before
 1. Make a clean checkout: `git worktree add --detach <worktree root>/accept-M1 build/v0`; make the environment line there.
 2. Run every line of PLAN section 6 there (the last at the root). A skip is not a pass; a failing line is a failed proof (section 7).
-   The `--cold` line reads the server that M1-34 left running; read the player's home and the server's in
-   `.ai/reports/M1-P5.md` (the report the manager returned has no line for them). When the checklist is done, stop that
-   server: `THRESHOLD_HOME=<the server's home> threshold down`.
-3. Write `.ai/reports/M1.md`: first the three commands the owner needs to play; then each checklist line with what it
-   printed; spend by phase beside PLAN's lines; each phase's top frictions and what was built, changed or declined; the
-   lines added to `.ai/residue.md`; what needs the owner. Then `git worktree remove` the checkout.
+   No line needs a server from an earlier phase: the cold server was stopped when you proved M1-P5 (section 6), and
+   the checklist reads P4 from the two ledger lines you wrote then. The one server the checklist starts, it stops.
+3. Write `.ai/reports/M1.md`: first the three commands the owner needs to play, and the three he needs to tune his
+   Realm (PLAN section 6 names them); then each checklist line with what it printed; spend by phase beside PLAN's
+   lines; each phase's top frictions and what was built, changed or declined; what the cold settings run of M1-43
+   printed (`.ai/reports/M1-P6.md`); the lines added to `.ai/residue.md`; what needs the owner — among them the
+   flagged decision ARCH N24 (a hold binds in every Game, which sets aside `v0:D41`, `v0:D38` and half of
+   `project:U5`), and ARCH N26's reading of `v0:U1` (the Realm owner's settings command comes on a connection that
+   belongs to no session). Then `git worktree remove` the checkout.
 4. Update `.ai/STATE.md`, commit, confirm `git status --porcelain` prints nothing, and return. Do not start milestone 2.
 
 ## 11. Your bounds, and what you return
@@ -139,7 +172,7 @@ child's transcript; run two phase managers at once; launch a worker; edit produc
 Return at most 200 words, in this shape and nothing else:
 ```
 PM M1 · <done | stopped | paused | handover | blocked>
-branch build/v0 @ <sha> · phases proven <n> of 6 · spend ≈ <n>M (estimate 570M; no cap)
+branch build/v0 @ <sha> · phases proven <n> of 7 · spend ≈ <n>M (estimate 723M; no cap)
 play: <the three commands>                                               (only when done)
 stopped at: <phase or chunk> · <which PLAN stop> · evidence: <file>      (only when stopped or blocked)
 needs the owner: <one line each, or none> · my decisions: <count>, in .ai/residue.md section C

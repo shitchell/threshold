@@ -534,6 +534,26 @@ principles:
         by:
           name: Claude Code
           email: noreply@anthropic.com
+  - id: P18
+    name: A choice made without the owner's input is exposed as a setting
+    statement: 'Where an agent had to ask, or decided, without the owner, prefer to expose that choice as a named setting: a default he did not choose is one he can change without a rebuild. The defaults he has not chosen can be listed for him. What is deliberately not exposed — an invariant, something a rule relies on, a requirement he decreed — carries a written reason. Source: user (2026-12-26), "awesome :) i''d say as a general rule, esp while i''m trying to figure out how i feel, high high high configurability is awesome. i also generally love configurataion systems like VScodes where you have a small expression language and can configure settings to be true only when certain conditions are met. i''d look at impleenting that, have that settings config have access to some global variables to be able to easily manipulate various things (like a setting which pins player health to 100 by way of exposing realistic objects/variables), and then a general rule of configurability for most things, ESPEcIALLY if you have to ask or make a decision without my input :)" Recorded by Claude from his words; a candidate for his personal library.'
+    tags:
+      - process
+      - design
+    maps_to:
+      - project:G5
+      - project:V3
+      - me:personal:P21
+      - me:code-common:CP5
+      - me:code-common:CP9
+      - me:personal:V4
+    origin:
+      - id: d279bd6d-b785-4b44-a243-8ff693f9899e
+        date: '2026-12-26T21:16:24.995Z'
+        note: Imported from 2026-12-26-settings.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
 rules:
   - id: R5
     name: Tests must be falsifiable

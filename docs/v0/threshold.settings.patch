@@ -1,0 +1,46 @@
+--- a/docs/v0/threshold.d.ts
++++ b/docs/v0/threshold.d.ts
+@@ -3,8 +3,9 @@
+ // It is docs/sketches/round-2/threshold.v2.d.ts plus the decisions in docs/v0/ARCHITECTURE.md ("Decisions on open
+ // items"). Changes are marked `v0:`; `diff docs/sketches/round-2/threshold.v2.d.ts docs/v0/threshold.d.ts` shows
+ // every one. Marks reading `v2:` are round 2's and are kept as its record.
+-// v0: three changes touch a type — the world kind `cards` is now `placards`; `Names` and `Id` are new; seven fields
+-// that name a library item, piece or camera rig take an `Id`. Everything else marked `v0:` states a rule in a comment.
++// v0: four changes touch a type — the world kind `cards` is now `placards`; `Names` and `Id` are new; seven fields
++// that name a library item, piece or camera rig take an `Id`; the optional key `settings` and its type `GameSetting`
++// are new (docs/v0/SETTINGS.md, section 8). Everything else marked `v0:` states a rule in a comment.
+ // v0: the contract is wider than the first build. A Game that uses a piece v0 does not build yet (for example the
+ // `first-person` and `arena` kinds, `deck()`, `teams`, `bestOf`) is refused by the loader, which names the piece.
+ // ARCHITECTURE.md, "What v0 does not build", has the list.
+@@ -115,6 +116,9 @@
+     items?: { lend?: Id<'item'>[]; prize?: Id<'item'> }  // item ids: a loaner for anyone who lacks one; a prize for the winners. v2: a loaner is ready to use and goes back when its holder leaves or the Room ends; the prize is one for each winner. v0: an `Id` — see `Names`.
+     features?: 'exchange'[]                          // shared behaviours switched on here. exchange: two travelers offer, confirm and swap, all-or-nothing. v0: the two must be within reach of each other by the world kind's own rule (the same place; walked up to); in a kind with no space everyone is.
+
++    // Settings — values of this Game that the Realm's owner may change without editing it
++    settings?: Record<string, GameSetting>           // v0: name → where the value is written in this definition. The Realm lists it as <game>:<name>. See `GameSetting`.
++
+     // The six core answers — the spine gives them; write one only to differ
+     core?: Core<S, M>
+
+@@ -140,6 +144,21 @@
+   }
+
+   /**
++   * v0: One value of this Game that the Realm's owner may tune. It names a place in this same definition where a number,
++   * a string or a yes/no is written; what is written there is the setting's type and its default. The Realm's value
++   * replaces it for every Room that starts afterwards, and at a rematch, exactly as an extend() patch would, and the
++   * loader checks the result again. Nothing changes inside a Room that is already open. A rule cannot be a setting: a
++   * value a rule needs is written in `state` and read as c.state.<key>. The door says what the Realm changed. A path
++   * that names nothing this Game wrote refuses the Game, naming the nearest one. (docs/v0/SETTINGS.md, section 8.)
++   */
++  export interface GameSetting {
++    at: string                                       // the keys from the top of the definition down to the value, joined by dots: 'rounds.steps.guess.lasts', 'state.pointsPerRight', 'world.things.troll.health'
++    meaning?: string                                 // one line for the settings list and the door; default: the name
++    range?: readonly [min: number | string, max: number | string]  // a value outside it is refused: [1, 10], ['5s', '2min']
++    options?: readonly string[]                      // or: the words it may take
++  }
++
++  /**
+    * v2: Turn-taking. Seats act one after another in seat order (with two seats: alternately). Only the seat on turn may act,
+    * and ONE accepted act ends the turn: an action of the Game's, or the use of an item that has a meaning here (so a
+    * shot costs the turn). Looking, reading the inventory and help are free. Raises `start` when play begins.

@@ -24,12 +24,13 @@ traveler carries means something in every Game.**
 7. Server, text client and, later, the browser are TypeScript and import the same modules (`v0:D4`, `v0:P8`).
 8. v0 is a fresh build. The prototype under `packages/` is deleted by the first chunk and is never a base (`v0:D36`).
 9. v0 is five milestones. The one being built is milestone 1: the text-first slice — the server core, `rounds`, the
-   `text` world, a flat hub, the text client and seven Games, held in memory.
+   `text` world, a flat hub, the text client and seven Games, held in memory — and then, as its last phase (M1-P6),
+   the settings system of `docs/v0/SETTINGS.md`.
 10. The owner is away and nothing waits for him. Decide inside your chunk, write down why, and report the rest.
 
 ## 2. Where the contract and the documents are
 
-**The contract is `docs/v0/threshold.d.ts`. Three documents under `docs/v0/` own everything else; read them by
+**The contract is `docs/v0/threshold.d.ts`. Four documents under `docs/v0/` own everything else; read them by
 section, never whole.** Find a section with `grep -n '^#' <file>` and read that line range. Reading a 700-line
 document whole is the largest avoidable cost a worker has: everything read is paid for again on every later call.
 
@@ -39,6 +40,7 @@ document whole is the largest avoidable cost a worker has: everything read is pa
 | `docs/v0/ARCHITECTURE.md` ("ARCH") | what is built, and the decisions behind it | section 1, then only the sections your chunk names |
 | `docs/v0/PLAN.md` | the order and the cut: chunks, phases, stop points | section 2 and your own chunk entry |
 | `docs/v0/TESTING.md` | how work is proven, and the tools the build makes for itself | the sections `.ai/testing-strategy.md` or your chunk names |
+| `docs/v0/SETTINGS.md` ("SETTINGS") | the settings system: the registry, the layers, conditions, holds, a Game's own settings | the sections your chunk names (the chunks of M1-P6); in any chunk, the one row of section 10 that rule 11 sends you to |
 | `.ai/testing-strategy.md` | the routine every chunk follows | always |
 | `.ai/guardrails.md` | mistakes this build has already paid for | always |
 | `.ai/gates.md` · `.ai/routing.md` | what a chunk must pass · how much review it gets | when you need to know why a check exists |
@@ -65,7 +67,8 @@ manager, who reads your diff's file list and runs your checks again itself.**
    snapshot, a mock standing in for the server or the client. *Caught by:* `gate` (C2, C3, C5), `bite`, the
    reviewer's first question.
 3. **The library is canonical** (`project:R8`). Where a document and the library disagree, the library is right.
-   Among the documents: ARCH for behaviour, TESTING for proof, PLAN for order. Never edit `.gvp/`, and run `cairn`
+   Among the documents: ARCH for behaviour (SETTINGS for settings, where an ARCH section written before it says
+   otherwise), TESTING for proof, PLAN for order. Never edit `.gvp/`, and run `cairn`
    only as `inspect`, `query` or `export`, always with `--no-registry`. A disagreement, or a library change you
    think is needed, goes on a `residue:` line of your result. *Caught by:* the phase manager's diff check.
 4. **Report friction** (`project:R9`). Every worker ends with a FRICTION block in the format of TESTING section 5,
@@ -80,22 +83,31 @@ manager, who reads your diff's file list and runs your checks again itself.**
 8. **Do exactly your chunk.** No extra feature, tool, refactor or dependency. A defect outside your chunk is
    reported, not fixed — unless it blocks you: then fix the least that unblocks you and say so.
 9. **The contract moves only upward.** If your chunk seems to need a change to a type in `docs/v0/threshold.d.ts`,
-   or touches a user requirement (`project:U1`–`U7`, `v0:U1`), stop and report (PLAN section 5, stop 4).
+   or touches a user requirement (`project:U1`–`U7`, `v0:U1`), stop and report (PLAN section 5, stop 4). The one
+   change the plan itself makes is the optional key that chunk M1-41 adds.
 10. **Three shapes are not negotiable**: no rule or state in a client; no state change outside an effect; every
     registry finds its pieces by file, so adding a piece adds a file and edits none (PLAN section 2, rule 5).
 11. **Make it a setting** (the owner, 2026-12-26; `me:personal:P21`, `me:code-common:CP5`, `CP9`). He wants high
-    configurability while he finds out what he likes: "high high high configurability is awesome ... a general rule
-    of configurability for most things, ESPECIALLY if you have to ask or make a decision without my input". So a
+    configurability while he finds out what he likes: "high high high configurability is awesome … a general rule
+    of configurability for most things, ESPEcIALLY if you have to ask or make a decision without my input". So a
     value or behaviour that someone running a Realm could reasonably want different — and every default that was
     Claude's choice and not the owner's (ARCH sections 2 and 10, the rulings) — is a named setting: declared once,
-    where the settings of `threshold.config.ts` are declared (ARCH section 4's table: name, default, meaning), and
-    read at a node through the tree (ARCH N12), never an inline constant. Name each setting your chunk adds on a
-    `residue:` line, so ARCH's table can follow. Conditions on settings (a small expression language, like VS Code's
-    `when` clauses) are a later phase of their own: do not build that in your chunk. *Caught by:* the reviewer.
+    and read at a node through the tree (ARCH N12), never an inline constant. **Except** what `docs/v0/SETTINGS.md`
+    section 10 marks "not a setting" — an invariant, something a rule relies on, the owner's own decision, how the
+    build is run: read there the row for the ARCH item, N-decision or ruling your chunk implements
+    (`grep -n '^## 10\.\|^## 11\.' docs/v0/SETTINGS.md` gives the line range), and do not expose what a
+    "not a setting" row names. **Where it is declared:** until chunk
+    M1-35 has merged, where the settings of `threshold.config.ts` are declared (ARCH section 4's table: name,
+    default, meaning); from M1-35 on, as one file in the registry, with every field `docs/v0/SETTINGS.md` section 2
+    lists. Name each setting your chunk adds on a `residue:` line: M1-35 and M1-37 read those lines to move it.
+    Conditions on settings (a small expression language, like VS Code's `when` clauses), holds such as a pin on
+    health, and a Game's own settings are phase M1-P6, designed in `docs/v0/SETTINGS.md`: do not build any of that
+    in a chunk of an earlier phase. *Caught by:* the reviewer.
 
 ## 4. When the documents do not decide
 
-**Do not guess silently, and do not stop for the owner.** Take ARCH's reading for behaviour and TESTING's for proof;
+**Do not guess silently, and do not stop for the owner.** Take ARCH's reading for behaviour (SETTINGS's for
+settings) and TESTING's for proof;
 if neither decides, take the reading that the next run of an existing check would expose if it were wrong. Put the
 choice on a `residue:` line of your result, with the id from `.ai/residue.md` if one fits. If a wrong choice would
 only show after later chunks had built on it, stop and return `blocked` with the question in one line.

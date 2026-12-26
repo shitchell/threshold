@@ -17,7 +17,7 @@ document read whole. Reading that would add about 40k tokens goes to a worker th
 - `.ai/implementer-brief.md`, `.ai/routing.md`, `.ai/gates.md`, `.ai/testing-strategy.md`, `.ai/guardrails.md`; `.ai/residue.md`
   A, B and C (B-1 to B-3 go into M1-02's dispatch line; C holds the PM's decisions, which bind you); `docs/v0/TESTING.md` section 5 and, for `bite`, its row in section 2.
 - `.ai/progress/<phase>.md` if it exists: go on from its `next:` line.
-- Not ARCH and not the contract (workers read those), not `.ai/STATE.md`, not another phase's entries.
+- Not ARCH, not SETTINGS and not the contract (workers read those), not `.ai/STATE.md`, not another phase's entries.
 
 ## 3. Names
 - **Root**: the repository root. The build branch is checked out there, and only you write there while you run. Make
@@ -41,7 +41,11 @@ pause, PLAN stop 10): make the state file true and return `paused` without cutti
    `dispatched`, look in its worktree: a result file and a clean tree mean section 5 step 3; anything else means the
    work so far is what is committed there, and the next letter continues it. **`repair`**: the state file's `## PM
    verification` holds the failing proof. Send one repair, as the next letter of the chunk that owns the failing
-   piece (`.ai/routing.md` section 2), then do section 7 step 1 again. One repair only.
+   piece (`.ai/routing.md` section 2), then do section 7 step 1 again. One repair only. **In M1-P5** the cold server
+   of M1-34 is still up and its homes are the ones in your report, unless `## PM verification` says the cold play is
+   to be made again: then the PM has stopped that server and the failing piece is your own — make the cold play again
+   (`.ai/testing-strategy.md` section 5: a new server, two new homes) in place of a repair worker, write the new
+   homes into `.ai/reports/M1-P5.md`, and do section 7 step 1 with the new player's home.
 
 ## 5. One chunk, from cut to filed
 Follow PLAN section 1's order. Chunks joined by ∥ there may run at the same time; nothing else may.
@@ -127,7 +131,9 @@ one); make the state file true; return `paused`. It is not a handover and counts
 4. **What review found** (`.ai/routing.md` section 4): count the phase's review files by category; change
    `.ai/guardrails.md` and queue lessons in `.ai/LESSONS.md`, each as its own header says.
 5. Whatever else the closing entry names. M1-12: a worker reads ARCH 4.3, 5 and 6.4 against what runs and returns at
-   most ten contradictions, for `.ai/residue.md` section C. M1-34: `.ai/testing-strategy.md` section 5.
+   most ten contradictions, for `.ai/residue.md` section C. M1-34: `.ai/testing-strategy.md` section 5. M1-43: the
+   cold settings run, exactly as its entry in PLAN says — it is printed and not gated, and its server is stopped
+   before you report. M1-43 closes the last phase of milestone 1; M1-34 does not.
 6. Write `.ai/reports/<phase>.md`: the report of section 9; at most ten friction lines (the top three frictions; built,
    changed, declined; the usage line summed); each place a spine chunk had to change `server/dispatch` or `project()`;
    in M1-P5, the cold play's two homes, the player's and the server's (the PM reads them in this file).

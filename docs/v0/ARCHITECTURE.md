@@ -106,6 +106,12 @@ scoped by Realm, so more Realms are data, not a redesign. A Realm's settings are
 Room reads them up the tree: that is `v0:D34`'s read-up tree, built as part of the node model. Realm, Place and Room
 are nodes, each with `{ id, type, tags }` and a shared-state bag (`v0:D12`).
 
+**The settings system is `docs/v0/SETTINGS.md`** ("SETTINGS"; decisions N18–N27; built by PLAN's phase M1-P6): one
+registry in which every setting is declared once, a value decided by the nearest layer (a Room, its Game, the Realm,
+this file, the default), entries that hold only under a condition, holds such as `pin.traveler.health`, a Game's own
+settings, and the text client's `threshold settings`. The table below is its seed: SETTINGS section 2 has the whole
+list, and section 10 says, for every default Claude chose, which setting now controls it or why none does.
+
 | Setting | Default | Meaning |
 |---|---|---|
 | `textAllowance`, `textLease` | `10s`, `120s` | clock allowance for text surfaces; how long a one-shot text session keeps its seat (6.4) |
@@ -190,7 +196,8 @@ spine's own moment, the world's simulation step. A simulation step is never one 
    not-applicable into failed. `fx.attempt(…)` is best-effort: its group applies all-or-nothing by itself and its failure
    undoes nothing else. `fx.refuse` refuses the whole action. Each effect type is one file that states which of its
    conditions mean which outcome. A write to a metric the Game neither owns nor declared as shared fails (`v0:D38`); a
-   patch is checked against the declared state (item 13).
+   patch is checked against the declared state (item 13). From M1-40, after the batch's own effects and before the
+   commit, the dispatcher's hold pass may append one `set` for each value the Realm holds (SETTINGS 7; N23).
 4. **Commit and report.** On success the batch commits. Every outcome is recorded, in the log and as events to each
    surface that may see it: nothing is silent. How a failure is shown is the Game's choice (`messages`, `refusal`, a
    cue); the framework's message is the default.
@@ -248,7 +255,8 @@ append-only, and a value that travels is stored in one canonical form.** (`v0:D3
   is a type error where the compiler can see it and a load refusal otherwise (`v0:D49`).
 - **Identity and ownership** (`v0:D38`, `v0:D51`). Built-ins can only be used. A Game's own metric is `<game>:<name>`,
   written only by its owner. `scope: 'shared'` asks for the Realm's metric of that name and kind; two Games share it
-  only when both match.
+  only when both match. From M1-40 one more writer exists: the Realm, for a hold its owner set, and for that origin
+  alone (SETTINGS 7, "Who may hold what"; N24; `holdsReach: shared` takes it away for a Game's own metrics).
 - **Scope decides where the value lives** (`v0:D15`, `v0:D57`): `room` in the Room, gone when it ends; `game` on the
   traveler, for this Game; `realm` and `shared` on the traveler, for the Realm. `score` is a `room` count every Room gets.
 - **Translation** (`v0:D37`, item 7). A Game with `ceiling: 3` reads and writes hearts; the dispatcher multiplies by
@@ -324,7 +332,10 @@ grant that does not fit waits in a mailbox and is never dropped.** (R2, R4, `v0:
 
 - **The invariant has two checks** (`v0:U1`): no session holds two primaries, checked atomically wherever a role is
   assigned; and no state-changing message is actioned unless it came from the session's primary, checked at intake. The
-  model holds "the set of primaries" with at most one member, so the number can change later.
+  model holds "the set of primaries" with at most one member, so the number can change later. From M1-36 a settings
+  command that writes the Realm's, a Game's or a Room's layer passes this check like any other message when a
+  session's surface sends it; one sent with the owner key on an owner connection, which belongs to no session, is the
+  Realm owner's act and is checked by the key (SETTINGS 3, "Which connection may send a settings command"; N26).
 - **Roles and handoff.** A connection says in `hello` which role it asks for (section 5): `threshold do`, `play` and a
   browser ask for primary; `threshold watch` asks for companion. A connection that asks for primary gets it only when
   its session has no primary connected; otherwise it attaches as a companion, and `welcome` says so. One that asks for
@@ -393,6 +404,10 @@ and one encode/decode pair is the only place bytes are made.** (`v0:D32`, `v0:P5
 | `act` | `seq`; `{ name, item?, target?, choice?, text? }` |
 | `input` | real-time controls (M4): axes and buttons |
 | `answer`, `leave`, `setting`, `ping` | yes or no to an `fx.ask`; the rest as named |
+
+From M1-35 and M1-36 the wire also carries the settings system (SETTINGS 9, "On the wire"): a request `settings` with
+its reply as data; `setting` widened to carry a layer, a condition and a removal; and `hello` widened to carry the
+owner key, and to come with no session from an owner connection (SETTINGS 3).
 
 | Server → client | Carries |
 |---|---|
@@ -501,7 +516,8 @@ commands: guess <A-D> · shoot pistol <A-D> · inventory · leave               
 six answers in words; health (whether it matters, the ceiling, real or borrowed); what could be gained (placed items
 counted, loot tables, the prize) and lost; for each carried item, whether it works here and what it means (a stock word,
 a dry run, "costs nothing here"); the conditions honoured and what each does per tick; this traveler's warnings from the
-triggers; the live Rooms. Then the commands `enter`, `enter <code>`, `watch <code>`, `back`.
+triggers; the live Rooms. Then the commands `enter`, `enter <code>`, `watch <code>`, `back`. From M1-40 and M1-41 the
+card has two more blocks, **Held by the Realm here** and **Changed by the Realm here** (SETTINGS 7 and 8).
 
 ### 6.6 What a person sees in a terminal
 
@@ -675,17 +691,32 @@ recorded.** Items 6 to 16 of section 2 are new decisions too and are not repeate
 | N15 | A trigger raises when its test becomes true, and once on entry if it is already true. | Otherwise a traveler at zero is eliminated on every action until the budget trips. | Raise while true. |
 | N16 | The ORM is Drizzle: SQLite locally, Postgres in production, behind `Store`. | Schema as TypeScript, with no generated client to go stale (`project:V10`, `project:P15`). Cost: one thin table file per dialect. | Prisma (largest ecosystem and one schema, but a generate step and install scripts); Kysely (not an ORM). |
 | N17 | The loader refuses a Game whose respawn leaves real health at zero. | `v0:D46`: nobody is left alive at zero. | A stock full heal on respawn (a free heal: open item 3). |
+| N18 | Every setting is declared once, as one file in a registry found by file: name, type, default, meaning, where it may be set, what a condition on it may read. A name the registry does not know is refused when it is loaded, with the nearest valid name. (SETTINGS 2) | The owner's rule of 2026-12-26 ("a general rule of configurability for most things"), `me:code-common:CP5`, `CP9`; a typed handle makes an undeclared read a compile error (`project:P2`); item 6's rule for names. | A free-form settings object; names checked only where they are read; warn and ignore. |
+| N19 | A value is the nearest layer's: the Room's, its Game's, the Realm's, the server's file, the default. A condition decides only whether its own entry counts; in one layer the latest entry that counts wins. (SETTINGS 3) | N12 and `v0:D34` built out; one rule that `settings explain` can state in a line. | A conditional entry beats an unconditional one across layers; the most specific condition wins; the first-written wins. |
+| N20 | A condition is a small language in the style of VS Code's `when` clauses: comparisons, `in`, `!`, `&&`, `\|\|`, typed against the catalog, total. It compares and does not compute. The parser is in `shared`; only the server evaluates. (SETTINGS 4) | The owner asked for it by name; with no loop, call or arithmetic it cannot fail or run long, and every error is found when the entry is loaded. | A JavaScript function in the settings file; an existing rule language (JSONLogic, CEL); arithmetic and computed values now. |
+| N21 | Conditions and holds refer only to variables a catalog declares — `server`, `realm`, `game`, `room`, `traveler`, `surface`, `time` — each with a type and one line; what a subject lacks reads as zero, false or empty. (SETTINGS 5) | The owner's "exposing realistic objects/variables"; names are checked when loaded and listed by the text client (`project:V10`). | Raw paths into server state; the rule context `Ctx`. |
+| N22 | A setting is decided on the server at the moment it is used; holds and views are decided again only after a unit commits, when a minute passes, or when a settings command is accepted; every value can say which entry won and why. (SETTINGS 6) | `v0:P5`; nothing interleaves with a unit (`v0:D52`); an explanation is the evidence (`project:V5`). | A timer that re-decides everything; deciding in the client; re-deciding inside a batch. |
+| N23 | A hold — `pin.`, `floor.` or `cap.` and a variable — is a setting. The dispatcher puts a held value back with an ordinary `set` effect inside the same batch; rules run unchanged and never see it. (SETTINGS 7) | `v0:D52`–`D54`: every change is an effect and a batch is whole; triggers then judge the held state, so nothing is special-cased. Like N14, it keeps `v0:D53`'s reason and departs from its letter: D53's first sentence says a consequence of a batch does "not join that batch", and the hold's `set` joins it. It runs no rule and raises nothing, so no cascade starts inside the batch. Holds that set each other off are stopped at `holdChainBudget` with a diagnostic. | Putting it back as a follow-on (the trigger has already fired); refusing each write (a fourth outcome, and no floor); a silent clamp in the metric module. |
+| N24 | In v0 a hold binds in every Game: the Game's rules decide what happens, the Realm's owner decides the held value, and the traveler is always told. `holdsReach: shared` limits holds to values the Realm shares. ⚑ For the owner: it sets aside three things he has said — for carried conditions he chose that a Game may refuse (`v0:D41`); a Game may keep its own metric "unwritable outside of its world" (`v0:D38`), and a hold writes it; a Game may opt out of what lies outside the minimal core (`project:U5`), and in v0 it cannot opt out of a hold. (SETTINGS 7) | It is the Realm owner's own named switch, and his example is a pin on health; operator settings already bind every Game (`mintPerTravelerPerDay`, `textAllowance`). | A Game may refuse a hold; holds reach only shared values by default. |
+| N25 | A Game exposes a value of its own by naming where it is written in its definition; the Realm's value is an `extend` patch applied when a Room starts, after the loader has checked it. Any written value is reachable by its path (`gamePaths`). One optional key, `settings`, is added to the contract. (SETTINGS 8) | No existing key of the contract changes; `extend` is already the contract's patch (`v0:D70`); a Game that declared nothing is still tunable. | A `setting()` reference inside data fields; `c.settings` in a rule's context; a file beside the game file. |
+| N26 | The Realm's owner is whoever presents the owner key that the server writes beside its address when it starts. There is no account. `whoSetsRealm` opens it to anyone or closes it to the file. A keyed command comes from a traveler's own primary surface, or from an owner connection that belongs to no session, as a stage belongs to none; both checks of `v0:U1` stand as written for every session — a reading of `v0:U1` the owner has not seen. (SETTINGS 3) | `project:U1`, `v0:D13`: v0 has no accounts; a key is a capability an account can hold later. | A traveler's name; the first traveler to join; the dev channel. |
+| N27 | The settings system is a seventh phase of milestone 1 (M1-P6), built after the slice is proven. The cold play stays at M1-P5's close, and the contract's new key is added by a chunk of that phase together with the generated types. | The build was running; no earlier chunk changes; the two copies of the contract are compared by a test and must change in one commit. | Folding settings into the running phases; leaving them for milestone 2; changing the contract file with the plan. |
 
 ## 11. Milestone 1 boundary
 
 **M1 is the whole dispatcher and shared systems, two spines and a flat hub, the text client, and seven Games — in
-memory, with no browser. It is done when text clients — two, and three for the party game — can play trivia, the party
-game and the text adventure end to end from the hub, and an apple taken in the adventure buys a guess in trivia.**
-(STATE.md "Milestone 1", R6)
+memory, with no browser — and then the settings system of SETTINGS. The slice is proven when text clients — two, and
+three for the party game — can play trivia, the party game and the text adventure end to end from the hub, and an apple
+taken in the adventure buys a guess in trivia. M1 is done when the settings phase (PLAN's M1-P6) is proven too.**
+(STATE.md "Milestone 1", R6, `v0:D89`)
 
 Rule for the cut: the server core is built whole, because it must not be rebuilt (`project:G5`, `project:V9`); what no
 M1 Game exercises is proven by fixture Games in tests (`v0:D55`'s precedent); spines and content are cut to what M1
 plays. Sizes are tokens of written code without tests (about 140k in all); tests are about as much again.
+
+**M1 then ends with the settings phase** (PLAN's M1-P6, added 2026-12-26 at the owner's request): the whole of
+`docs/v0/SETTINGS.md`, through the text client, in memory — about 30k more of written code. It is built after the slice
+below is proven, changes none of it, and is the last row of the table. The build stops after it.
 
 | Component | M1 needs exactly | Not in M1 |
 |---|---|---|
@@ -705,6 +736,7 @@ plays. Sizes are tokens of written code without tests (about 140k in all); tests
 | Text client (6) | `do`, `look`, `wait`, `watch`, `stage`, `play`; profiles; the backlog; `--json`; exit codes. (~8k) | 6.7 (M4) |
 | Library | Items `apple`, `lantern`, `pistol`, `megaphone`; the material `glass` and a default; the piece `card`; the condition `poisoned`; the stock cues with their text. (~2k) | everything else |
 | Games | `hub`; `trivia`, `party-prompt`, `text-adventure` as in `_proof-v2`, each with its personalized variant as a second Game; the adventure also places an `apple`. (~2k) | Pente, the sidescroller |
+| Settings (SETTINGS; M1-P6) | The registry with every setting of SETTINGS section 2; the layers; the condition language and the catalog; holds; a Game's own settings and the contract's optional `settings` key; `threshold settings`. (~30k) | stored run-time layers and the browser's page (M2); what SETTINGS section 11 lists |
 
 **Refused in M1, built later.** Section 9 lists what v0 never builds. The typed pieces below are built by a later
 milestone of v0; until then the loader refuses a Game that uses one exactly as it refuses a piece of section 9 (code
@@ -731,3 +763,6 @@ Game loads with a `built-later` warning.
 6. A companion's and a stage's attempts to act are rejected.
 7. The eight proof Games under `docs/sketches/round-2/_proof-v2/` type-check against the package's own types (the hub
    in a copy that says `placards`; the sketches are not edited), and `mistakes` reports 29.
+
+These seven are proven at the close of M1-P5 and once more at the close of M1-P6, with the settings in the tree. The
+settings phase has its own acceptance list, printed in PLAN under M1-P6; it adds no eighth outcome here.
