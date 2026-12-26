@@ -8,7 +8,24 @@
   tools/gate.test.ts > gate chunk > when a line of the list names a test id that does not exist > exits 1
 
 the package's types are the contract file's, and the eight proof folders compile against them with 0 errors, `mistakes` with 29 · M1-03
+  modules/threshold/proof.test.ts > proof folders against the package types > card-game has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > paintball has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > party-prompt has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > sidescroller has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > survival has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > text-adventure has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > trivia has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > hub has 0 errors in a copy that says placards
+  modules/threshold/proof.test.ts > proof folders against the package types > mistakes has exactly 29 errors
+  modules/threshold/contract.test.ts > the package types > index.d.ts is what gen-contract writes from the contract file
 
 `game`, `extend`, the metric makers and the 26 `fx` constructors return plain data, and a variant merges over its base · M1-04
+  modules/threshold/authoring.test.ts > game > holds the definition it was given, as def
+  modules/threshold/authoring.test.ts > extend > merges an object by key and replaces an array
+  modules/threshold/authoring.test.ts > the metric makers > return the kind and the options that were written
+  modules/threshold/authoring.test.ts > what the makers return > survives JSON.stringify: a metric, a board, a deck, and a Game that has no rule
+  modules/threshold/authoring.test.ts > fx > each of the 26 names returns data that survives JSON.stringify
+  modules/threshold/authoring.test.ts > the seven Games > trivia-hearts keeps the two steps of trivia and takes a ceiling of 3
 
 every wire message round-trips through `encode` and `decode` · M1-05
+  modules/shared/wire/wire.test.ts > every message round-trips encode → decode to a deep-equal value
