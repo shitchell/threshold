@@ -18,6 +18,30 @@ function bareTree(): string {
   return root;
 }
 
+const stray = `import { expect, it } from 'vitest';
+import { double } from './double';
+
+it('passes, and leaves a rejection nobody handles', () => {
+  void Promise.reject(new Error('nobody handles this'));
+  expect(double(1)).toBe(2);
+});
+`;
+const twins = `import { expect, it } from 'vitest';
+import { double } from './double';
+
+it.each([3, 1])('is two', (n) => {
+  expect(double(n)).toBe(2);
+});
+`;
+
+/** A copy of the fixture tree with one more test file, and a list `<name>.list` whose one line names the test in it. */
+function treeWith(name: string, spec: string, test: string): string {
+  const root = scratchTree();
+  writeFileSync(join(root, `src/${name}.spec.ts`), spec);
+  writeFileSync(join(root, `tests/acceptance/${name}.list`), `what ${name}.spec.ts shows\n  src/${name}.spec.ts > ${test}\n`);
+  return root;
+}
+
 /** Every real call of `gate` these tests read, made once and side by side: most run `tsc` and Vitest over a tree. */
 async function everyCall() {
   const trees = { plain: scratchTree(), held: scratchTree(), ghost: scratchTree(), refusing: emptyFolder(), filing: emptyFolder() };
@@ -26,18 +50,20 @@ async function everyCall() {
     await call('gate', ['friction', 'M1-P0'], { root: trees.filing, input: `${later}\n` });
     return first;
   };
-  const [held, heldAccepted, ghost, bare, phase, unlisted, refused, filedFirst, ...misused] = await Promise.all([
+  const [held, heldAccepted, ghost, bare, strayed, twinned, phase, unlisted, refused, filedFirst, ...misused] = await Promise.all([
     call('gate', ['chunk', 'held'], { root: trees.plain }),
     call('gate', ['chunk', 'held', '--accept'], { root: trees.held }),
     call('gate', ['chunk', 'ghost', '--accept'], { root: trees.ghost }),
     call('gate', ['chunk', 'held'], { root: bareTree() }),
+    call('gate', ['chunk', 'stray'], { root: treeWith('stray', stray, 'passes, and leaves a rejection nobody handles') }),
+    call('gate', ['chunk', 'twins'], { root: treeWith('twins', twins, 'is two') }),
     call('gate', ['phase', 'M9-P0'], { root: trees.plain }),
     call('gate', ['phase', 'M9-P7', '--cold', emptyFolder()], { root: trees.plain }),
     call('gate', ['friction', 'M1-P0'], { root: trees.refusing, input: 'all done\n' }),
     filed(),
     ...misuses.map((args) => call('gate', args, { root: emptyFolder() })),
   ]);
-  return { trees, held, heldAccepted, ghost, bare, phase, unlisted, refused, filedFirst, misused };
+  return { trees, held, heldAccepted, ghost, bare, strayed, twinned, phase, unlisted, refused, filedFirst, misused };
 }
 
 let ran: Awaited<ReturnType<typeof everyCall>>;
@@ -104,6 +130,32 @@ describe('gate chunk', () => {
       expect(memberLine(ran.bare, 'C2')).toContain('C2 unit  skipped-no-vitest');
       expect(memberLine(ran.bare, 'C5')).toContain('C5 proof  skipped-no-vitest');
       expect(ran.bare.code).toBe(3);
+    });
+  });
+
+  describe('when every test passes and Vitest still exits 1, for a rejection nobody handled', () => {
+    it('reports C2 as FAIL with no failed test, and says how Vitest exited', () => {
+      expect(memberLine(ran.strayed, 'C2')).toContain('C2 unit  FAIL  4 run (baseline 1) · 0 failed · 0 skipped');
+      expect(ran.strayed.lines.join('\n')).toContain('Vitest exited 1');
+    });
+
+    it('exits 1', () => {
+      expect(ran.strayed.code).toBe(1);
+    });
+  });
+
+  describe('when two tests share one id and the first of them fails', () => {
+    it('counts both, and reports C2 as FAIL', () => {
+      expect(memberLine(ran.twinned, 'C2')).toContain('C2 unit  FAIL  5 run (baseline 1) · 1 failed · 0 skipped');
+    });
+
+    it('reports C5 as FAIL for the list line that names the id', () => {
+      expect(memberLine(ran.twinned, 'C5')).toContain('C5 proof  FAIL  0 of 1 lines');
+      expect(ran.twinned.lines.join('\n')).toContain('src/twins.spec.ts > is two failed');
+    });
+
+    it('exits 1', () => {
+      expect(ran.twinned.code).toBe(1);
     });
   });
 });

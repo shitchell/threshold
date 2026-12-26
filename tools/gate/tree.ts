@@ -37,14 +37,14 @@ export function vitest(named?: string): Ran | undefined {
   const report = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Report) : undefined;
   rmSync(folder, { recursive: true });
   if (ran.error !== undefined) return undefined;
-  const run: Ran = { tests: new Map(), broken: [], said: new Map() };
+  const run: Ran = { tests: [], broken: [], exit: ran.status, said: new Map() };
   if (report === undefined) return { ...run, broken: [`vitest wrote no report (exit ${ran.status})`] };
   for (const file of report.testResults) {
     const path = relative(root, file.name);
     for (const test of file.assertionResults) {
       const id = [path, ...test.ancestorTitles, test.title].join(' > ');
       const status: Status = test.status === 'passed' || test.status === 'failed' ? test.status : 'skipped';
-      run.tests.set(id, status);
+      run.tests.push({ id, status });
       if (status === 'failed') run.said.set(id, firstLine(test.failureMessages?.[0]));
     }
     if (file.status === 'failed' && !file.assertionResults.some((test) => test.status === 'failed')) run.broken.push(`${path}: ${firstLine(file.message)}`);

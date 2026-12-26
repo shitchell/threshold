@@ -19,9 +19,12 @@ export type Status = 'passed' | 'failed' | 'skipped';
 
 /** One Vitest run. A test id is `<file> > <each describe> > <test>`, the file given from the root of the tree. */
 export interface TestRun {
-  tests: Map<string, Status>;
+  /** Every test of the report. Two tests can share an id: the cases of `it.each` under one title do. */
+  tests: { id: string; status: Status }[];
   /** The files that could not be loaded, each with its reason. */
   broken: string[];
+  /** Vitest's own exit status; nothing when a signal ended it. */
+  exit: number | null;
 }
 
 export interface Entry {
@@ -57,7 +60,7 @@ export function readList(text: string): Entry[] {
     .flatMap(([line, ...ids]) => (line === undefined ? [] : [{ line, ids }]));
 }
 
-/** C5, and P2: every line names at least one test, and each ran and passed in this run. */
+/** C5, and P2: every line names at least one test, and every test of each id ran and passed in this run. */
 export function proof(list: string, entries: Entry[], run: TestRun): Result {
   const failures: Failure[] = [];
   let held = 0;
@@ -66,9 +69,10 @@ export function proof(list: string, entries: Entry[], run: TestRun): Result {
     const short = line.length > 60 ? `${line.slice(0, 60)}…` : line;
     if (ids.length === 0) failures.push({ what: `"${short}" names no test`, rerun: `add a test id under the line in tests/acceptance/${list}` });
     for (const id of ids) {
-      const status = run.tests.get(id);
-      if (status === undefined) failures.push({ what: `${id} is not a test that ran`, rerun: `pnpm vitest run ${id.split(' > ')[0]}` });
-      else if (status !== 'passed') failures.push({ what: `${id} ${status === 'failed' ? 'failed' : 'was skipped'}`, rerun: rerunTest(id) });
+      const statuses = run.tests.filter((test) => test.id === id).map((test) => test.status);
+      if (statuses.length === 0) failures.push({ what: `${id} is not a test that ran`, rerun: `pnpm vitest run ${id.split(' > ')[0]}` });
+      else if (statuses.includes('failed')) failures.push({ what: `${id} failed`, rerun: rerunTest(id) });
+      else if (statuses.includes('skipped')) failures.push({ what: `${id} was skipped`, rerun: rerunTest(id) });
     }
     if (failures.length === before) held += 1;
   }
@@ -84,13 +88,14 @@ export function excepted(text: string, member: string): string[] {
   });
 }
 
-/** C2: none failed, some ran, no fewer ran than the baseline, and the skipped tests are exactly the excepted ones. */
+/** C2: Vitest exited 0, none failed, some ran, no fewer ran than the baseline, and the skipped tests are exactly the excepted ones. */
 export function unit(run: TestRun, baseline: number, exceptions: string[]): Result {
-  const ids = [...run.tests.keys()];
-  const failed = ids.filter((id) => run.tests.get(id) === 'failed');
-  const skipped = ids.filter((id) => run.tests.get(id) === 'skipped');
-  const ranCount = count(ids, (id) => run.tests.get(id) !== 'skipped');
+  const ids = (status: Status): string[] => run.tests.filter((test) => test.status === status).map((test) => test.id);
+  const [failed, skipped] = [ids('failed'), ids('skipped')];
+  const ranCount = run.tests.length - skipped.length;
+  const unexplained = run.exit !== 0 && failed.length + run.broken.length === 0;
   const failures: Failure[] = [
+    ...(unexplained ? [{ what: `Vitest exited ${run.exit ?? 'on a signal'}, and its report names no failed test`, rerun: 'pnpm test' }] : []),
     ...failed.map((id) => ({ what: id, rerun: rerunTest(id) })),
     ...run.broken.map((file) => ({ what: `not loaded: ${file}`, rerun: `pnpm vitest run ${file.split(':')[0]}` })),
     ...skipped.filter((id) => !exceptions.includes(id)).map((id) => ({ what: `skipped, and no exception names it: ${id}`, rerun: rerunTest(id) })),

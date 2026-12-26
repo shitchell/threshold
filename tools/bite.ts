@@ -37,9 +37,9 @@ function check(): { red: boolean; said: string; matched: number } {
   }
   const run = vitest(name);
   if (run === undefined) misuse('node_modules/.bin/vitest did not start · pnpm install --frozen-lockfile');
-  const failed = [...run.tests].filter(([, status]) => status === 'failed').map(([id]) => run.said.get(id) ?? id);
+  const failed = run.tests.filter((test) => test.status === 'failed').map((test) => run.said.get(test.id) ?? test.id);
   const said = [...failed, ...run.broken][0];
-  return { red: said !== undefined, said: said ?? '', matched: [...run.tests.values()].filter((status) => status !== 'skipped').length + run.broken.length };
+  return { red: said !== undefined, said: said ?? '', matched: run.tests.filter((test) => test.status !== 'skipped').length + run.broken.length };
 }
 
 const restore = (): void => writeFileSync(path, original);

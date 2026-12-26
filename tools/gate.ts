@@ -44,7 +44,7 @@ function acceptance(phase: string): Result {
 function accept(failed: boolean): string {
   const file = at('.ai/gate-baseline.json');
   const baseline = JSON.parse(readFileSync(file, 'utf8')) as { C2: { run: number } };
-  const ran = [...(tests()?.tests.values() ?? [])].filter((status) => status !== 'skipped').length;
+  const ran = (tests()?.tests ?? []).filter((test) => test.status !== 'skipped').length;
   if (failed) return `baseline stays ${baseline.C2.run}: the gate failed`;
   if (ran <= baseline.C2.run) return `baseline stays ${baseline.C2.run}`;
   writeFileSync(file, `${JSON.stringify({ ...baseline, C2: { run: ran } }, null, 2)}\n`);

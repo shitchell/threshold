@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { excepted, proof, readList, report, subject, unit, verdict, whole, type Result, type Status, type TestRun } from './checks';
 
-const ran = (tests: Record<string, Status>, broken: string[] = []): TestRun => ({ tests: new Map(Object.entries(tests)), broken });
+const ran = (tests: Record<string, Status | Status[]>, broken: string[] = [], exit: number | null = 0): TestRun => ({
+  tests: Object.entries(tests).flatMap(([id, statuses]) => [statuses].flat().map((status) => ({ id, status }))),
+  broken,
+  exit,
+});
 const pass: Result = { state: 'pass', detail: '', failures: [] };
 const fail: Result = { state: 'fail', detail: '', failures: [{ what: 'a.ts(1,1): error TS1', rerun: 'pnpm typecheck' }] };
 const noSubject: Result = { state: 'skipped-no-subject', detail: '', failures: [] };
@@ -49,6 +53,12 @@ describe('proof', () => {
 
   it('fails a line whose test was skipped', () => {
     expect(proof('M1-02.list', readList('first\n  a.test.ts > idle\n'), run).state).toBe('fail');
+  });
+
+  it('fails a line whose id two tests share, when either of them failed', () => {
+    const result = proof('M1-02.list', readList('first\n  a.test.ts > is two\n'), ran({ 'a.test.ts > is two': ['failed', 'passed'] }));
+    expect(result.state).toBe('fail');
+    expect(result.failures.map((failure) => failure.what)).toEqual(['a.test.ts > is two failed']);
   });
 
   it('fails a list with no lines', () => {
@@ -105,6 +115,18 @@ describe('unit', () => {
     const result = unit(ran({ 'a.test.ts > one': 'passed' }), 0, ['a.test.ts > one']);
     expect(result.state).toBe('fail');
     expect(result.failures[0]?.what).toContain('a.test.ts > one');
+  });
+
+  it('counts each of two tests that share an id, and fails when either of them failed', () => {
+    const result = unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > is two': ['failed', 'passed'] }), 0, []);
+    expect(result.state).toBe('fail');
+    expect(result.detail).toContain('3 run (baseline 0) · 1 failed');
+  });
+
+  it('fails when Vitest did not exit 0, though its report holds no failed test', () => {
+    const result = unit(ran({ 'a.test.ts > one': 'passed' }, [], 1), 0, []);
+    expect(result.state).toBe('fail');
+    expect(result.failures[0]?.what).toContain('Vitest exited 1');
   });
 
   it('fails when a test file could not be loaded', () => {
