@@ -1,0 +1,63 @@
+# The Check lines of M1-P1-T1: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+
+in the form with no test name, `bite --breaks <file>` (1) reads a JSON list of breaks, each `{ "in": "<file>", "replace": "<text>", "with": "<its replacement>" }`, with `in` read from the current directory as `--in` is
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > prints, for a break that tests catch, its line, one red line for each test it turned red, and its count
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with test files after --, called from a folder below the root > reads each break's file from the current directory, and runs only those tests for every break
+
+(2) makes one copy — HEAD's, or the working files' with `--uncommitted` — and runs the tests there once with no break, so that what is red without a break is named once (`red without the break: …`, as before) and is counted for no break
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > names what is red without a break once, before the first break, and counts it for no break
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > prints, for a break that no test catches, its line and a count of 0 red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given --uncommitted > makes its one copy from the working files, and says so in its last line
+
+(3) for each break, in the file's order, makes it in the copy, runs the tests, puts the file back as it was, and prints `break <k>: <file> · <text> → <its replacement>` (each text cut to its first line), then one `red: <test id>` for each test that this break turned red (a file that did not load named as before), then `<n> red of <m> run`
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > prints, for a break that tests catch, its line, one red line for each test it turned red, and its count
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > makes each break alone, the file of the break before put back, and cuts each text to its first line
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > prints, for a break that no test catches, its line and a count of 0 red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a break that keeps test files from loading > names each file as one that did not load, as the one-break form does, and counts it apart from the tests
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a break whose only effect is an error after its test has passed > counts the break as one that turned something red, and says how Vitest exited
+
+(4) after the last break prints one line `never red: <test id>` for each test that ran and that no break turned red, and a last line of the shape `<k> breaks · <j> turned something red · <i> tests never red · made in a copy · nothing recorded` (`a copy of the working files` with `--uncommitted`)
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > names, after the last break, each test that ran and that no break turned red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > ends with how many breaks there were, how many turned something red, and how many tests were never red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given --uncommitted > makes its one copy from the working files, and says so in its last line
+
+(5) takes test files or folders after `--`, or `--by '<command>'`, as the one-break form does, and applies it to every break; with `--by` the `red:` line is that form's and no `never red:` line is printed
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with test files after --, called from a folder below the root > reads each break's file from the current directory, and runs only those tests for every break
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with test files after --, called from a folder below the root > exits 2 when they hold no test, as the one-break form does
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given --by > runs the command for every break, prints its red line as the one-break form does, and no never red line
+
+(6) exits 0 when every break turned something red, 1 when at least one turned nothing red, and 2 — before any test runs, naming each fault by its break's number — when the file is not such a list, when a break's text is not in its file exactly once, or when `--breaks` is given together with `--in`, `--replace` or a test name
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with test files after --, called from a folder below the root > exits 0: every break turned something red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > exits 1: one break turned nothing red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given --by > exits 1 when the command stays green under one of the breaks
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 when the file is not JSON
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 when the JSON is not a list, or is a list of no break
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2, naming the break by its number, when one of the list is not a break
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 before any test runs, naming each fault by its break's number, when a text is not in its file exactly once or its file cannot be read
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 when --breaks is given together with --in, with --replace or with a test name
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > exits 2 when --breaks has no file
+
+(7) writes no file of the tree, records nothing in `.ai/bites.md`, leaves no copy behind, and the usage line names the word
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > writes no file of the tree, records nothing and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > when it cannot make every break > names --breaks in its usage line
+
+The named form and the one-break form behave as before, and the findings already logged on them stay as logged
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > prints broken → red with what the test said, then restored → green, file identical
+  tools/bite.test.ts > bite > against a test that cannot fail > prints DID NOT BITE
+  tools/bite.test.ts > bite > with --by, where a command gives the verdict in place of a test > records the cycle when the command fails on the broken file and passes on the restored one
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > ends with the count line
+  tools/bite/copy.test.ts > bite, given no test name > with a test that is red in the copy without the break > names it as red without the break, and does not count it
+  tools/bite/copy.test.ts > bite, given no test name > with a break that keeps test files from loading > names each file as one that did not load, and counts it apart from the tests
+  tools/bite/copy.test.ts > bite, given no test name > given test files or folders after -- > exits 2 when they hold no test, and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > prints one red line with the command and its exit code, then the count line, when the break turned the command red
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 when the text is not in the committed file exactly once, though an uncommitted edit holds it
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > names --uncommitted and --by in its usage line
+
+# In this tree break 1 turns red a second test of modules/text as well (`threshold, given no subcommand > exits 2`): `2 red of 4 run`, and two `never red:` lines. The tests below prove the shape in the fixture's tree.
+example: with a file `$THRESHOLD_HOME/b.json` holding `[{"in":"modules/text/main.ts","replace":"process.exitCode = 2;","with":"process.exitCode = 0;"},{"in":"modules/text/main.ts","replace":"process.exitCode = 2;","with":"process.exitCode = 2 ;"}]`, `bite --breaks "$THRESHOLD_HOME/b.json" -- modules/text; echo $?` → in this order: `break 1: modules/text/main.ts · process.exitCode = 2; → process.exitCode = 0;`, the line `red: modules/text/main.test.ts > threshold, asked for a subcommand that has no file > exits 2`, a line of the shape `<n> red of <m> run`, `break 2: modules/text/main.ts · process.exitCode = 2; → process.exitCode = 2 ;`, `0 red of <m> run`, one `never red:` line for each test of `modules/text` that neither break turned red, the last line `2 breaks · 1 turned something red · <i> tests never red · made in a copy · nothing recorded`, then `1`; and `git status --porcelain` prints nothing
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > prints, for a break that tests catch, its line, one red line for each test it turned red, and its count
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > prints, for a break that no test catches, its line and a count of 0 red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > names, after the last break, each test that ran and that no break turned red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > ends with how many breaks there were, how many turned something red, and how many tests were never red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > exits 1: one break turned nothing red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > writes no file of the tree, records nothing and leaves no copy behind

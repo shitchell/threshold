@@ -31,6 +31,18 @@ const edited = { 'src/double.ts': 'export const double = (n: number): number => 
 const summed = { 'src/double.ts': 'export const double = (n: number): number => n + n;\n' };
 const summedTripled = ['--in', 'src/double.ts', '--replace', 'n + n', 'n * 3'];
 const ignoring = { '.gitignore': 'node_modules\nsrc/ignored.spec.ts\n' };
+/** Three breaks for a `--breaks` file: one that two tests catch, one that no test catches, and one whose texts hold a second line. */
+const triple = { in: 'src/double.ts', replace: 'n * 2', with: 'n * 3' };
+const swap = { ...triple, with: '2 * n' };
+const third = { in: 'lib/halve/index.ts', replace: '=> n / 2;\n', with: '=> n / 3;\n// and a second line\n' };
+const madeTriple = 'break 1: src/double.ts · n * 2 → n * 3';
+const madeThird = 'break 2: lib/halve/index.ts · => n / 2; → => n / 3;';
+/** A test that passes whatever `double` gives, and leaves a rejection nobody handles when it is broken: Vitest then exits 1 with no test red. */
+const lateError = {
+  'src/late.spec.ts': spec(
+    "import { double } from './double';\nit('passes, and leaves a rejection when double is broken', () => {\n  if (double(1) !== 2) void Promise.reject(new Error('nobody handles this'));\n});",
+  ),
+};
 /** Working files that differ from the commit in each way a file can: two edited, one new, one new and ignored, one deleted. */
 const standing = {
   ...summed,
@@ -58,11 +70,12 @@ interface Bite {
  * One real `bite` with no test name, in a committed tree of its own, with what it left behind. An uncommitted file is
  * written after the commit, or deleted when its text is `null`. Given `under`, the tree
  * is two folders below it and the call's temporary folder is `under` itself: the copy is then as deep as the tree, and
- * the path from the tree to a file in `under` leads from the copy to that same file.
+ * the path from the tree to a file in `under` leads from the copy to that same file. Given `from`, the call is made in
+ * that folder of the tree and not at its root.
  */
 async function bite(
   args: string[],
-  tree: { committed?: Record<string, string>; uncommitted?: Record<string, string | null>; under?: string } = {},
+  tree: { committed?: Record<string, string>; uncommitted?: Record<string, string | null>; under?: string; from?: string } = {},
 ): Promise<Bite> {
   let root = committedTree({ ...files, ...tree.committed });
   if (tree.under !== undefined) {
@@ -81,7 +94,7 @@ async function bite(
   const [temporary, bites, source] = [tree.under ?? emptyFolder(), join(emptyFolder(), 'bites.md'), join(root, 'src/double.ts')];
   writeFileSync(bites, '');
   const before = statSync(source).mtimeMs;
-  const reply = await call('bite', args, { root, env: { BITES_FILE: bites, TMPDIR: temporary } });
+  const reply = await call('bite', args, { root: join(root, tree.from ?? ''), env: { GATE_ROOT: root, BITES_FILE: bites, TMPDIR: temporary } });
   return {
     reply,
     left: readdirSync(temporary).filter((name) => !name.startsWith('tsx-')),
@@ -92,8 +105,23 @@ async function bite(
   };
 }
 
+const blank: Bite = { reply: { code: null, lines: [] }, left: ['not run'], record: 'not run', status: ['not run'], written: true, cache: ['not run'] };
+
+/** A file that holds `breaks` — as JSON, or a text as it is — in a folder of its own, outside every tree. */
+function breaksFile(breaks: unknown): string {
+  const path = join(emptyFolder(), 'breaks.json');
+  writeFileSync(path, typeof breaks === 'string' ? breaks : JSON.stringify(breaks));
+  return path;
+}
+
+/** The lines printed from the first that starts with `from` up to, and without, the first that starts with `to`. */
+const between = (lines: string[], from: string, to: string): string[] =>
+  lines.slice(
+    lines.findIndex((line) => line.startsWith(from)),
+    lines.findIndex((line) => line.startsWith(to)),
+  );
+
 describe('bite, given no test name', () => {
-  const blank: Bite = { reply: { code: null, lines: [] }, left: ['not run'], record: 'not run', status: ['not run'], written: true, cache: ['not run'] };
   let caught = blank;
   let missed = blank;
   let narrowed = blank;
@@ -384,6 +412,211 @@ describe('bite, given no test name', () => {
     it('exits 2, not 1, when it fails for a reason of its own: here the file is a folder', () => {
       expect(directory.reply.code).toBe(2);
       expect(directory.reply.lines).toHaveLength(1);
+    });
+  });
+});
+
+describe('bite, given --breaks and no test name', () => {
+  let mixed = blank;
+  let narrowed = blank;
+  let byCommand = blank;
+  let working = blank;
+  let late = blank;
+  let nowhere = blank;
+  let notJson = blank;
+  let notList = blank;
+  let empty = blank;
+  let malformed = blank;
+  let faulty = blank;
+  let withIn = blank;
+  let withReplace = blank;
+  let withName = blank;
+  let noFile = blank;
+
+  beforeAll(async () => {
+    [mixed, narrowed, byCommand, working, late] = await Promise.all([
+      bite(['--breaks', breaksFile([triple, third, swap])], { committed: alwaysRed }),
+      bite(['--breaks', breaksFile([{ ...triple, in: 'double.ts' }]), '--', 'src/twice'], { from: 'src' }),
+      bite(['--breaks', breaksFile([triple, third]), '--by', says]),
+      bite(['--uncommitted', '--breaks', breaksFile([{ ...triple, replace: 'n + n' }, { ...triple, replace: 'n + n', with: 'n + * n' }])], { uncommitted: summed }),
+      bite(['--breaks', breaksFile([triple]), '--', 'src/late'], { committed: lateError }),
+    ]);
+    [nowhere, notJson, notList, empty, malformed, faulty, withIn, withReplace, withName, noFile] = await Promise.all([
+      bite(['--breaks', breaksFile([triple]), '--', 'src/nothing']),
+      bite(['--breaks', breaksFile('[{ "in": ')]),
+      bite(['--breaks', breaksFile(triple)]),
+      bite(['--breaks', breaksFile([])]),
+      bite(['--breaks', breaksFile([triple, { in: 'src/double.ts', replace: 'n * 2' }])]),
+      bite(['--breaks', breaksFile([triple, { ...triple, replace: 'n * 9' }, { ...triple, replace: 'n' }, { ...triple, in: 'src/nothing.ts' }, { ...triple, with: 'n * 2' }, { ...triple, in: 'src' }])], {
+        committed: alwaysRed,
+      }),
+      bite(['--breaks', breaksFile([triple]), '--in', 'src/double.ts']),
+      bite(['--breaks', breaksFile([triple]), '--replace', 'n * 2', 'n * 3']),
+      bite(['doubles a number', '--breaks', breaksFile([triple])]),
+      bite(['--breaks']),
+    ]);
+  }, 300_000);
+
+  afterAll(removeFolders);
+
+  describe('with a list of three breaks, the last of which no test catches', () => {
+    it('names what is red without a break once, before the first break, and counts it for no break', () => {
+      expect(mixed.reply.lines[0]).toBe('red without the break: src/always.spec.ts > is red with no break');
+      expect(mixed.reply.lines.filter((line) => line.includes('always'))).toHaveLength(1);
+    });
+
+    it('prints, for a break that tests catch, its line, one red line for each test it turned red, and its count', () => {
+      const first = between(mixed.reply.lines, 'break 1: ', 'break 2: ');
+      expect(first[0]).toBe(madeTriple);
+      expect(first.slice(1, -1).sort()).toEqual(['red: src/double.spec.ts > double > doubles a number', 'red: src/twice.spec.ts > doubles twice']);
+      expect(first.at(-1)).toBe('2 red of 7 run');
+    });
+
+    it('makes each break alone, the file of the break before put back, and cuts each text to its first line', () => {
+      expect(between(mixed.reply.lines, 'break 2: ', 'break 3: ')).toEqual([madeThird, 'red: src/halve.spec.ts > halves through the package', '1 red of 7 run']);
+    });
+
+    it('prints, for a break that no test catches, its line and a count of 0 red', () => {
+      expect(between(mixed.reply.lines, 'break 3: ', 'never red: ')).toEqual(['break 3: src/double.ts · n * 2 → 2 * n', '0 red of 7 run']);
+    });
+
+    it('names, after the last break, each test that ran and that no break turned red', () => {
+      expect(between(mixed.reply.lines, 'never red: ', '3 breaks · ').sort()).toEqual([
+        'never red: src/double.spec.ts > cannot fail when double is broken',
+        'never red: src/double.spec.ts > double > keeps zero at zero',
+        'never red: src/place.spec.ts > runs as the copy',
+      ]);
+    });
+
+    it('ends with how many breaks there were, how many turned something red, and how many tests were never red', () => {
+      expect(mixed.reply.lines.at(-1)).toBe(`3 breaks · 2 turned something red · 3 tests never red ${made}`);
+    });
+
+    it('exits 1: one break turned nothing red', () => {
+      expect(mixed.reply.code).toBe(1);
+    });
+
+    it('writes no file of the tree, records nothing and leaves no copy behind', () => {
+      expect(mixed.reply.lines.at(-1)).toContain('3 breaks');
+      expect(mixed.written).toBe(false);
+      expect(mixed.cache).toEqual([]);
+      expect(mixed.status).toEqual([]);
+      expect(mixed.record).toBe('');
+      expect(mixed.left).toEqual([]);
+    });
+  });
+
+  describe('with test files after --, called from a folder below the root', () => {
+    it("reads each break's file from the current directory, and runs only those tests for every break", () => {
+      expect(narrowed.reply.lines).toEqual([
+        'break 1: double.ts · n * 2 → n * 3',
+        'red: src/twice.spec.ts > doubles twice',
+        '1 red of 1 run',
+        `1 breaks · 1 turned something red · 0 tests never red ${made}`,
+      ]);
+    });
+
+    it('exits 0: every break turned something red', () => {
+      expect(narrowed.reply.code).toBe(0);
+    });
+
+    it('exits 2 when they hold no test, as the one-break form does', () => {
+      expect(nowhere.reply.code).toBe(2);
+      expect(nowhere.reply.lines.join('\n')).toContain('no test ran for src/nothing');
+      expect(nowhere.reply.lines).toHaveLength(1);
+    });
+  });
+
+  describe('given --by', () => {
+    it('runs the command for every break, prints its red line as the one-break form does, and no never red line', () => {
+      expect(byCommand.reply.lines).toEqual([madeTriple, `red: ${says} · exit 1`, '1 red of 1 run', madeThird, '0 red of 1 run', `2 breaks · 1 turned something red ${made}`]);
+    });
+
+    it('exits 1 when the command stays green under one of the breaks', () => {
+      expect(byCommand.reply.code).toBe(1);
+    });
+  });
+
+  describe('given --uncommitted', () => {
+    it('makes its one copy from the working files, and says so in its last line', () => {
+      expect(working.reply.lines[0]).toBe('break 1: src/double.ts · n + n → n * 3');
+      expect(working.reply.lines.at(-1)).toBe(`2 breaks · 2 turned something red · 4 tests never red ${madeOfWorking}`);
+      expect(working.reply.code).toBe(0);
+      expect(working.status).toEqual([' M src/double.ts']);
+      expect(working.written).toBe(false);
+      expect(working.left).toEqual([]);
+    });
+  });
+
+  describe('with a break that keeps test files from loading', () => {
+    it('names each file as one that did not load, as the one-break form does, and counts it apart from the tests', () => {
+      const second = between(working.reply.lines, 'break 2: ', 'never red: ');
+      expect(second[0]).toBe('break 2: src/double.ts · n + n → n + * n');
+      expect(second.slice(1, -1).map((line) => line.split(': ').slice(0, 2).join(': ')).sort()).toEqual(['did not load: src/double.spec.ts', 'did not load: src/twice.spec.ts']);
+      expect(second.at(-1)).toBe('0 red of 2 run, 2 did not load');
+    });
+  });
+
+  describe('with a break whose only effect is an error after its test has passed', () => {
+    it('counts the break as one that turned something red, and says how Vitest exited', () => {
+      expect(late.reply.lines).toEqual([
+        madeTriple,
+        'the run ended in an error: Vitest exited 1, and its report names no red test',
+        '0 red of 1 run',
+        'never red: src/late.spec.ts > passes, and leaves a rejection when double is broken',
+        `1 breaks · 1 turned something red · 1 tests never red ${made}`,
+      ]);
+      expect(late.reply.code).toBe(0);
+    });
+  });
+
+  describe('when it cannot make every break', () => {
+    it('exits 2 when the file is not JSON', () => {
+      expect(notJson.reply.code).toBe(2);
+      expect(notJson.reply.lines.join('\n')).toContain('must hold a JSON list of');
+    });
+
+    it('exits 2 when the JSON is not a list, or is a list of no break', () => {
+      expect([notList.reply.code, empty.reply.code]).toEqual([2, 2]);
+      expect(notList.reply.lines.join('\n')).toContain('must hold a JSON list of');
+      expect(empty.reply.lines.join('\n')).toContain('must hold a JSON list of');
+    });
+
+    it('exits 2, naming the break by its number, when one of the list is not a break', () => {
+      expect(malformed.reply.code).toBe(2);
+      expect(malformed.reply.lines.join('\n')).toContain('must hold a JSON list of');
+      expect(malformed.reply.lines.join('\n')).toContain('break 2 ');
+      expect(malformed.reply.lines.join('\n')).not.toContain('break 1 ');
+    });
+
+    it("exits 2 before any test runs, naming each fault by its break's number, when a text is not in its file exactly once or its file cannot be read", () => {
+      const said = faulty.reply.lines.join('\n');
+      expect(faulty.reply.code).toBe(2);
+      expect(said).toContain('break 2: "n * 9" must be in src/double.ts, as committed, exactly once');
+      expect(said).toContain('break 3: "n" must be in src/double.ts, as committed, exactly once');
+      expect(said).toContain('break 4: no file src/nothing.ts');
+      expect(said).toContain('break 5: "n * 2" must be in src/double.ts, as committed, exactly once and differ from its replacement');
+      expect(said).toContain('break 6: EISDIR');
+      expect(said).not.toContain('break 1: ');
+      expect(said).not.toContain('red without the break');
+      expect(faulty.reply.lines).toHaveLength(1);
+      expect(faulty.left).toEqual([]);
+    });
+
+    it('exits 2 when --breaks is given together with --in, with --replace or with a test name', () => {
+      expect([withIn.reply.code, withReplace.reply.code, withName.reply.code]).toEqual([2, 2, 2]);
+      expect(withIn.reply.lines.join('\n')).toContain('neither --in nor --replace goes with --breaks');
+      expect(withReplace.reply.lines.join('\n')).toContain('neither --in nor --replace goes with --breaks');
+      expect(withName.reply.lines.join('\n')).toContain('--breaks takes no test name');
+    });
+
+    it('exits 2 when --breaks has no file', () => {
+      expect(noFile.reply.code).toBe(2);
+      expect(noFile.reply.lines.join('\n')).toContain('--breaks needs a file');
+    });
+
+    it('names --breaks in its usage line', () => {
+      expect(noFile.reply.lines.join('\n')).toContain('--breaks <file>');
     });
   });
 });
