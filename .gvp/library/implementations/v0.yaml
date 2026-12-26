@@ -22,6 +22,14 @@ principles:
       - id: 6b405fc7-3ec5-48c8-a1c9-3a9507d40403
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    status: deprecated
+    updated_by:
+      - id: 63ec75d7-7577-4e19-8cff-833bfc24fa21
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Retired in favour of the upstream heuristic personal:H10 (YMGNI), which states the same instinct as a cost-ratio test. User, 2026-12-26: "idk if they necessarily contradict? but i''d favor H10".'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: P2
     name: Design for cheap pivots; avoid v1 burn-down
     statement: 'Structure work so course-corrections are cheap: keep seams clean and the durable model separable, so a wrong turn costs a local change, not a ground-up rebuild. The explicit aim is to avoid the "burn it all down and restart" outcome the prior Pente builds hit.'
@@ -103,7 +111,6 @@ principles:
       - project:G4
       - project:V3
       - project:V4
-      - v0:R2
     origin:
       - id: 8659300d-2ee7-4cf5-b829-95c9367fcc88
         date: '2026-07-21T03:55:25.059Z'
@@ -111,6 +118,13 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    updated_by:
+      - id: 11009178-1418-4fe8-8aae-401391edb868
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: P6
     name: Effects-as-data over direct mutation
     statement: Game logic that responds to an action is a PURE function that RETURNS the intended changes as data (typed effects), rather than mutating state in place. A single framework dispatcher then applies effects — sequentially, atomically, all-or-nothing — routing shared effects (heal/damage) to shared systems and namespaced effects to the owning game. Purity makes the logic trivially testable (falsifiable per R5), lets shared effects apply uniformly across games (this IS the mechanism that makes crossover real, V2), and forecloses out-of-band state corruption by construction (P2).
@@ -223,7 +237,6 @@ principles:
       - project:V1
       - project:G1
       - project:G2
-      - v0:R3
     origin:
       - id: 6fc9b2ae-2a50-4d09-b0c7-b84ccdb06cac
         date: '2026-07-21T03:55:25.059Z'
@@ -231,6 +244,13 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    updated_by:
+      - id: 1f921010-922f-4a9a-921b-560d609263c2
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: P11
     name: Tolerant reader — degrade, never break, on unknown or missing cross-boundary data
     statement: 'Any consumer of shared, cross-boundary data (a Game reading an item, a Status, a vital, an affordance) must NEVER break on data it does not understand or did not expect. Shared records are OPEN and additively-evolving: schemas PRESERVE unknown keys rather than rejecting them, so an old consumer tolerates a newer producer. Access is PULL-BASED through an opaque accessor — the consumer asks for exactly the fields/affordances it wants by name, so it can never see (and thus never choke on) a field it did not query. A queried-but-absent capability DEGRADES to an inert/default result (optionally a specific, in-universe "can''t do that here" message via a prioritized handler chain, falling through to a global default) — it never throws, never corrupts, never silently no-ops without feedback. This is guaranteed BY CONSTRUCTION (the opaque, query-only handle; the passthrough schema) rather than by every author remembering to be careful — the concrete realization of P2 for the cross-Game compatibility boundary, and the mechanism that lets one shared object safely traverse every Game (V2) even as the object catalog and the games evolve independently.'
@@ -283,7 +303,6 @@ principles:
       - project:V4
       - project:V2
       - project:P2
-      - v0:R2
       - project:G1
     origin:
       - id: 9b7ed9e1-14cf-4db1-84f3-58f9900cd3fb
@@ -292,6 +311,13 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    updated_by:
+      - id: b9dd38eb-7ff8-4403-9c94-c2806c29acd8
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: P14
     name: Graduated, pay-as-you-need tiers — build the seams, defer the cost
     statement: 'When a cross-cutting capability''s cost SCALES (netcode sync machinery, performance work, compression, persistence durability), do not pick one fixed level for everything and do not pay for the expensive level before anything needs it. Model it as a GRADUATED set of tiers chosen PER-CONSUMER (e.g. a Game''s netcode tier: turn-based → authoritative-snapshot → prediction+reconciliation), design the SEAMS so every tier drops into a known layer without touching game logic (v0:P1, YMNI), but IMPLEMENT only the cheapest tier that today''s use-cases actually need and DEFER the costlier ones behind their seam until a real case demands them (v0:P2, cheap pivots; R6, tracked-not-silent deferral). A higher tier must be a strict superset that changes nothing structural — so adding it later is an addition, not a rework. This keeps the POC latency-tolerant and small while guaranteeing the expensive capability is a drop-in, not a redesign, the day a game earns it.'
@@ -301,7 +327,7 @@ principles:
       - process
       - networking
     maps_to:
-      - v0:P1
+      - me:personal:H10
       - v0:P2
       - project:G4
       - project:V3
@@ -313,6 +339,13 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    updated_by:
+      - id: df468d01-6463-48bb-b9f1-196930f63d8e
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: P15
     name: Unify on one substrate; specialize by projection/config, not by forking
     statement: Prefer a SINGLE unifying substrate shared across the whole spectrum, and adapt it by PROJECTION or CONFIGURATION (a 2D game = an orthographic camera over the one 3D engine; a compact wire = the same codec with a flag; client and server = the same language sharing one type source) rather than maintaining PARALLEL specialized substrates that must be kept in sync. One substrate means assets, components, types, and crossover work once and compose everywhere; parallel forks multiply drift, maintenance, and the seams where things disagree. Choose the substrate for breadth + composability + a unifying paradigm, accepting a slightly harder substrate over a batteries-included one when the batteries would cap the possibility space (V3). A genuine extreme need is met by a SCOPED escape hatch or per-case exception (never by re-platforming the whole foundation to optimize one extreme at the cost of the breadth that is the point) — and where one substrate is genuinely WRONG for a whole class, that is a bounded exception governed by P27, not a license to fork freely.
@@ -346,6 +379,14 @@ rules:
       - id: c4b93574-388a-43a2-91ed-ea6cca1dc968
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    status: deprecated
+    updated_by:
+      - id: 3c2a5438-32d7-4e25-beed-98b3ca3e4f68
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: Product behaviour, not operating practice, so not a rule (cairn 5 product/practice test). It was decreed by the user, so it is now a v0 user requirement, restated to match what he actually asked for.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: R2
     name: Only the server mutates authoritative state
     statement: All authoritative state changes happen on the server, and only in response to input from a session's current primary surface. Clients never mutate authoritative state directly — they render it and request changes.
@@ -358,6 +399,14 @@ rules:
       - id: 1d2d5e41-7665-48de-b26e-18a79775dbb0
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    status: deprecated
+    updated_by:
+      - id: f1c56b47-2ed6-40cb-9b32-36918a648dc0
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: Product behaviour, not practice. Server authority was a reasoned choice already recorded as v0:D2 (filed as a decision, not a constraint, on 2026-07-20); the provenance half is covered by the single-primary requirement.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: R3
     name: Single-OSOT ItemType; no per-game item value-patches
     statement: An item has ONE canonical definition (single source of truth). Games never patch a shared item's intrinsic values; they extend additively (namespaced) or, for a genuinely different value, define a different item. Per-instance variation lives in instance state, not in forked definitions.
@@ -370,6 +419,14 @@ rules:
       - id: 454684fb-6649-4ca3-94c0-0efd2948273e
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    status: deprecated
+    updated_by:
+      - id: d80d2a52-a453-4ef1-9bc7-85f2799a5231
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: Product behaviour, not practice, and a duplicate of v0:D9, which records the same choice with the user's rationale.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: R4
     name: Inventory is Realm-scoped
     statement: The backpack/inventory is locked to Realm scope — it always travels with the traveler across games. A game may extend it (temporary/loadout items) or restrict usability, but may never isolate or ignore it — enforcing the unified-experience value at the data layer.
@@ -382,6 +439,14 @@ rules:
       - id: 532e063e-41c8-4617-9926-8aedc572817d
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    status: deprecated
+    updated_by:
+      - id: 987b6409-f61a-4487-87be-fa846ac380bc
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: Product behaviour, not practice. Decreed by the user as the one hard block, so it is now a project user requirement; v0:D15 actions it.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: R5
     name: Never merge divergent state — refuse rather than reconcile
     statement: When two independent copies of user/player state (sessions, inventories, stats) could collide, the system REFUSES to merge them and picks one deterministically (claim / replace / select), rather than attempting to reconcile. Merging divergent state has no correct answer, and the merge logic we don't write is logic that can't be wrong. Additive, non-merging device mechanisms (pairing, control hand-off, session switching) are how multiple surfaces coexist — none transfers or fuses identity.
@@ -401,6 +466,14 @@ rules:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    status: deprecated
+    updated_by:
+      - id: c92fdf6c-51ea-44f4-acb7-337d19c0280a
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Product behaviour, not practice. Per the user (2026-12-26, "i think that''s a decision") never-merge is a decision: v0:D13 records it.'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: R6
     name: Mandatory crossover floor — acknowledge-or-opt-out, enforced at load
     statement: 'There is a tiny, curated set of shared "core" capabilities (core verbs like enter/exit/die/resolve/acquire/vitality) that EVERY Game must address, and the server REFUSES to load a Game that leaves one unaddressed. A Game satisfies the contract either by interpreting the capability into real mechanics OR by explicitly declaring it a no-op (formal opt-out) — silence is a load-time error, never a default. This is what keeps the universe coherent: "you could drink poison in any Game and die, even a trivia game." The mandatory-consideration pattern also applies to whether a Game engages a shared system at all (e.g. Vitals): the framework forces a deliberate yes/opt-out, not accidental absence. This does NOT violate game sovereignty (P8) — a Game may always opt out; it may never silently ignore the shared contract.'
@@ -459,12 +532,11 @@ decisions:
       - project:V4
     considered:
       Peer-to-peer authority:
-        rationale: Rejected for simplicity, resolving conflicts between peers would be a PITA (user, "deciding how to resolve conflicts between peers would be a PITA. far simpler to have a single SOT"). A single authoritative server is one source of truth with no cross-peer reconciliation to write, the same never-merge-divergent-state instinct as v0:R5, applied to network authority. (Not weighed on cheat-resistance grounds, the deciding factor was the conflict-resolution/SOT-simplicity cost, not security.) Its only real upside would have been no central host to run, not tied to a guiding element, so no would_have_served.
+        rationale: Rejected for simplicity, resolving conflicts between peers would be a PITA (user, "deciding how to resolve conflicts between peers would be a PITA. far simpler to have a single SOT"). A single authoritative server is one source of truth with no cross-peer reconciliation to write, the same never-merge-divergent-state instinct as v0:R5, applied to network authority. Re-walked 2026-07-23, when cheating WAS named alongside conflict resolution — user said, "for turn-based games that might be alright, but i don't see a great reason for it, esp since it means it becomes easier for people to give themselves stuff; it sounds way more complicated trying to resolve conflicts where people disagree on present state; and there becomes little difference between your local storage in browser guest account vs a signed up account if you're not leaning on a server? just use a server like a normal person :p" Its only real upside would have been no central host to run, not tied to a guiding element, so no would_have_served.
         description: clients as authority / P2P (no server to host)
         conflicts_with:
           - project:G5
           - project:V4
-          - v0:R5
     refs:
       - file: packages/server/src/index.ts
         identifier: createServer
@@ -487,6 +559,12 @@ decisions:
           name: Claude Code
           email: noreply@anthropic.com
         skip_review: true
+      - id: 1d0c5850-9f82-47e8-b1d4-d415d617d6c5
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI). Also corrected the peer-to-peer alternative: its rationale said cheating was never weighed, but the user named it on 2026-07-23 (session a85d40cb, recovered from prompt history).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D3
     name: All games network-joinable, including shared-screen
     rationale: user said, "even for a shared screen trivia game, i should be able to jump on a discord call, one of my friends share their screen and the game for everyone on the call to see, and everyone join that same game from different parts of the planet. in practice, i don't think we'd ever actually do that lol ... BUT that goal i think helps provide even stronger unification in design."
@@ -681,7 +759,6 @@ decisions:
     rationale: user said, "i just feel like it can lend to drift that breaks the veil. if game a patches a shirt to be blue and game b patches the same shirt to be red... meh ... i think i'm leaning towards update a single object definition -- no patches."
     maps_to:
       - project:V4
-      - v0:R3
       - project:V2
       - project:G1
     refs:
@@ -710,6 +787,12 @@ decisions:
       - id: 132441dc-64c6-49cf-8215-272a21d13b00
         date: '2026-12-26T06:59:39.946Z'
         rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+      - id: 6ec02035-07d1-491e-93dc-b7d7f9bec0b0
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
         by:
           name: Claude Code
           email: noreply@anthropic.com
@@ -847,6 +930,12 @@ decisions:
         by:
           name: Claude Code
           email: noreply@anthropic.com
+      - id: d67ca5b9-4bf2-4281-80ee-2eade87ec3ec
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI). Also added the user''s 2026-07-23 merge example to the rejected alternative (session a85d40cb).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
     reviewed_by:
       - id: 2bbca838-9f4c-435d-bb2d-69175f22e44e
         date: '2026-07-21T04:22:55.539Z'
@@ -862,11 +951,11 @@ decisions:
     considered:
       Merge sessions (link several sessionIds to one account):
         description: Logging in on a second device fuses that device's guest session into the account's existing state.
-        rationale: user said, "there is no linking multiple sessionIds to a single account. one account can claim one session id. you can then log in with your account and lose your existing session on your phone :p sucks but makes more sense than somehow merging the two sessions together imho."
+        rationale: user said, "there is no linking multiple sessionIds to a single account. one account can claim one session id. you can then log in with your account and lose your existing session on your phone :p sucks but makes more sense than somehow merging the two sessions together imho." Re-walked 2026-07-23 — user said, "oh... no... no merge lol. i get not wanting to lose stuff... but they're two separate accounts. you started two separate guest accounts on different devices. what if you're at 10% health on one and full health on the other? do you have 55% health on a merge? nah, just scrap that... when you sign up, if you want to keep your stuff, you sign up from the device you want to keep your stuff on."
         would_have_served:
           - me:personal:V5
         conflicts_with:
-          - v0:R5
+          - project:V4
       Accounts required once they exist (no guest path):
         description: Retire raw-session guest play when accounts ship.
         rationale: user said, "even after we set up accounts, we need a painless guest option since my mom will not want to make an account to play trivia lmao."
@@ -877,10 +966,9 @@ decisions:
     name: Surface = privacy x role; single-primary-surface hard invariant
     rationale: The v0 commitments are the surface = privacy × role MODEL, phone-as-controller (jackbox / shared-screen thin controllers), and the single-primary HARD INVARIANT — user said (invariant), "i'd like to favor **strongly** ensuring we only ever treat one surface as primary ... (1) no session has multiple primary surfaces, and (2) no state-changing action is ever actioned if it came from a non-primary source." The companion role ships as a SEAM, validated in v0 via the multi-client harness (a companion attaches, receives its assigned scoped view as server-computed data, and its writes are rejected by provenance). Its informational second-screen FEATURES are designed-around, NOT committed to v0 — user said (companion/second-screen), "if i join an FPS from my computer, i can have the option to join from my phone as a sort of second informational screen (minimap, set up a base camera / monitor lmao, whatever the game permits)" — included in v0 only if trivial to wire in when the first game needing a second-screen view is built, otherwise deferred (user-wants; DL14; me:personal:P17).
     maps_to:
-      - v0:R1
-      - v0:R2
-      - project:V4
+      - implementations/v0:U1
       - v0:D2
+      - project:V4
       - project:G1
       - me:personal:P17
     refs:
@@ -902,11 +990,17 @@ decisions:
           name: Claude Code
           email: noreply@anthropic.com
         skip_review: true
+      - id: 79a846fa-5317-4621-8d1f-ab67dd36a630
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D15
     name: PlayerState scoped Realm/Place/Room; inventory locked to Realm
     rationale: (model) user said, "a player has consistent Realm-level Vitality, Status, Inventory, etc... and each Game/Match can inherit that, inherit + extend ... create their own isolated versions of all of that, or ignore them altogether. I might consider these 'PlayerState' classes/ categories?" (inventory lock) user said, "the only one i might draw a hardcoded block on is inventory lol, just to force that unified experience at least in one small way."
     maps_to:
-      - v0:R4
+      - project:U2
       - project:V4
       - project:V2
       - project:G1
@@ -928,6 +1022,12 @@ decisions:
       - id: b5d3c8d0-1d67-4422-a406-f43063264593
         date: '2026-12-26T06:59:39.946Z'
         rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+      - id: 402993f7-d20b-4701-bd82-86dcf318fb15
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
         by:
           name: Claude Code
           email: noreply@anthropic.com
@@ -1208,7 +1308,7 @@ decisions:
     name: The initial build is a POC, not V1
     rationale: user said, "i'd still consider this initial thing very likely a POC. maybe not if we're lucky, but i would be very careful to avoid the idea of trying to force this scaffolding/build to be our V1."
     maps_to:
-      - v0:P1
+      - me:personal:H10
       - v0:P2
       - project:G5
       - project:V3
@@ -1238,6 +1338,12 @@ decisions:
       - id: f5d96348-b3f7-45b9-86b6-f012a9f65719
         date: '2026-12-26T06:59:39.946Z'
         rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+      - id: 8729e055-549c-40bf-a09f-02dad505ea91
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
         by:
           name: Claude Code
           email: noreply@anthropic.com
@@ -1278,7 +1384,7 @@ decisions:
     maps_to:
       - project:V7
       - project:G5
-      - v0:P1
+      - me:personal:H10
     refs:
       - file: docs/agents/AGENTS.md
         identifier: threshold — Agent Guide (values, testing, workflow)
@@ -1300,6 +1406,12 @@ decisions:
           name: Claude Code
           email: noreply@anthropic.com
         skip_review: true
+      - id: 925e3723-7c8f-4bc7-8b5c-dcfb6bb40e49
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D27
     name: Per-Game netcode tiers; tier-3 (prediction) deferred for the POC
     rationale: 'user said, "we can use any lag-fighting techniques you think are reasonable :p and i think it''d make sense to at least design this in ways where, even if we don''t implement all of them now, they are trivially added as need arises." (Claude added: JSON-now for debuggability; shared-TS reducer makes client prediction cheap.) DETAIL (recovered from the pre-GVP record): the model is THREE per-Game tiers, (1) turn-based/lockstep, (2) authoritative-snapshot, (3) prediction+reconciliation, chosen per Game in the Manifest. RECONCILES WITH D2, the server is ALWAYS the sole authority; the tiers only vary the optional CLIENT-SIDE latency-hiding layer, so no tier weakens server authority. Each standard lag-mitigation technique is design-ready but UNBUILT and slots into a specific named layer without touching game logic, binary/bit-packed wire -> the serialization codec (D32); snapshot delta-compression -> the server broadcast; client prediction+reconciliation -> the client re-running the shared TS reducer; entity interpolation -> a client snapshot buffer; lag compensation -> a server ring-buffer of past states; fixed-tick+input-batching -> the server tick loop. Wire stays JSON for the POC for observability (a readable wire beats saved bytes while diagnosing behavior); tier-3 is a strict superset (a client-only layer that changes nothing structural) so it is deferred for the POC (DL5) and drops in when a real-time cross-network game measurably feels bad.'
@@ -1307,7 +1419,7 @@ decisions:
       - project:G4
       - project:P3
       - v0:P2
-      - v0:P1
+      - me:personal:H10
       - project:V3
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
@@ -1345,6 +1457,12 @@ decisions:
       - id: 7dc7b7cd-4af8-44a3-9742-703ac26bc621
         date: '2026-12-26T06:59:39.946Z'
         rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+      - id: 97064266-480e-4451-afa4-a2f478ca6eff
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
         by:
           name: Claude Code
           email: noreply@anthropic.com
@@ -1418,10 +1536,10 @@ decisions:
     maps_to:
       - project:V1
       - project:V2
-      - v0:R2
+      - v0:D2
       - project:G1
       - v0:P12
-      - v0:P1
+      - me:personal:H10
     refs:
       - file: packages/core/src/item.ts
         identifier: ItemType
@@ -1452,6 +1570,12 @@ decisions:
       - id: 6fb44320-dd8d-48f6-98e9-3625b9df3dff
         date: '2026-12-26T06:59:39.946Z'
         rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+      - id: 186347ee-7f99-471a-928c-1cf4fe71f15e
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
         by:
           name: Claude Code
           email: noreply@anthropic.com
@@ -1544,7 +1668,7 @@ decisions:
       - project:V3
       - project:V5
       - project:P5
-      - v0:P1
+      - me:personal:H10
       - project:G4
     considered:
       Hand-rolled encoder declaring per-field bit-widths (a bespoke decorator over the Zod schema):
@@ -1577,6 +1701,12 @@ decisions:
           name: Claude Code
           email: noreply@anthropic.com
         skip_review: true
+      - id: 342e823c-9e2e-47eb-8e7e-d6f0d1297158
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D33
     name: Stay on Three/R3F; client-agnostic contract for forward-compat; escape hatch = Babylon/PlayCanvas (not Unity)
     rationale: user said, "i think we'll stay with Three.js for now lol unless we hit heavy performance issues for an unturned/minecraft style game... and we'll try to design in ways that do make unity integration easier." AI-authoring is the deciding factor — user said, "AI authoring is a big one for me" — and Three/R3F is the best AI-authoring substrate (all text/code, strong types, headless CI loop, huge training presence), whereas native editor-engines (Unity/Unreal) are weak for AI *authoring* (fine for C# scripting, poor at editor/scene/prefab composition).
@@ -1661,7 +1791,7 @@ decisions:
       - project:V4
       - project:V2
       - project:G1
-      - v0:P1
+      - me:personal:H10
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 9d. Scoped shared/world state + the client-agnostic contract
@@ -1686,6 +1816,12 @@ decisions:
       - id: 56cae66e-c598-44fb-897a-2e2de7501036
         date: '2026-12-26T06:59:39.946Z'
         rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+      - id: b139dcaa-44ed-4a97-91ac-84190db31879
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
         by:
           name: Claude Code
           email: noreply@anthropic.com
@@ -1716,14 +1852,14 @@ decisions:
         would_have_served:
           - v0:P14
         conflicts_with:
-          - v0:P1
+          - me:personal:H10
   - id: D35
     name: Renderer selection = runtime feature-detect + manual override (no auto-benchmark)
     rationale: 'offered the three options (WebGPU-availability default · settings/query-param override · page-load micro-benchmark), user said, "i told it i like the sound of 1 & 2" (declining #3).'
     maps_to:
       - project:V3
       - project:G4
-      - v0:P1
+      - me:personal:H10
     refs:
       - file: docs/LESSONS.md
         identifier: threshold — Lessons → V1
@@ -1746,6 +1882,12 @@ decisions:
       - id: 7067a651-c1f7-4773-b0b6-cece06503e6a
         date: '2026-12-26T06:59:39.946Z'
         rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+      - id: 1852c170-7e14-41e4-9029-2e151d3f8077
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
         by:
           name: Claude Code
           email: noreply@anthropic.com
@@ -1791,3 +1933,21 @@ decisions:
           name: Claude Code
           email: noreply@anthropic.com
         skip_review: true
+user_requirements:
+  - id: U1
+    name: One primary-control surface per session, enforced (v0)
+    statement: 'In v0 a session has exactly one primary-control surface at a time, and the server enforces it: no session ever holds two primaries, and no state-changing action is actioned from a non-primary surface. This is a v0 requirement, not a permanent one — the cardinality must stay changeable, so nothing should assume "one" where "the set of primaries" would do. Source: user (2026-07-19), "i''d like to favor **strongly** ensuring we only ever treat one surface as primary ... (1) no session has multiple primary surfaces, and (2) no state-changing action is ever actioned if it came from a non-primary source." Clarified 2026-12-26: "for now just 1 and enforce it. to that end, i suppose v0 is strongly ensure / only 1 BUT with the caveat that we should leave the door open to changing that in v1".'
+    requires_decision: true
+    tags:
+      - design
+      - identity
+    maps_to:
+      - project:V4
+      - project:G1
+    origin:
+      - id: 27800552-2c84-41b3-b68e-d645aee68d73
+        date: '2026-12-26T07:44:25.797Z'
+        note: Imported from 2026-12-26-category-review.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com

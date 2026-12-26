@@ -528,3 +528,44 @@ user_requirements:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    requires_decision: true
+    updated_by:
+      - id: accc5979-97e5-41f6-97ea-e72428e78091
+        date: '2026-12-26T07:44:25.797Z'
+        rationale: Opt the requirement into the W018 check so cairn warns if it ever loses the decision that actions it (currently v0:D13).
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: U2
+    name: Inventory travels with the traveler and is queryable in every Game
+    statement: 'The traveler''s inventory always travels with them across Games and can be queried in any Game. A Game may extend it or restrict what is usable, and may ignore everything else about the shared world, but it may not isolate or hide the inventory. This is the one hard block on game sovereignty (project:P8). Source: user (2026-07-19), "the only one i might draw a hardcoded block on is inventory lol, just to force that unified experience at least in one small way." Restated 2026-07-22: "the *one* thing i''ll skip on there is i think it''d be cool to have the inventory travel with you and be queryable across all games lol. just to know you''re still in the same world :p other than that, if the game wants to completely ignore everything else about the shared world experience, it should be able to."'
+    requires_decision: true
+    tags:
+      - design
+      - state
+    maps_to:
+      - project:V4
+      - project:G1
+    origin:
+      - id: 5a590a7b-48e5-47b3-9c30-502e325a9543
+        date: '2026-12-26T07:44:25.797Z'
+        note: Imported from 2026-12-26-category-review.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+  - id: U3
+    name: Playing needs only a browser — no download or install
+    statement: 'A person can join and play from a web browser alone: nothing to download, nothing to install. Games built on other engines (Unity, Unreal) are still delivered in the browser, inside the same unified experience. Source: user (2026-07-22), "i want all in-browser clients -- no downloads or software -- for simplicity." Confirmed 2026-12-26: "browser only is a requirement, but we did discuss having unity/unreal games/realms in the browser in a unified fashion".'
+    requires_decision: true
+    tags:
+      - design
+      - identity
+    maps_to:
+      - project:V11
+    origin:
+      - id: 6a34de57-c97e-4072-a5ea-d6472cf368fa
+        date: '2026-12-26T07:44:25.797Z'
+        note: Imported from 2026-12-26-category-review.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
