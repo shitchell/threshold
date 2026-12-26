@@ -1,0 +1,14 @@
+# The acceptance list of M1-P2, as docs/v0/PLAN.md prints it under the phase's heading. P2 reads it.
+# Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
+
+`inspect` shows a Room's state and each effect's outcome with its reason, and only on a server started with `--dev` · M1-13
+
+a follow-on runs after its cause as its own batch, a trigger raises once, and a runaway chain undoes its whole unit · M1-14
+
+a command whose dry run is refused is not listed, and `look --all` lists it with the reason · M1-15
+
+`do` prints what changed, another traveler's acts under `since you last looked`, and the commands · M1-16
+
+a scenario file plays a session and fails when an assertion is false or absent, and a file marked `ws` gives the same transcript through real processes · M1-17
+
+only a session's primary surface can act, and a private or sealed change reaches only whom it should · M1-18

@@ -1,0 +1,10 @@
+# The acceptance list of M1-P4, as docs/v0/PLAN.md prints it under the phase's heading. P2 reads it.
+# Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
+
+an item taken in one Game is in the inventory in the hall and in another Game, and is in exactly one container · M1-25
+
+a use means what the Game says: an apple gives one guess in trivia's `guess` step, and outside it is refused and kept · M1-26
+
+borrowed health is not written back and real health is; a condition ticks only where it is honoured · M1-27
+
+the door card says what each carried item means there, and a Game with an unknown rule-changing name is refused · M1-28

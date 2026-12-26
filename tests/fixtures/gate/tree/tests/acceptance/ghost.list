@@ -1,0 +1,5 @@
+`double 4` → `8`
+  src/double.spec.ts > double > doubles a number
+
+`double 5` → `10`
+  src/double.spec.ts > double > a test nobody wrote

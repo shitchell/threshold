@@ -1,0 +1,16 @@
+# The Check lines of M1-01, as docs/v0/PLAN.md prints them. M1-01 was built before `gate` existed; M1-02 wrote this list.
+# The second line is, on every run, also what C1 and C2 report for the whole tree: its `pnpm install` has no test,
+# because a frozen install reaches for the network.
+
+`git ls-files packages | wc -l; git tag -l poc-reference` → `0`, then `poc-reference`
+  tests/repository.test.ts > the repository, after the prototype was removed > tracks no file under packages/
+  tests/repository.test.ts > the repository, after the prototype was removed > tracks the v0 workspace, so an empty list is not git failing to answer
+  tests/repository.test.ts > the repository, after the prototype was removed > keeps the tag poc-reference
+
+`pnpm install --frozen-lockfile && pnpm typecheck && pnpm test; echo $?` → `0`; at least 1 test passed, 0 skipped
+  tests/repository.test.ts > the v0 workspace > type-checks
+  modules/text/main.test.ts > threshold, given no subcommand > exits 2
+
+`threshold nope; echo $?` → one usage line; `2`
+  modules/text/main.test.ts > threshold, asked for a subcommand that has no file > exits 2
+  modules/text/main.test.ts > threshold, asked for a subcommand that has no file > prints one usage line that names the word it was given

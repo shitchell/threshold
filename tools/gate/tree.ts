@@ -1,0 +1,69 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { proof, readList, type Result, type Status, type TestRun } from './checks';
+
+/** The tree the tools look at: the checkout they were started from, or the one `GATE_ROOT` names. */
+export const root = realpathSync(process.env.GATE_ROOT ?? fileURLToPath(new URL('../..', import.meta.url)));
+
+export const at = (...path: string[]): string => join(root, ...path);
+
+/** A file of the tree, or nothing when it is not there. */
+export const read = (path: string): string | undefined => (existsSync(at(path)) ? readFileSync(at(path), 'utf8') : undefined);
+
+interface Report {
+  testResults: {
+    name: string;
+    status: string;
+    message: string;
+    assertionResults: { ancestorTitles: string[]; title: string; status: string; failureMessages?: string[] }[];
+  }[];
+}
+
+/** A Vitest run, with the first line of what each failed test said. */
+export type Ran = TestRun & { said: Map<string, string> };
+
+const firstLine = (message: string | undefined): string =>
+  (message ?? '').split('\n')[0]?.replace(/^\w+: /, '').replace(/ \/\/ Object\.is equality$/, '') ?? '';
+
+/** Runs Vitest over the tree — only the tests whose name holds `named`, when it is given. Nothing, if Vitest did not start. */
+export function vitest(named?: string): Ran | undefined {
+  const folder = mkdtempSync(join(tmpdir(), 'gate-run-'));
+  const out = join(folder, 'report.json');
+  const filter = named === undefined ? [] : ['-t', named.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')];
+  const ran = spawnSync(at('node_modules/.bin/vitest'), ['run', '--root', root, '--reporter=json', `--outputFile=${out}`, ...filter], { cwd: root, stdio: 'ignore' });
+  const report = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Report) : undefined;
+  rmSync(folder, { recursive: true });
+  if (ran.error !== undefined) return undefined;
+  const run: Ran = { tests: new Map(), broken: [], said: new Map() };
+  if (report === undefined) return { ...run, broken: [`vitest wrote no report (exit ${ran.status})`] };
+  for (const file of report.testResults) {
+    const path = relative(root, file.name);
+    for (const test of file.assertionResults) {
+      const id = [path, ...test.ancestorTitles, test.title].join(' > ');
+      const status: Status = test.status === 'passed' || test.status === 'failed' ? test.status : 'skipped';
+      run.tests.set(id, status);
+      if (status === 'failed') run.said.set(id, firstLine(test.failureMessages?.[0]));
+    }
+    if (file.status === 'failed' && !file.assertionResults.some((test) => test.status === 'failed')) run.broken.push(`${path}: ${firstLine(file.message)}`);
+  }
+  return run;
+}
+
+let whole: { run: Ran | undefined } | undefined;
+
+/** The run of every test of the tree, made once for all the members that read it. */
+export function tests(): Ran | undefined {
+  whole ??= { run: vitest() };
+  return whole.run;
+}
+
+export const noVitest: Result = { state: 'skipped-no-vitest', detail: 'node_modules/.bin/vitest did not start · pnpm install --frozen-lockfile', failures: [] };
+
+/** What one acceptance list proves: each of its lines names tests that ran and passed in this run. */
+export function listed(list: string): Result {
+  const run = tests();
+  return run === undefined ? noVitest : proof(list, readList(read(`tests/acceptance/${list}`) ?? ''), run);
+}

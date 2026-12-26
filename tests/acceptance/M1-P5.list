@@ -1,0 +1,8 @@
+# The acceptance list of M1-P5, as docs/v0/PLAN.md prints it under the phase's heading. P2 reads it.
+# Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
+
+in the text world, taking a real item moves it into the real inventory, and a Room-only thing stays behind · M1-30
+
+two travelers play the adventure, and its variant, from the cellar to the iron door · M1-31
+
+the hall lists a door for every Game, seals the door of a refused Game with its reason, and joins a Room by its code · M1-32

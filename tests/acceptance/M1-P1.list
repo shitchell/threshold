@@ -1,0 +1,12 @@
+# The acceptance list of M1-P1, as docs/v0/PLAN.md prints it under the phase's heading. P2 reads it.
+# Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
+
+two named text clients join a running server's hub, and each reply ends with the commands possible now · M1-07
+
+a typed line is matched to a command by id, name, letter or unique prefix, and a miss names the nearest word · M1-08
+
+`threshold check` accepts the seven Games with six core answers each, and refuses each fixture with the code of its folder · M1-09
+
+a traveler enters a Game, shares its Room by code and leaves to the hall · M1-10
+
+an act is applied whole and its effect printed; a batch with a failed effect leaves nothing behind · M1-11

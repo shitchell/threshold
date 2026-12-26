@@ -1,0 +1,20 @@
+# The Check lines of M1-02, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`gate chunk M1-02; echo $?` → five member lines; C1, C2, C5 `pass`; C3, C4 `skipped-no-subject`; `3`
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > prints one line for each of C1 to C5, then the aggregate
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > reports C1, C2 and C5 as pass, each with its numbers
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > reports C3 and C4 as skipped-no-subject
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > exits 3: something was skipped and nothing failed
+
+`echo "all done" | gate friction M1-P0; echo $?` → names the missing block; `1`; nothing appended
+  tools/gate.test.ts > gate friction > given a reply with no FRICTION block > names the missing block
+  tools/gate.test.ts > gate friction > given a reply with no FRICTION block > exits 1
+  tools/gate.test.ts > gate friction > given a reply with no FRICTION block > appends nothing
+
+`BITES_FILE=$(mktemp) bite "unknown subcommand exits 2" --in modules/text/main.ts --replace '<the code that exits 2>' '<the same, exiting 0>'` → `broken → red … restored → green, file identical`; the same against a test that cannot fail → `DID NOT BITE`, exit 1, nothing recorded
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > prints broken → red with what the test said, then restored → green, file identical
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > leaves the file as it was
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > records one dated cycle
+  tools/bite.test.ts > bite > against a test that cannot fail > prints DID NOT BITE
+  tools/bite.test.ts > bite > against a test that cannot fail > exits 1
+  tools/bite.test.ts > bite > against a test that cannot fail > records nothing, and leaves the file as it was
