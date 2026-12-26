@@ -1,0 +1,55 @@
+# The Check lines of M1-P0-T2: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+
+in the form with no test name (1) `--uncommitted` makes the copy from the tree's working files as they stand — each tracked file as it is on disk, each untracked file that is not ignored, a deleted file absent — where without the word the copy is HEAD's, as before; the text to replace is then looked for in the working file
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > copies each tracked file as it is on disk: the text to replace is looked for in the working file
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > runs a test that was written into a committed test file and not committed, and names it when the break turns it red
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > copies an untracked file: a test that is not committed is run, and named when the break turns it red
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > leaves out an untracked file that is ignored, and a file that was deleted
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > runs the committed tree: a test that is in the tree and not in its commit is not run
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 when the text is not in the committed file exactly once, though an uncommitted edit holds it
+
+(2) `--by '<command>'` runs that command in the copy in place of the tests, with the copy's `bin` first on PATH and `GATE_ROOT` naming the copy, and its exit code is the verdict as in the named form (0 and 3 green, anything else red): it prints one line `red: <command> · exit <n>` and then the count line when the break turned the command red, and a command that is red in the copy without the break is named as such and not counted
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > runs the command in the copy: its own bin first on PATH, and GATE_ROOT naming it
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > prints one red line with the command and its exit code, then the count line, when the break turned the command red
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > reads exit 3 as green, as the named form does
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > names a command that is red in the copy without the break, does not count it, and exits 1
+
+(3) the two words may be given together, and with either the call writes no file of the tree, records nothing in `.ai/bites.md` and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted and --by together > runs the command in a copy of the working files
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted and --by together > makes its break, and writes no file of the tree, records nothing and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > makes its break, and writes no file of the tree, records nothing and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > makes its break, and writes no file of the tree, records nothing and leaves no copy behind
+
+(4) exit codes as before — 0 when the break turned something red, 1 when it turned nothing red, 2 for a failure of `bite`'s own, which now includes `--by` given together with test files after `--`
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > exits 0 when the break turned the command red
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > prints the count line alone, with 0 red, and exits 1 when the command stays green
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 when --by is given together with test files after --, and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 when --by has no command
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 and says why when --uncommitted is given where git lists no working files
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > exits 0
+  tools/bite/copy.test.ts > bite, given no test name > with a break that no test catches > exits 1
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 at a word it does not know
+
+(5) the usage line names both words, and the count line says which tree was copied
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > names --uncommitted and --by in its usage line
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > ends with a count line that says the copy was of the working files
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > ends with the count line
+
+`bite` with a name behaves as before, and the findings already logged on both forms stay as logged
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > prints broken → red with what the test said, then restored → green, file identical
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > records one dated cycle
+  tools/bite.test.ts > bite > against a test that cannot fail > prints DID NOT BITE
+  tools/bite.test.ts > bite > when it cannot make the cycle > exits 2 and records nothing when no test has the name
+  tools/bite.test.ts > bite > with --by, where a command gives the verdict in place of a test > records the cycle when the command fails on the broken file and passes on the restored one
+
+example: with one more test written into `modules/text/main.test.ts` and not committed, `bite --uncommitted --in modules/text/main.ts --replace 'process.exitCode = 2;' 'process.exitCode = 0;' -- modules/text; echo $?` → that test is among the `<m>` run, the line `red: modules/text/main.test.ts > threshold, asked for a subcommand that has no file > exits 2` is printed, last line of the shape `<n> red of <m> run · made in a copy of the working files · nothing recorded`, then `0`, and `git status --porcelain` prints what it printed before the call
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > runs a test that was written into a committed test file and not committed, and names it when the break turns it red
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > ends with a count line that says the copy was of the working files
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > makes its break, and writes no file of the tree, records nothing and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > given test files or folders after -- > runs only those
+
+# As written, this command does not print these lines in this tree: `gate phase M1-P0` exits 1 in every copy, with or without the break, because P1's C2 runs two tests of tests/repository.test.ts that ask `git` about a checkout, and a copy is not one. The call prints `red without the break: gate phase M1-P0`, then `0 red of 1 run, 1 red without the break · made in a copy · nothing recorded`, then `1`. The tests below prove the shape with a command of the fixture's.
+example: `bite --in tests/acceptance/M1-P0.list --replace 'that does not exist > exits 1' 'that does not exist > exits 9' --by 'gate phase M1-P0'; echo $?` → `red: gate phase M1-P0 · exit 1`, then `1 red of 1 run · made in a copy · nothing recorded`, then `0`
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > prints one red line with the command and its exit code, then the count line, when the break turned the command red
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > exits 0 when the break turned the command red
+  tools/bite/copy.test.ts > bite, given no test name > given --by, where a command gives the verdict in place of the tests > names a command that is red in the copy without the break, does not count it, and exits 1

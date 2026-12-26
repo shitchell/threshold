@@ -28,7 +28,7 @@
   tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 when the text is not in the committed file exactly once, though an uncommitted edit holds it
   tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2, not 1, when it fails for a reason of its own: here the file is a folder
   tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 when the replacement is the text itself: nothing would be broken
-  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 at a word it does not know, such as --by, which needs a test name
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 at a word it does not know
 
 `bite` with a name behaves as before
   tools/bite.test.ts > bite > against a test that goes red when the code is broken > prints broken → red with what the test said, then restored → green, file identical

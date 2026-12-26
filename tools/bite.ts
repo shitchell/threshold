@@ -9,12 +9,13 @@ import { at, root, vitest } from './gate/tree';
  * The check is the Vitest tests whose name holds the first argument, or the command given with `--by`, whose exit
  * code is read as every tool of this build gives it: 0 and 3 (something was skipped, nothing failed) are green.
  * A check that stays green on the broken file prints `DID NOT BITE` and exits 1: it is a test that cannot fail.
- * With no name it asks the other question — which tests does this break turn red? — in a copy: `./bite/copy`.
+ * With no name it asks the other question — what does this break turn red: which tests, or one command? — in a copy
+ * of the committed tree or of the working files: `./bite/copy`.
  */
 
 function misuse(why: string): never {
   const replace = "--in <file> --replace '<text>' '<its replacement>'";
-  console.error(`usage: bite "<test name>" ${replace} [--by '<command>'] · or, for every test the break turns red, in a copy: bite ${replace} [-- <test files or folders>] · ${why}`);
+  console.error(`usage: bite "<test name>" ${replace} [--by '<command>'] · or, in a copy, for every test the break turns red: bite [--uncommitted] ${replace} [--by '<command>' | -- <test files or folders>] · ${why}`);
   process.exit(2);
 }
 
