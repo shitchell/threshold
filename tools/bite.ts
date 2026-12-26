@@ -10,12 +10,12 @@ import { at, root, vitest } from './gate/tree';
  * code is read as every tool of this build gives it: 0 and 3 (something was skipped, nothing failed) are green.
  * A check that stays green on the broken file prints `DID NOT BITE` and exits 1: it is a test that cannot fail.
  * With no name it asks the other question — what does this break turn red: which tests, or one command? — in a copy
- * of the committed tree or of the working files: `./bite/copy`.
+ * of the committed tree or of the working files, for one break or for each break of a `--breaks` file: `./bite/copy`.
  */
 
 function misuse(why: string): never {
   const replace = "--in <file> --replace '<text>' '<its replacement>'";
-  console.error(`usage: bite "<test name>" ${replace} [--by '<command>'] · or, in a copy, for every test the break turns red: bite [--uncommitted] ${replace} [--by '<command>' | -- <test files or folders>] · ${why}`);
+  console.error(`usage: bite "<test name>" ${replace} [--by '<command>'] · or, in a copy, for every test the break turns red: bite [--uncommitted] ${replace} [--by '<command>' | -- <test files or folders>] · or, for several breaks in that one copy, --breaks <file> in place of --in and --replace: a JSON list of { "in", "replace", "with" } · ${why}`);
   process.exit(2);
 }
 
@@ -29,6 +29,7 @@ if (name?.startsWith('--') === true) {
 }
 const after = (flag: string, offset = 1): string | undefined => (words.includes(flag) ? words[words.indexOf(flag) + offset] : undefined);
 const [file, from, to, by] = [after('--in'), after('--replace'), after('--replace', 2), after('--by')];
+if (words.includes('--breaks')) misuse('--breaks takes no test name: it asks what each break turns red');
 if (name === undefined || file === undefined || from === undefined || to === undefined) misuse('a name, --in and --replace are all needed');
 if (words.includes('--by') && by === undefined) misuse('--by needs a command');
 
