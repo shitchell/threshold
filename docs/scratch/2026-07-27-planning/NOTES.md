@@ -27,10 +27,22 @@
   "active unless the Game opts out"; the Game keeps the last word. **Door open:** a binding level a Game
   cannot refuse ("a super powerful poison … which simply cannot be escaped by dodging into another
   game") — deferred, needs its own discussion (it cuts against `project:P8`).
-- **PlayerState shape (Claude's proposal, NOT explicitly confirmed):** the two models from 08-03 collapse
+- **PlayerState shape — CONFIRMED 2026-12-26 (user, "i think one playerstate makes sense"):** the two models from 08-03 collapse
   into one — a single store (D39's registry), *scope* as a per-metric attribute (D38), and the
   "actionable" state for a Room = the resolved view (Realm base + Game overlay). The hub is itself a
   Game, so "does poison act in the lobby?" is just the hub's own declaration.
+- **Presentation cues (in discussion, not yet a decision).** Agreed so far: cues are presentation-only and
+  never change state; each item owns its own cues (the gun owns `fire`, the target owns how it looks when
+  hit), with the weapon able to add an overlay ("oh, yeah i can dig that"); files are found by directory
+  convention, not listed in the definition; animation in v0 = a small data file + a per-engine code escape
+  hatch ("sure, i can dig that"). Open: the resolution order between an item's concrete effect and a
+  Game-defined descriptor, and how compatibility is validated. User's lean: "if the object provides some
+  well-defined effect (not just a minimal phrasic descriptor) AND it is compatible with the game ... then
+  we fall back to a descriptor the gme defines".
+- **Gap found (representations):** design §9a / GLOSSARY list `representations` as a field of the ItemType
+  definition; the user's 08-03 position is that art/audio are implicit from the item's directory. Also the
+  fallback chain `mesh3d → sprite2d → glyph → emoji → name` is fixed mesh-first, with no way for a Game to
+  prefer a flavor (an 8-bit Game wanting the sprite before the mesh).
 - **Still to talk through:** shareable effects / presentation assets (07-28, 08-03); currency as
   physical items (flat bills in a wallet) vs a metric; the "`<yourgame>:health`, not `health`" authoring note.
 
