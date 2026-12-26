@@ -3,7 +3,7 @@
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-26 ~09:45 by Claude (Fable 5.2, the top session) · **Current phase**: 6 Build
+**Last updated**: 2026-12-26 ~09:37 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
 (milestone 1 handed to the PM)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
@@ -88,6 +88,15 @@ deferrals and open items 17–20 as `deferred` decisions (`project:R6`); migrate
 "Known-broken"; update `GLOSSARY.md` for the sketch vocabulary (spine, stage, borrowed health).
 Before milestone 3: one fresh agent writes the card game and the sidescroller against the contract
 (PLAN stop 6).
+
+## Build — milestone 1 (kept by the PM)
+
+- **Status**: running — phase M1-P0, first phase manager launched 2026-12-26 ~09:37.
+- **Phases proven**: 0 of 6.
+- **Tip**: `build/v0` @ `ee1fe10` (the plan commit; no chunk merged yet).
+- **Spend**: not measured yet (measured at each phase close; the build stops itself past 730M).
+- **Stop reason**: none.
+- **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
 
 ## Open decisions needing the human
 
