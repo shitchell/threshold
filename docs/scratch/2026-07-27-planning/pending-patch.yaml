@@ -77,6 +77,8 @@ decisions:
       - project:P2
       - project:P8
       - v0:D2   # was v0:R2 (deprecated 2026-12-26 → D2)
+      - project:G5   # added 2026-12-26: with v0:R2 gone D38 needs its own goal+value anchor (W003)
+      - project:V4
       - project:V3
       - me:personal:P16
     considered:
@@ -206,7 +208,7 @@ decisions:
           - me:personal:V5
 
   # --- added 2026-12-26 (talk-through of the unlogged 07-28 / 08-03 material) ---
-  - id: ?d_condition_activation
+  - id: D41   # explicit: a pseudo-ID here would be numbered D37 and collide with the explicit D37 above
     name: Whether a carried condition acts in a Game is resolved by one policy chain; in v0 the Realm may
       switch it on and the Game may still refuse
     rationale: 'Extends D40. Whether a carried condition acts inside a given Game is answered in ONE resolution
