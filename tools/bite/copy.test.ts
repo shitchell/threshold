@@ -10,15 +10,15 @@ const made = '· made in a copy · nothing recorded';
 
 /**
  * What each tree here commits beside the fixture's three tests: a `package.json` at its root, as the real tree has, so
- * that Vitest keeps its cache under `node_modules`; a second test of `double`; a package of the tree with a test that
- * imports it by name; and a test of where it runs.
+ * that Vitest keeps its cache under `node_modules`; a second test of `double`; a package of the tree, under a scope,
+ * with a test that imports it by name; and a test of where it runs.
  */
 const files = {
   'package.json': '{ "private": true, "type": "module" }\n',
   'src/twice.spec.ts': spec("import { double } from './double';\nit('doubles twice', () => expect(double(double(1))).toBe(4));"),
-  'lib/halve/package.json': '{ "name": "halve", "type": "module", "exports": "./index.ts" }\n',
+  'lib/halve/package.json': '{ "name": "@tree/halve", "type": "module", "exports": "./index.ts" }\n',
   'lib/halve/index.ts': 'export const halve = (n: number): number => n / 2;\n',
-  'src/halve.spec.ts': spec("import { halve } from 'halve';\nit('halves through the package', () => expect(halve(4)).toBe(2));"),
+  'src/halve.spec.ts': spec("import { halve } from '@tree/halve';\nit('halves through the package', () => expect(halve(4)).toBe(2));"),
   'src/place.spec.ts': spec(
     "it('runs as the copy', () => {\n  expect(process.env.GATE_ROOT).toBe(process.cwd());\n  expect(process.env.PATH?.split(':')[0]).toBe(`${process.cwd()}/bin`);\n});",
   ),
@@ -54,7 +54,8 @@ async function bite(
     renameSync(root, join(tree.under, 'holds/tree'));
     root = join(tree.under, 'holds/tree');
   }
-  symlinkSync('../lib/halve', join(root, 'node_modules/halve'));
+  mkdirSync(join(root, 'node_modules/@tree'));
+  symlinkSync('../../lib/halve', join(root, 'node_modules/@tree/halve'));
   rmSync(join(root, 'node_modules/.vite'), { force: true });
   mkdirSync(join(root, 'node_modules/.vite'));
   for (const [path, text] of Object.entries(tree.uncommitted ?? {})) writeFileSync(join(root, path), text);
@@ -84,6 +85,8 @@ describe('bite, given no test name', () => {
   let unloaded = blank;
   let outside = blank;
   let directory = blank;
+  let unchanged = blank;
+  let unknownWord: Reply = blank.reply;
   let outsideFile = '';
   let uncommittedTree: Reply = blank.reply;
 
@@ -91,8 +94,9 @@ describe('bite, given no test name', () => {
     const under = emptyFolder();
     outsideFile = join(under, 'outside.ts');
     writeFileSync(outsideFile, edited['src/double.ts']);
-    [uncommittedTree, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside, directory] = await Promise.all([
+    [uncommittedTree, unknownWord, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside, directory, unchanged] = await Promise.all([
       call('bite', tripled, { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
+      call('bite', ['--by', 'true', ...tripled], { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
       bite(tripled, { uncommitted: notCommitted }),
       bite(harmless),
       bite([...tripled, '--', 'src/twice']),
@@ -103,6 +107,7 @@ describe('bite, given no test name', () => {
       bite(['--in', 'src/double.ts', '--replace', 'n * 2', 'n * * 2']),
       bite(['--in', outsideFile, '--replace', 'n * 7', 'n * 3'], { under }),
       bite(['--in', 'src', '--replace', 'n * 2', 'n * 3']),
+      bite(['--in', 'src/double.ts', '--replace', 'n * 2', 'n * 2']),
     ]);
   }, 180_000);
 
@@ -204,6 +209,16 @@ describe('bite, given no test name', () => {
       expect(absent.status).toEqual([' M src/double.ts']);
       expect(absent.written).toBe(false);
       expect(absent.left).toEqual([]);
+    });
+
+    it('exits 2 when the replacement is the text itself: nothing would be broken', () => {
+      expect(unchanged.reply.code).toBe(2);
+      expect(unchanged.reply.lines.join('\n')).toContain('differ from its replacement');
+    });
+
+    it('exits 2 at a word it does not know, such as --by, which needs a test name', () => {
+      expect(unknownWord.code).toBe(2);
+      expect(unknownWord.lines.join('\n')).toContain('--by');
     });
 
     it('exits 2 and says why when the tree has no commit to copy', () => {
