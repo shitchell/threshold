@@ -3,8 +3,8 @@
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-26 by Claude (Fable 5.2) · **Current phase**: 2 Guiding → 3 Specify
-(game-sketch round 1 running)
+**Last updated**: 2026-12-26 ~05:15 by Claude (Fable 5.2) · **Current phase**: 3 Specify
+(game-sketch round 2 running; round 1 done)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -46,7 +46,7 @@ modules / language". Recorded as `project:U7` + `v0:D60`.
 |:--|:---|:---|:---|
 | 1 | Ask only the questions that require him | **asked 2026-12-26, awaiting answers** | "Open decisions needing the human" below |
 | 2 | GVP library up to par | **done for now** (see "Library" below for what was deliberately left) | `cairn validate` → only the cosmetic `W009` P6 gap + `W006` review flags; patches in `.gvp/patches/2026-12-26-*` |
-| 3 | Game sketches against a non-existent framework | **round 1 running** | brief: `docs/sketches/round-1/BRIEF.md`; output: `docs/sketches/round-1/<game>/` + `SYNTHESIS.md`; run id in "In flight" |
+| 3 | Game sketches against a non-existent framework | **round 1 done; round 2 running** | Round 1: 8 games + `docs/sketches/round-1/SYNTHESIS.md` (36 shared pieces, a proposed surface built on "spines"). Rulings on its open questions: `docs/sketches/round-2/RULINGS.md`. Round 2: the surface as a real `threshold.d.ts`, 13 sketches type-checked against it, then `docs/sketches/round-2/SYNTHESIS.md` + `threshold.v2.d.ts` |
 | 4 | Comprehensive phased implementation plan (incl. testing design, text CLI, custom tools) | not started — needs step 3's synthesis | — |
 | 5 | PM → phase managers → workers build v0 | not started — needs step 4 and the owner's answers | topology constraints below |
 
@@ -66,11 +66,23 @@ modules / language". Recorded as `project:U7` + `v0:D60`.
 
 ## Next action
 
-When the sketch workflow finishes: read `docs/sketches/round-1/SYNTHESIS.md`, check it against
-the user requirements (`cairn query` the `user_requirement` elements), and decide whether a
-round 2 (rewrite the same games against the proposed authoring surface) is needed before writing
-the plan. Then write the phased implementation plan (step 4). Do **not** start step 5 until the
-owner has answered the open questions.
+When the round-2 workflow finishes, read the verdict at the top of
+`docs/sketches/round-2/SYNTHESIS.md`:
+
+- `build` or `fix-then-build` → commit round 2 (explicit paths), then launch the **plan workflow**:
+  fresh agents write, under `docs/v0/`, the architecture, the testing design (text client, custom
+  tools, gates), the phased plan, the `.ai/` slots and the PM / phase-manager / worker briefs, plus a
+  cairn patch recording the design decisions made since D60 (the rulings and the surface choices).
+  Then **one Fable agent reviews design + plan for internal consistency** (the owner's request), at
+  most two rounds. Then import the patch and launch the PM for milestone 1.
+- `third-pass` → one more bounded surface pass (fix what the two disagreeing sketches show), then
+  proceed as above. Do not loop more than once.
+
+**Milestone 1 (Claude's call, per ruling R6): a text-first vertical slice.** Server core + the
+authoring surface + the `rounds` spine + the `text` world + the text client + a flat hub, with
+trivia, the party game and the text adventure playable end to end through the text client,
+including one crossover (an apple taken in the adventure grants a guess in trivia). The owner works
+at a terminal, so this is also the first thing he can play. The build stops there for his go-ahead.
 
 ## Open decisions needing the human
 
@@ -88,8 +100,9 @@ Asked 2026-12-26; each has a recommended default he can accept wholesale.
 
 ## Known-broken / in flight
 
-- **Sketch workflow** — started 2026-12-26 ~04:50, run id `wf_93f3e0bb-9d0` (8 sketch agents, then one synthesis agent that writes `docs/sketches/round-1/SYNTHESIS.md`). Resumable: the Workflow tool with its saved script path + `resumeFromRunId`. Its agents write
-  under `docs/sketches/round-1/`. While it runs, **never `git add -A`** in this repo (ai-infra
+- **Round-2 sketch workflow** — started 2026-12-26 ~05:15, run id `wf_38b6a459-1b1` (1 surface agent → 13 sketch agents → 1 synthesis agent); writes under `docs/sketches/round-2/`.
+- Round-1 sketch workflow — finished ~04:54 (27 minutes, 9 agents, ~880k subagent tokens), run id `wf_93f3e0bb-9d0` (8 sketch agents, then one synthesis agent that writes `docs/sketches/round-1/SYNTHESIS.md`). Resumable: the Workflow tool with its saved script path + `resumeFromRunId`. While
+  a workflow runs, **never `git add -A`** in this repo (ai-infra
   `F-07`/`F-10`): commit with explicit paths.
 - `cairn validate` shows ~25 `W006` "unreviewed update" flags. They are honest: the owner has not
   reviewed today's library edits as worded and delegated them. Do not stamp reviews on his behalf.
