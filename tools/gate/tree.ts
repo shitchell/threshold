@@ -28,19 +28,25 @@ export type Ran = TestRun & { said: Map<string, string> };
 const firstLine = (message: string | undefined): string =>
   (message ?? '').split('\n')[0]?.replace(/^\w+: /, '').replace(/ \/\/ Object\.is equality$/, '') ?? '';
 
-/** Runs Vitest over the tree — only the tests whose name holds `named`, when it is given. Nothing, if Vitest did not start. */
-export function vitest(named?: string): Ran | undefined {
+/** What a run's `broken` begins with when Vitest ended without a report: it found no test file, or it did not get that far. */
+export const noReport = 'vitest wrote no report';
+
+/**
+ * Runs Vitest over the tree, or over the copy of it at `tree` — only the tests whose name holds `named`, when it is
+ * given, and only the test files whose path holds one of `files`, when there are any. Nothing, if Vitest did not start.
+ */
+export function vitest(named?: string, files: string[] = [], tree = root): Ran | undefined {
   const folder = mkdtempSync(join(tmpdir(), 'gate-run-'));
   const out = join(folder, 'report.json');
   const filter = named === undefined ? [] : ['-t', named.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')];
-  const ran = spawnSync(at('node_modules/.bin/vitest'), ['run', '--root', root, '--reporter=json', `--outputFile=${out}`, ...filter], { cwd: root, stdio: 'ignore' });
+  const ran = spawnSync(at('node_modules/.bin/vitest'), ['run', '--root', tree, '--reporter=json', `--outputFile=${out}`, ...filter, ...files], { cwd: tree, stdio: 'ignore' });
   const report = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Report) : undefined;
   rmSync(folder, { recursive: true });
   if (ran.error !== undefined) return undefined;
   const run: Ran = { tests: [], broken: [], exit: ran.status, said: new Map() };
-  if (report === undefined) return { ...run, broken: [`vitest wrote no report (exit ${ran.status})`] };
+  if (report === undefined) return { ...run, broken: [`${noReport} (exit ${ran.status})`] };
   for (const file of report.testResults) {
-    const path = relative(root, file.name);
+    const path = relative(tree, file.name);
     for (const test of file.assertionResults) {
       const id = [path, ...test.ancestorTitles, test.title].join(' > ');
       const status: Status = test.status === 'passed' || test.status === 'failed' ? test.status : 'skipped';

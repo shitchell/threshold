@@ -1,7 +1,7 @@
-import { spawn } from 'node:child_process';
-import { cpSync, mkdtempSync, rmSync, symlinkSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 /** What the tests of `gate` and `bite` share: a tree of their own to check, and one real call of the tool. */
@@ -32,6 +32,31 @@ export function scratchTree(): string {
   const root = emptyFolder();
   cpSync(join(repository, 'tests/fixtures/gate/tree'), root, { recursive: true });
   symlinkSync(join(repository, 'node_modules'), join(root, 'node_modules'));
+  return root;
+}
+
+/** The lines `git` prints for one call made at `root`. */
+export function git(root: string, ...args: string[]): string[] {
+  return spawnSync('git', args, { cwd: root, encoding: 'utf8' }).stdout.split('\n').filter((line) => line !== '');
+}
+
+/**
+ * The fixture tree with `files` added, as a git repository of its own whose one commit holds all of it: what a test
+ * writes in it afterwards is uncommitted. Its `node_modules` is a folder of its own, one link for each of this
+ * repository's packages, so a test can link a package of the tree beside them.
+ */
+export function committedTree(files: Record<string, string> = {}): string {
+  const root = emptyFolder();
+  cpSync(join(repository, 'tests/fixtures/gate/tree'), root, { recursive: true });
+  for (const [path, text] of Object.entries({ '.gitignore': 'node_modules\n', ...files })) {
+    mkdirSync(dirname(join(root, path)), { recursive: true });
+    writeFileSync(join(root, path), text);
+  }
+  git(root, 'init', '-q');
+  git(root, 'add', '--', '.');
+  git(root, 'commit', '-q', '-m', 'the tree');
+  mkdirSync(join(root, 'node_modules'));
+  for (const name of readdirSync(join(repository, 'node_modules'))) symlinkSync(join(repository, 'node_modules', name), join(root, 'node_modules', name));
   return root;
 }
 
