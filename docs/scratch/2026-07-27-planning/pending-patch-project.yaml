@@ -23,3 +23,18 @@ user_requirements:
       - project:V2
       - project:V4
       - project:G1
+
+  - id: "?u_state_everywhere"
+    name: The traveler's PlayerState and inventory go with them into every Game, whatever its renderer
+    statement: >-
+      A traveler's PlayerState and inventory accompany them into every Game — including a text-only
+      Game that draws nothing. Being carried is not the same as acting: whether a carried condition
+      acts in a given Game is a separate question (v0:D40, v0:D41), and the inventory's own stronger
+      guarantee is project:U2. Source: user (2026-12-26), "to be clear: i would still have it as a
+      requirement that playerstate and inventory and such go everywhere, even a text based game."
+    requires_decision: true
+    tags: [design, state]
+    maps_to:
+      - project:V2
+      - project:V4
+      - project:G1

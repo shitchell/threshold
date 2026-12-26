@@ -65,10 +65,14 @@
   that way a card definition isn't difficult; it inherits. you do the hard work defining most of these
   things once in our materials, then things inherit". So reactions (break, burn) belong to the MATERIAL.
   The framework-supplied default satisfies the load rule ("yeah, i think so").
-- **OPEN — trivia vs `v0:D28`.** User wants flat trivia to be Three.js ("i do still want that to be
-  three.js"), but D28 gives text/quiz Games the DOM world renderer ("it seems unkind to overclock
-  someone's GPU showing them text"). Claude's proposal, awaiting the user: any Game with shared world
-  objects is a Three scene; the DOM world renderer is for text-only worlds; static scenes render on demand.
+- **RESOLVED → provisional decisions D42–D45 (`pending-patch.yaml`):** D42 world-objects line (amends
+  D28; trivia is a Three scene; user: "agreed, world objecs is a good line") · D43 materials inheritance ·
+  D44 presentation cues · D45 asset folder convention + flavor preference.
+- **USER REQUIREMENT (`pending-patch-project.yaml`, `?u_state_everywhere`):** PlayerState and inventory go
+  everywhere, "even a text based game".
+- **Merge checklist additions:** import `pending-patch-project.yaml` first; add the new requirement ids to
+  D43/D44 (`?u_compat_default`) and D40 (`?u_state_everywhere`); verify on-demand rendering in R3F (D42
+  assumes it); update design §8/§9a + GLOSSARY "Representation" for D42/D45; D28's quiz clause for D42.
 - **Still to talk through:** shareable effects / presentation assets (07-28, 08-03); currency as
   physical items (flat bills in a wallet) vs a metric; the "`<yourgame>:health`, not `health`" authoring note.
 

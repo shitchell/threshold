@@ -248,3 +248,142 @@ decisions:
         - project:V2
         conflicts_with:
         - project:P8
+
+  # --- added 2026-12-26: renderer line, materials, cues, asset convention ---
+  # At merge: D43/D44 also action the project requirement ?u_compat_default (pending-patch-project.yaml);
+  # import that file first, then add its real id to their maps_to.
+  - id: D42
+    name: A Game with shared world objects is a Three scene; the DOM world renderer is for text-only worlds
+    rationale: 'Amends v0:D28''s dividing line. The test is whether the Game contains shared world objects
+      (things that could be carried, shot, or imported into another Game): if it does, its world is a Three
+      scene, so those objects keep one real 3D representation everywhere; the DOM world renderer is kept
+      for Games whose world is purely text. A flat trivia Game is therefore a Three scene whose cards are
+      ordinary shared objects. user said, "i do still want that to be three.js" and, on the proposed line,
+      "agreed, world objecs is a good line." A static scene draws a frame only when something changes, so
+      showing a still screen does not keep the GPU busy; long text stays in the always-DOM HUD. (Claude''s
+      design, endorsed by the user: "i can dig". On-demand rendering is assumed available in react-three-fiber
+      and is NOT yet verified in this project.) A text-only Game stays compatible with shared objects through
+      the name/glyph rungs of the representation chain.'
+    tags:
+    - architecture
+    - rendering
+    maps_to:
+    - project:V2
+    - project:V4
+    - project:G1
+    - project:G2
+    - v0:P15
+    - v0:D28
+    considered:
+      Shared primitives render in both the DOM and Three renderers:
+        description: Every world primitive ships a DOM form and a Three form so a quiz Game can stay on
+          the DOM renderer.
+        rationale: 'Claude''s reasoning, not separately weighed by the user: it doubles the primitive library,
+          against the user''s reason for having few renderers (v0:D28, "the more renderers, the more wrapper
+          stuff we have to build").'
+        conflicts_with:
+        - v0:P15
+      Keep quiz/trivia Games on the DOM renderer (D28 as first written):
+        description: Trivia cards are DOM elements and are not shared world objects.
+        rationale: user said, "you could even import those objets into a 3D world to get a trivia game where
+          the cards / screen almost appear floating in midair and can be shot" — which needs the cards to
+          be real 3D objects.
+        conflicts_with:
+        - project:V2
+  - id: D43
+    name: Objects inherit their look and their reactions from shared materials
+    rationale: 'Every object has a real 3D representation, and gets it cheaply by naming what it is made
+      of: the hard work of defining how a material looks and how it reacts (breaks, burns) is done once
+      in a shared materials library, and objects inherit it. user said, "we should make it easy, like we
+      could say a card is made out of glass, then have glass as a separate material that we define how it
+      breaks, etc... that way a card definition isn''t difficult; it inherits. you do the hard work defining
+      most of these things once in our materials, then things inherit". A Game personalizes by overriding
+      or re-mixing materials — user said, "each game can provide its own overrides for specific materials
+      OR choose to mix/match materials and shaders so that a ''concrete wall'' in this game looks wildly
+      different from another" — and shared reactions follow for free: "blowing a hole in a wall or setting
+      soething on fire can kinda be shared for free; a game simply offers overrides." The materials sit
+      in a minimal library of world-building things common to very different Games ("from a flat on-screen
+      trivia game to a chess game to a 2D sidescroller (like mario) to a 3D first person shooter"), extending
+      v0:D23.'
+    tags:
+    - design
+    - rendering
+    - crossover
+    maps_to:
+    - project:V1
+    - project:V2
+    - project:G3
+    - project:G1
+    - project:P13
+    - v0:D23
+    considered:
+      A glyph, label or name stand-in when an object has no art:
+        description: The framework draws a generic card showing the item's glyph or name in spatial scenes.
+        rationale: user said, "i would still want it to have a defined texture, shade, etc... otherwise...
+          how do you draw the thing floating in the middle of the street? a glyph? a label? that wouldn't
+          look at all like a trivia card. it should have a 3d representation".
+        would_have_served:
+        - me:personal:V1
+      Each object owns its own reaction effects:
+        description: How a thing looks when hit or burned is authored per object.
+        rationale: Claude's first proposal; superseded by the user's materials model above, where the reaction
+          is defined once on the material and inherited.
+  - id: D44
+    name: 'Presentation cues: the shared effect is the default, a Game may override it; cues never change
+      state'
+    rationale: 'When the server applies an effect, the client plays a presentation cue (sound, visuals).
+      Cues are presentation only and never change state, so a missing or replaced cue cannot break a Game.
+      The shared effect — from the object or its material — always exists and works in 2D and 3D Games alike,
+      and is what a Game gets with no work; a Game that wants its own look writes an override. user said,
+      "compatibility as a default, personalization comes second". A weapon may add its own overlay to the
+      target''s reaction (asked whether the target or the weapon decides, user said, "oh, yeah i can dig
+      that. there is perhaps some room for both"). A short named descriptor (for example `freeze`) is the
+      fallback for a renderer that cannot run shared effects, which that Game then defines — user said,
+      "having them emit very basic effect descriptors (like \"freeze\") which different games can define
+      within that game". In v0 an animated cue is a small data file plus a per-engine code escape hatch
+      (user: "sure, i can dig that").'
+    tags:
+    - design
+    - rendering
+    - crossover
+    maps_to:
+    - project:V2
+    - project:V4
+    - project:G1
+    - project:P3
+    - project:P8
+    considered:
+      Per-Game effects only:
+        description: Each Game authors its own sounds and visuals for every shared object.
+        rationale: user said (2026-07-28), "it might be nice if we had some shareable handlers / effects?
+          that way the sounds / visuals of the gun shooting could be the same across games. if, for whatever
+          reason, another game wanted to re-use the same pente piece and also allow it to get shot, it would
+          look the same getting shot in that game as it does in the pente game. and a bit more DRY :p"
+        conflicts_with:
+        - project:V2
+  - id: D45
+    name: Art, audio and effects are found by folder convention; each Game declares its flavor preference
+    rationale: 'An item''s art, audio and effect files are discovered from its directory, by flavor folder,
+      and are not listed in its definition file; a Game declares the order of flavors it prefers, and the
+      existing representation chain applies inside each flavor. user said (2026-08-03), "i wouldn''t necessarily
+      suggest that the UI components should be written into the definition file; those should be implicit
+      by being in the same directory. if we do have an audio component, which makes sense, i would treat
+      that the same way." Layout, from the user (2026-07-23): "`items/SuperSonicGun/definition.json`, `items/SuperSonicGun/8-bit/sprite.png`,
+      `items/SuperSonicGun/unity/<whatever unity needs>`". Asked whether flavor folders plus a per-Game
+      flavor preference should replace the `representations` field, user said, "yes :)".'
+    tags:
+    - design
+    - rendering
+    maps_to:
+    - project:V4
+    - project:G3
+    - project:V1
+    - project:P13
+    considered:
+      A `representations` field in the item definition:
+        description: The definition file enumerates each representation (design §9a and GLOSSARY as first
+          written).
+        rationale: Replaced by the folder convention per the user's quotes above; it also left a Game no
+          way to prefer one look over another (the chain was fixed mesh-first).
+        would_have_served:
+        - code/common:CP3
