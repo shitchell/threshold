@@ -19,7 +19,13 @@ function misuse(why: string): never {
 }
 
 const [name, ...words] = process.argv.slice(2);
-if (name?.startsWith('--') === true) process.exit(biteInCopy([name, ...words], misuse));
+if (name?.startsWith('--') === true) {
+  try {
+    process.exit(biteInCopy([name, ...words], misuse));
+  } catch (error) {
+    misuse(error instanceof Error ? error.message : String(error));
+  }
+}
 const after = (flag: string, offset = 1): string | undefined => (words.includes(flag) ? words[words.indexOf(flag) + offset] : undefined);
 const [file, from, to, by] = [after('--in'), after('--replace'), after('--replace', 2), after('--by')];
 if (name === undefined || file === undefined || from === undefined || to === undefined) misuse('a name, --in and --replace are all needed');

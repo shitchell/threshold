@@ -54,14 +54,15 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
   const archive = spawnSync('git', ['archive', `--output=${packed}`, 'HEAD'], { cwd: root, encoding: 'utf8' });
   if (archive.status !== 0 || spawnSync('tar', ['-xf', packed, '-C', copy]).status !== 0) misuse(`${root} has no committed tree to copy · git archive HEAD: ${archive.stderr.trim().split('\n').at(-1) ?? ''}`);
 
+  const held = readdirSync(copy, { recursive: true, encoding: 'utf8' });
   const inside = relative(root, resolve(file));
+  if (!held.includes(inside)) misuse(`no file ${file} in the committed tree`);
   const target = join(copy, inside);
-  if (inside.split(sep)[0] === '..' || !existsSync(target)) misuse(`no file ${file} in the committed tree`);
   const text = readFileSync(target, 'utf8');
   const found = text.split(from).length - 1;
   if (found !== 1 || from === to) misuse(`"${from}" must be in ${file}, as committed, exactly once and differ from its replacement; it is there ${found} times`);
 
-  for (const path of ['', ...readdirSync(copy, { recursive: true, encoding: 'utf8' })]) {
+  for (const path of ['', ...held]) {
     const packages = join(root, path, 'node_modules');
     if (existsSync(packages)) link(packages, join(copy, path, 'node_modules'), copy);
   }

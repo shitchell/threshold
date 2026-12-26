@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, readdirSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, committedTree, emptyFolder, git, removeFolders, scratchTree, type Reply } from '../gate/scratch';
@@ -8,8 +8,13 @@ const tripled = ['--in', 'src/double.ts', '--replace', 'n * 2', 'n * 3'];
 const harmless = ['--in', 'src/double.ts', '--replace', 'n * 2', '2 * n'];
 const made = '· made in a copy · nothing recorded';
 
-/** What each tree here commits beside the fixture's three tests: a second test of `double`, a package of the tree with a test that imports it by name, and a test of where it runs. */
+/**
+ * What each tree here commits beside the fixture's three tests: a `package.json` at its root, as the real tree has, so
+ * that Vitest keeps its cache under `node_modules`; a second test of `double`; a package of the tree with a test that
+ * imports it by name; and a test of where it runs.
+ */
 const files = {
+  'package.json': '{ "private": true, "type": "module" }\n',
   'src/twice.spec.ts': spec("import { double } from './double';\nit('doubles twice', () => expect(double(double(1))).toBe(4));"),
   'lib/halve/package.json': '{ "name": "halve", "type": "module", "exports": "./index.ts" }\n',
   'lib/halve/index.ts': 'export const halve = (n: number): number => n / 2;\n',
@@ -34,14 +39,26 @@ interface Bite {
   cache: string[];
 }
 
-/** One real `bite` with no test name, in a committed tree of its own, with what it left behind. */
-async function bite(args: string[], tree: { committed?: Record<string, string>; uncommitted?: Record<string, string> } = {}): Promise<Bite> {
-  const root = committedTree({ ...files, ...tree.committed });
+/**
+ * One real `bite` with no test name, in a committed tree of its own, with what it left behind. Given `under`, the tree
+ * is two folders below it and the call's temporary folder is `under` itself: the copy is then as deep as the tree, and
+ * the path from the tree to a file in `under` leads from the copy to that same file.
+ */
+async function bite(
+  args: string[],
+  tree: { committed?: Record<string, string>; uncommitted?: Record<string, string>; under?: string } = {},
+): Promise<Bite> {
+  let root = committedTree({ ...files, ...tree.committed });
+  if (tree.under !== undefined) {
+    mkdirSync(join(tree.under, 'holds'));
+    renameSync(root, join(tree.under, 'holds/tree'));
+    root = join(tree.under, 'holds/tree');
+  }
   symlinkSync('../lib/halve', join(root, 'node_modules/halve'));
   rmSync(join(root, 'node_modules/.vite'), { force: true });
   mkdirSync(join(root, 'node_modules/.vite'));
   for (const [path, text] of Object.entries(tree.uncommitted ?? {})) writeFileSync(join(root, path), text);
-  const [temporary, bites, source] = [emptyFolder(), join(emptyFolder(), 'bites.md'), join(root, 'src/double.ts')];
+  const [temporary, bites, source] = [tree.under ?? emptyFolder(), join(emptyFolder(), 'bites.md'), join(root, 'src/double.ts')];
   writeFileSync(bites, '');
   const before = statSync(source).mtimeMs;
   const reply = await call('bite', args, { root, env: { BITES_FILE: bites, TMPDIR: temporary } });
@@ -66,13 +83,15 @@ describe('bite, given no test name', () => {
   let redBefore = blank;
   let unloaded = blank;
   let outside = blank;
+  let directory = blank;
   let outsideFile = '';
   let uncommittedTree: Reply = blank.reply;
 
   beforeAll(async () => {
-    outsideFile = join(emptyFolder(), 'outside.ts');
+    const under = emptyFolder();
+    outsideFile = join(under, 'outside.ts');
     writeFileSync(outsideFile, edited['src/double.ts']);
-    [uncommittedTree, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside] = await Promise.all([
+    [uncommittedTree, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside, directory] = await Promise.all([
       call('bite', tripled, { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
       bite(tripled, { uncommitted: notCommitted }),
       bite(harmless),
@@ -82,7 +101,8 @@ describe('bite, given no test name', () => {
       bite(['--in', 'lib/halve/index.ts', '--replace', 'n / 2', 'n / 3']),
       bite(harmless, { committed: alwaysRed }),
       bite(['--in', 'src/double.ts', '--replace', 'n * 2', 'n * * 2']),
-      bite(['--in', outsideFile, '--replace', 'n * 7', 'n * 3']),
+      bite(['--in', outsideFile, '--replace', 'n * 7', 'n * 3'], { under }),
+      bite(['--in', 'src', '--replace', 'n * 2', 'n * 3']),
     ]);
   }, 180_000);
 
@@ -195,6 +215,11 @@ describe('bite, given no test name', () => {
       expect(outside.reply.code).toBe(2);
       expect(outside.reply.lines.join('\n')).toContain('outside.ts');
       expect(readFileSync(outsideFile, 'utf8')).toBe(edited['src/double.ts']);
+    });
+
+    it('exits 2, not 1, when it fails for a reason of its own: here the file is a folder', () => {
+      expect(directory.reply.code).toBe(2);
+      expect(directory.reply.lines).toHaveLength(1);
     });
   });
 });

@@ -26,6 +26,7 @@
   tools/bite/copy.test.ts > bite, given no test name > with a break that no test catches > exits 1
   tools/bite/copy.test.ts > bite, given no test name > with a test that is red in the copy without the break > exits 1: the break turned nothing red
   tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 when the text is not in the committed file exactly once, though an uncommitted edit holds it
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2, not 1, when it fails for a reason of its own: here the file is a folder
 
 `bite` with a name behaves as before
   tools/bite.test.ts > bite > against a test that goes red when the code is broken > prints broken → red with what the test said, then restored → green, file identical
