@@ -1,0 +1,43 @@
+# The Check lines of M1-P0-T1: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+
+`bite --in <file> --replace '<a>' '<b>'` given no test name (1) makes the break in a throwaway copy of the committed tree (HEAD of the tree `GATE_ROOT` names) in a new temporary folder, with `node_modules` linked, and runs the tests there without `pnpm`
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > runs the committed tree: a test that is in the tree and not in its commit is not run
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > runs the tests as the copy: its own bin first on PATH, and GATE_ROOT naming it
+  tools/bite/copy.test.ts > bite, given no test name > with a break in a package of the tree that a test imports by name > breaks the copy of the package, so the test goes red
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 and says why when the tree has no commit to copy
+
+(2) prints one line `red: <test id>` for each test the break turned red, a file that did not load named as such, then one count line
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > prints one red line for each test the break turned red, and none for a test that stayed green
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > ends with the count line
+  tools/bite/copy.test.ts > bite, given no test name > with a test that is red in the copy without the break > names it as red without the break, and does not count it
+  tools/bite/copy.test.ts > bite, given no test name > with a break that keeps test files from loading > names each file as one that did not load, and counts it apart from the tests
+
+(3) writes no file of the worktree, records nothing in `.ai/bites.md`, and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > writes no file of the tree, records nothing and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > given test files or folders after -- > exits 2 when they hold no test, and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 and writes nothing when the file is outside the tree
+
+(4) takes test files or folders after `--` to run only those
+  tools/bite/copy.test.ts > bite, given no test name > given test files or folders after -- > runs only those
+
+(5) exits 0 when at least one test went red, 1 when none did, 2 when `<a>` is not in the file exactly once
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > exits 0
+  tools/bite/copy.test.ts > bite, given no test name > with a break that keeps test files from loading > exits 0: the break was caught
+  tools/bite/copy.test.ts > bite, given no test name > with a break that no test catches > exits 1
+  tools/bite/copy.test.ts > bite, given no test name > with a test that is red in the copy without the break > exits 1: the break turned nothing red
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 when the text is not in the committed file exactly once, though an uncommitted edit holds it
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2, not 1, when it fails for a reason of its own: here the file is a folder
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 when the replacement is the text itself: nothing would be broken
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 at a word it does not know, such as --by, which needs a test name
+
+`bite` with a name behaves as before
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > prints broken → red with what the test said, then restored → green, file identical
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > records one dated cycle
+  tools/bite.test.ts > bite > against a test that cannot fail > prints DID NOT BITE
+  tools/bite.test.ts > bite > when it cannot make the cycle > exits 2 and records nothing when no test has the name
+  tools/bite.test.ts > bite > with --by, where a command gives the verdict in place of a test > records the cycle when the command fails on the broken file and passes on the restored one
+
+example: `bite --in modules/text/main.ts --replace 'process.exitCode = 2;' 'process.exitCode = 0;' -- modules/text; echo $?` → among its lines `red: modules/text/main.test.ts > threshold, asked for a subcommand that has no file > exits 2`, last line of the shape `<n> red of <m> run · made in a copy · nothing recorded`, then `0`, and `git status --porcelain` prints nothing; the same with `--replace 'process.exitCode = 2;' 'process.exitCode = 2 ;'` → `0 red of <m> run · made in a copy · nothing recorded`, then `1`
+  tools/bite/copy.test.ts > bite, given no test name > given test files or folders after -- > runs only those
+  tools/bite/copy.test.ts > bite, given no test name > with a break that no test catches > prints the count line alone, with 0 red
+  tools/bite/copy.test.ts > bite, given no test name > with a break that no test catches > exits 1

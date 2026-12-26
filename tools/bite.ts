@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { biteInCopy } from './bite/copy';
 import { at, root, vitest } from './gate/tree';
 
 /**
@@ -8,14 +9,23 @@ import { at, root, vitest } from './gate/tree';
  * The check is the Vitest tests whose name holds the first argument, or the command given with `--by`, whose exit
  * code is read as every tool of this build gives it: 0 and 3 (something was skipped, nothing failed) are green.
  * A check that stays green on the broken file prints `DID NOT BITE` and exits 1: it is a test that cannot fail.
+ * With no name it asks the other question — which tests does this break turn red? — in a copy: `./bite/copy`.
  */
 
 function misuse(why: string): never {
-  console.error(`usage: bite "<test name>" --in <file> --replace '<text>' '<its replacement>' [--by '<command>'] · ${why}`);
+  const replace = "--in <file> --replace '<text>' '<its replacement>'";
+  console.error(`usage: bite "<test name>" ${replace} [--by '<command>'] · or, for every test the break turns red, in a copy: bite ${replace} [-- <test files or folders>] · ${why}`);
   process.exit(2);
 }
 
 const [name, ...words] = process.argv.slice(2);
+if (name?.startsWith('--') === true) {
+  try {
+    process.exit(biteInCopy([name, ...words], misuse));
+  } catch (error) {
+    misuse(error instanceof Error ? error.message : String(error));
+  }
+}
 const after = (flag: string, offset = 1): string | undefined => (words.includes(flag) ? words[words.indexOf(flag) + offset] : undefined);
 const [file, from, to, by] = [after('--in'), after('--replace'), after('--replace', 2), after('--by')];
 if (name === undefined || file === undefined || from === undefined || to === undefined) misuse('a name, --in and --replace are all needed');
