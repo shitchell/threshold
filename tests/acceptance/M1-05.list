@@ -1,0 +1,6 @@
+`pnpm vitest run modules/shared/wire modules/shared/ids` → passes, including: every message round-trips encode → decode to a deep-equal value; an unknown key survives; an `act` with no `seq` is rejected; `THRESH_WIRE=binary` is refused in plain words; two items of one type get `apple-1` and `apple-2`
+modules/shared/wire/wire.test.ts > every message round-trips encode → decode to a deep-equal value
+modules/shared/wire/wire.test.ts > an unknown key survives
+modules/shared/wire/wire.test.ts > an act with no seq is rejected
+modules/shared/wire/wire.test.ts > THRESH_WIRE=binary is refused in plain words
+modules/shared/ids/ids.test.ts > two items of one type get apple-1 and apple-2
