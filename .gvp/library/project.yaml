@@ -569,3 +569,20 @@ user_requirements:
         by:
           name: Claude Code
           email: noreply@anthropic.com
+  - id: U4
+    name: Every Game addresses a minimal shared core, or it does not load
+    statement: 'There is a small set of shared core capabilities that every Game must address — by interpreting each one or by explicitly declaring it a no-op — and a Game that leaves one unaddressed is refused. The set stays minimal: things that apply to nearly any Game. Refusal is per Game, not per server (whether a refused Game also stops the server booting is a config choice). Source: user (2026-07-19), "i think there should be a minimum number of core defined crossover verbs that all games should handle, else the server won''t load them. helps enforce and maintain that crossover experience". Restated 2026-07-22: "every game should have a minimum number of things it knows and can process, else it''s just rejected from the world -- doesn''t load. but it should be minimal, stuff that generally applies to all games -- dying, kicked from the game, winning".'
+    requires_decision: true
+    tags:
+      - design
+      - crossover
+    maps_to:
+      - project:V2
+      - project:G1
+    origin:
+      - id: d4da1440-0ca4-4a3b-b89e-d695ad9f55b0
+        date: '2026-12-26T07:51:14.649Z'
+        note: Imported from 2026-12-26-shared-core-requirement.yaml
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com

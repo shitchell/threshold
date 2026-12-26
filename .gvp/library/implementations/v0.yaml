@@ -493,6 +493,14 @@ rules:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    status: deprecated
+    updated_by:
+      - id: 7cb56d1d-5c52-46e3-b5c8-e2545829ae5a
+        date: '2026-12-26T07:51:14.649Z'
+        rationale: Product behaviour, not practice. Decreed by the user, so it is now a project user requirement; v0:D17 actions it.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
 decisions:
   - id: D1
     name: One engine, not party-vs-buddy
@@ -1106,6 +1114,7 @@ decisions:
       - project:V2
       - project:V4
       - project:G1
+      - project:U4
     refs:
       - file: docs/plans/2026-07-19-threshold-design.md
         identifier: 11. Crossover model & core verbs
@@ -1128,6 +1137,12 @@ decisions:
           name: Claude Code
           email: noreply@anthropic.com
         skip_review: true
+      - id: d4fa24c5-d1b5-49f6-8645-0953034b049c
+        date: '2026-12-26T07:51:14.649Z'
+        rationale: 'Re-pointed after the 2026-12-26 category review: v0:R1/R4/R6 became user requirements, v0:R2/R3/R5 were folded into the decisions that already record them (D2/D9/D13), and v0:P1 (YMNI) was retired in favour of the upstream heuristic personal:H10 (YMGNI).'
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D18
     name: RoomState as the third state leg; effects-as-data interpreter pipeline
     rationale: (user) user said, "it makes sense that a game (or instance of it) would have a present state? :p and idk, you proposed a solid looking design haha." (Claude, at user's request) the gap review found items were over-modeled while non-item game state was an undefined black box (~90% of most games), so RoomState gives every game one authoritative home for present state. Effects-as-data (interpreters *return* effects) makes interpreters pure/testable, applies shared effects (heal/damage) uniformly across games (the mechanism that makes crossover work), and prevents out-of-band state corruption (deterministic, atomic). The widened ctx/target-naming lets an affordance affect players other than the actor (grenade, shoot-a-piece).

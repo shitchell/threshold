@@ -76,7 +76,7 @@ decisions:
     maps_to:
       - project:P2
       - project:P8
-      - v0:R2
+      - v0:D2   # was v0:R2 (deprecated 2026-12-26 → D2)
       - project:V3
       - me:personal:P16
     considered:
@@ -99,7 +99,7 @@ decisions:
         would_have_served:
           - me:personal:V1
         conflicts_with:
-          - v0:R5
+          - v0:D13  # was v0:R5 (deprecated 2026-12-26 → D13)
           - project:V2
 
   - id: D39
@@ -126,7 +126,7 @@ decisions:
     maps_to:
       - me:personal:V5
       - project:V3
-      - v0:R3
+      - v0:D9   # was v0:R3 (deprecated 2026-12-26 → D9)
       - project:V7
       - project:G5
     considered:
@@ -148,7 +148,7 @@ decisions:
           Forcing an explicit opt-in is the correct behavior, not friction (same principle as refusing
           to merge divergent state, v0:R5).
         conflicts_with:
-          - v0:R5
+          - v0:D13  # was v0:R5 (deprecated 2026-12-26 → D13)
           - project:V5
       Version in the reference name (`gamec:wisdom.v2`):
         description: encode the version in the identifier every consumer writes
@@ -204,3 +204,45 @@ decisions:
         conflicts_with:
           - project:V2
           - me:personal:V5
+
+  # --- added 2026-12-26 (talk-through of the unlogged 07-28 / 08-03 material) ---
+  - id: ?d_condition_activation
+    name: Whether a carried condition acts in a Game is resolved by one policy chain; in v0 the Realm may
+      switch it on and the Game may still refuse
+    rationale: 'Extends D40. Whether a carried condition acts inside a given Game is answered in ONE resolution
+      step — the Game''s own declaration, then the Realm''s policy, then the default (dormant) — and not
+      by a check hard-coded into the effect dispatcher. In v0 a Realm policy may flip a condition from "dormant
+      unless the Game opts in" to "active unless the Game opts out", and the Game keeps the last word. Offered
+      three options (no override · Realm policy the Game can refuse · hard override), user said, "i think
+      2 for now but i''d leave the door open for 3 later. i could imagine a super powerful poison or some
+      such which simply cannot be escaped by dodging into another game. you simply have to deal with it.
+      but for v0, #2". The single resolution step is what leaves that door open: a later binding level is
+      one more link in the chain, not a redesign. Origin (2026-08-03) — user said, "i''d be curious to at
+      least design it in a way where we leave the door open to having a server/realm override where some
+      effect like poisoning can detract from your health automatically when you go into any game."'
+    tags:
+    - design
+    - state
+    - crossover
+    maps_to:
+    - project:V2
+    - project:G1
+    - project:P8
+    - me:personal:H10
+    considered:
+      No override — a condition acts only where the Game opts in:
+        description: D40 exactly as first written, with no Realm-level policy.
+        rationale: 'Not chosen: the user wants a Realm to be able to make a condition follow the traveler
+          by default (quotes in the decision rationale).'
+        would_have_served:
+        - me:personal:V1
+      Hard override — the Realm forces a condition and a Game cannot refuse:
+        description: A binding level above the Game's declaration (the inescapable poison).
+        rationale: 'DEFERRED, not rejected — user said, "i''d leave the door open for 3 later". It cuts
+          against games-are-sovereign (project:P8) and the opt-out half of the shared-core requirement,
+          so it needs its own discussion before it is built. Trigger: the first condition that is meant
+          to be inescapable.'
+        would_have_served:
+        - project:V2
+        conflicts_with:
+        - project:P8

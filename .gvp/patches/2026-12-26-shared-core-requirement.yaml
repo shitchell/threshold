@@ -1,5 +1,5 @@
-# PENDING · NOT IMPORTED — the 'minimal shared core' requirement (v0:R6 → project user requirement).
-# Held until the user confirms what it means. Preview: cairn import <this file> --dry-run
+# threshold — the minimal-shared-core requirement (v0:R6 → project user requirement). Confirmed by the user
+# 2026-12-26: "ah, yeah, that minimal shared core is still a core requirement :)". Import: cairn import <this file>
 meta:
   multi_document: true
 floor_req:
