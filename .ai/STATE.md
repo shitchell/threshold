@@ -88,7 +88,7 @@ Asked 2026-12-26; each has a recommended default he can accept wholesale.
 
 ## Known-broken / in flight
 
-- **Sketch workflow** — started 2026-12-26; run id recorded below once launched. Its agents write
+- **Sketch workflow** — started 2026-12-26 ~04:50, run id `wf_93f3e0bb-9d0` (8 sketch agents, then one synthesis agent that writes `docs/sketches/round-1/SYNTHESIS.md`). Resumable: the Workflow tool with its saved script path + `resumeFromRunId`. Its agents write
   under `docs/sketches/round-1/`. While it runs, **never `git add -A`** in this repo (ai-infra
   `F-07`/`F-10`): commit with explicit paths.
 - `cairn validate` shows ~25 `W006` "unreviewed update" flags. They are honest: the owner has not
@@ -102,7 +102,26 @@ Asked 2026-12-26; each has a recommended default he can accept wholesale.
   carry deferred or future-version material in their rationale, against the owner's rule that a
   rationale states only what was chosen. Not yet read against that rule.
 
+## Decisions made in the owner's absence (2026-12-26 — he signed off before the questions were asked)
+
+Each is a default he can flip; none was confirmed by him.
+
+- **Pace**: build to the **first playable milestone, then stop** for his go-ahead. Reason: he gave no
+  usage line and has six other sessions on the same limit. "keep going" from him lifts the stop.
+- **Permissions**: build agents run with prompts skipped. Evidence, not assumption: every one of his
+  sessions is started with `--dangerously-skip-permissions` (`ps`, 2026-12-26), and his maintainer
+  agent definitions say the same.
+- **Human gates**: none blocks the build; he playtests when he likes.
+- **GitHub**: no push without his word.
+- **Launching v0 is gated** on his requested review: one Fable agent checks design + plan for
+  internal consistency. At most two review rounds; if blocking findings remain, do not launch —
+  record them here and stop.
+
 ## Constraints already worked out for step 5 (do not re-derive)
+
+- **Nesting works natively to exactly the depth he asked for.** Probed 2026-12-26 on Claude Code
+  2.1.358: main session → depth 1 (has the `Agent` tool) → depth 2 (has it) → depth 3 (does **not**).
+  So: this session → PM → phase manager → worker, and workers cannot spawn. Nothing deeper exists.
 
 - **Topology the owner asked for**: this session → v0 PM → phase managers → workers.
 - **Cost model** (`agent-token-economics`): cost ≈ turns × context; a *subagent* that waits on
