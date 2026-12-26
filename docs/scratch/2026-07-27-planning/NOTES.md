@@ -82,8 +82,17 @@
   ("yeah :D"). Stored in metres/kilograms.
 - **Units layer (D48):** stored metric, one units layer, imperial/metric is a user setting. Third instance
   of "one canonical form, translate at the edge" (with D37 and the proposed personal principle below).
-- **Still to talk through:** the "`<yourgame>:health`, not `health`" authoring note; then the older open
-  threads in §3.
+- **Metric types (D49):** a metric's declared type fixes what a Game may do to it; a Game USES a global
+  metric, never redefines it; an unsupported manipulation = the Game does not load. To go beyond the type,
+  compose (global `health` + own `healthAdditive`) or use `<namespace>:health`.
+- **Load diagnostics in the UI (D50):** server load errors/warnings reach the player (first idea: a toast →
+  a details page; form not settled).
+- **Authoring note (not a decision):** "if you want to design your game with its own isolated health, use
+  `<yourgame>:health`, not `health`" → goes in the game-authoring guidance.
+- **OPEN — D38 vs D49:** D38 (07-27) lets a Game "declare global or your own namespace"; D49 says a Game
+  cannot define the global `health`. Unresolved: can a Game still contribute a NEW global metric (the
+  07-24 Wisdom example), and if so who owns its definition?
+- **Still to talk through:** the older open threads in §3 (effect-batch atomicity first).
 
 ### Proposed guiding elements — **awaiting human review** (guiding-element gate, `me:personal:P15`)
 > ⚠ **ID note (2026-12-26):** `personal:P18`/`P19` below were provisional and are now TAKEN upstream

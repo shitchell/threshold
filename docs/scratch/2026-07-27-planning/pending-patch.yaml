@@ -461,3 +461,56 @@ decisions:
         - me:personal:V1
         conflicts_with:
         - project:P2
+
+  # --- added 2026-12-26: metric types, load diagnostics in the UI ---
+  - id: D49
+    name: Each metric has a declared type that fixes the manipulations it supports; a Game that needs an
+      unsupported one does not load
+    rationale: 'A metric is declared as a type (for example a bounded number with a floor and ceiling, or
+      an unbounded count), and the type determines which manipulations and personalizations a Game may apply
+      to it. A Game USES a global metric within those options; it does not redefine it. If a Game tries
+      to manipulate a metric in a way its type does not support, that is an error: the Game does not load
+      and the reason is reported. user said (2026-12-26), "it would just _use_ the player''s global health
+      with limited options to manipulate/personalize it. if it tries to manipulate it in some way unsupported
+      by the global metric, then it hits an error. the supports manipulations should be linked to some type
+      / class each metric is declared as. so if health is declared as soething like a BoundedInt with a
+      floor/ceiling of 0-100 or whatever mechaism chosen (doesn''t necessarily have to be a class), then
+      we get an error and the game doesn''t load, printing a warning." A Game that wants more than the type
+      allows composes or namespaces instead: "a game _can_ use global health and define its own \"healthAdditive\"
+      thingy as an UnboundedInt, then combine the two invisibly to produce what appears in-game as an unbounded
+      health using the global metric. OR it can define its own `<namespace>:health`. it simply cannot ''define''
+      the global `health` -- only use it".'
+    tags:
+    - design
+    - state
+    - crossover
+    maps_to:
+    - project:V2
+    - project:V4
+    - project:P2
+    - project:G5
+    - v0:D17
+    considered:
+      Warn when two Games use the same global metric:
+        description: 'Claude''s proposal: flag at load when a second Game declares a global metric another
+          Game already uses.'
+        rationale: 'Withdrawn by Claude: it cannot tell an accidental share from an intended one, and intended
+          sharing is the purpose of a global metric. The authoring note covers the accident — user (2026-07-24),
+          "if you want to design your game with its own isolated health, use `<yourgame>:health`, not `health`".'
+  - id: D50
+    name: Server load errors and warnings are surfaced to players in the client
+    rationale: A problem the server hits while loading (for example a Game refused at load) is shown in
+      the browser and not only in the server log. user said (2026-12-26), "that warning should probably
+      be visible in the UI, too, by some means... haven't decided what. maybe when you first load the page,
+      a small toast in the corner warns you about errors/warnings, and clicking the toast takes you to some
+      settings/menu page that describes those errors/warnings. this would be a server warning, but i'd propagaate
+      it to the user space since this would be something i'd want to know when i load the game." The toast-then-details-page
+      form is the user's first idea and is not settled.
+    tags:
+    - design
+    - observability
+    maps_to:
+    - project:V5
+    - project:V11
+    - project:P11
+    - project:G1
