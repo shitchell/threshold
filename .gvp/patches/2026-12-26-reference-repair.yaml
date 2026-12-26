@@ -1,0 +1,241 @@
+# threshold — reference repair inside statements and rationales (2026-12-26). POINTERS ONLY, no meaning changed.
+# Import: cairn import .gvp/patches/2026-12-26-reference-repair.yaml
+#
+# Why: (1) v0 statements cite project elements by BARE id ("by construction (P2)"), which read inside the
+# v0 document resolves to the wrong element (v0:P2 is "Design for cheap pivots"); (2) several statements
+# still use the numbering of the 2026-07 convergence import (P13/P20/P25-P28), which no longer exists;
+# (3) some cite elements deprecated on 2026-12-26 (v0:R2/R3/R5, v0:P1 YMNI).
+# Each target was taken from the words next to the pointer ("tags-over-hierarchy (P13)" -> v0:P7).
+# One pointer could not be resolved and was dropped: "(P2/P9)" in v0:P8 — nothing nearby says what P9 was.
+# skip_review: mechanical pointer fixes; the updated_by entries are still written.
+meta:
+  multi_document: true
+project_refs:
+  document: project
+  patch:
+    principles:
+    - id: P7
+      statement: Don't over-YAGNI. When making something generic/extensible costs little now — or even might plausibly
+        be needed later — prefer it over a narrow special-case (typed+tagged nodes, a swappable label, a general
+        event system). The reflexive "you aren't gonna need it" is often wrong on a project this broad; bias toward
+        the cheap generalization that avoids a foreseeable rework. (See also YMGNI, personal:H10.) This anti-YAGNI
+        stance is stated explicitly to counter the YAGNI default baked into Claude Code's system prompt — an Anthropic-imposed
+        bias, not a Claude weight-level preference; a fresh agent is nudged toward YAGNI every session, so this
+        principle must be loud enough to override it, and it is not to be softened back toward YAGNI without an
+        explicit rule change (personal:P9).
+      skip_review: true
+    - id: P13
+      statement: 'Grow the model by COMPOSITION — open multi-membership tags, opt-in capabilities on existing primitives,
+        orthogonal composable axes — rather than by adding parallel sibling TYPES or forking a class tree. A "container"
+        is a capability on an ItemInstance (the backpack is the first one), not a new entity; classification is
+        a query over tags, not a single-parent hierarchy; Room admission is a cross of two orthogonal axes, not
+        a fixed menu of modes. Composition keeps the model small, makes new capabilities fall out as combinations
+        (nesting, presets, filters) for near-zero cost, and keeps single-source-of-truth cheap — the sprawl a broad,
+        evolving suite would otherwise accrete. This is the general driver beneath tags-over-hierarchy (v0:P7) and
+        capabilities-over-new-kinds (v0:P12), and the bridge from composability (V1) + generic-over-specific- where-cheap
+        (P7) to how the domain model is actually shaped. (Bounded by P14: compose by default, but do not CONTORT
+        an existing primitive to avoid minting a genuinely-distinct new one.)'
+      skip_review: true
+    - id: P14
+      statement: 'Unification (v0:P15) and composition (P13) are the defaults, but they have a limit: when a concern
+        is GENUINELY DISTINCT — not a projection of the one substrate, not a variant of an existing primitive —
+        model it as a first-class NEW primitive/renderer/leg rather than contorting or force-fitting an existing
+        one to avoid it. A text adventure gets a DOM renderer, not a forced 3D engine (one substrate is genuinely
+        wrong for that class); match/board/turn state gets its own state leg (RoomState), not a tortured encoding
+        inside the item model. Over-unifying is as costly as under-generalizing: it buries a distinct concern inside
+        an ill-fitting abstraction, where it leaks, special-cases, and eventually forces the rework you were trying
+        to avoid. This is the other edge of YMGNI (personal:H10 = don''t UNDER-build flexibility; this = don''t
+        OVER-unify): judge each case on whether the concern truly reduces to the existing substrate/primitive, and
+        add a new one deliberately when it does not — a bounded, reasoned exception, never reflexive proliferation.'
+      skip_review: true
+v0_refs:
+  document: implementations/v0
+  patch:
+    principles:
+    - id: P3
+      statement: 'This implementation uses a strongly, statically typed stack (TypeScript) as its primary cheap-durable-correctness
+        mechanism: "does it compile" is an always-on net, and shared server/client types kill a whole class of drift
+        by construction (project:P2). Chosen as the current best realization of the project-level correctness principle
+        (project:P15); it is supersedable by a non-static approach only if that approach yields the SAME OR FEWER
+        bugs AND a net efficiency/speed/LOC gain (per project:P15).'
+      skip_review: true
+    - id: P4
+      statement: Reach for a single, maximally-flexible rendering/simulation engine shared across the whole genre
+        spectrum rather than a separate engine per genre. Narrower views are a PROJECTION of the one engine (e.g.
+        2D = an orthographic camera over the 3D scene), never a forked second renderer — so assets, components,
+        and crossover work once and compose everywhere. Accept a slightly harder engine over a batteries-included
+        one when the batteries would cap the possibility space (project:V3). One HUD/chrome layer stays renderer-agnostic
+        and floats over any world.
+      skip_review: true
+    - id: P5
+      statement: All authoritative state and all game-deciding logic live on a single standalone server; a client
+        is a thin render(state)+sendInput surface that persists only its own identity and never mutates or decides.
+        The wire is plain serializable data over a language-neutral protocol (readable JSON by default; any binary
+        tier must be a cross-language format), so nothing in the contract assumes a particular client platform and
+        a new client (even a different language/engine) is a re-skin, not a logic rewrite. This is why local-vs-remote
+        differs ONLY in where the server runs (project:G4) and why the default client is simply a web browser.
+      skip_review: true
+    - id: P6
+      statement: Game logic that responds to an action is a PURE function that RETURNS the intended changes as data
+        (typed effects), rather than mutating state in place. A single framework dispatcher then applies effects
+        — sequentially, atomically, all-or-nothing — routing shared effects (heal/damage) to shared systems and
+        namespaced effects to the owning game. Purity makes the logic trivially testable (falsifiable per project:R5),
+        lets shared effects apply uniformly across games (this IS the mechanism that makes crossover real, project:V2),
+        and forecloses out-of-band state corruption by construction (project:P2).
+      skip_review: true
+    - id: P7
+      statement: Classify things (items, region nodes, effects) by an open set of TAGS with derived types (a "type"
+        is a query over tags), not by a single-parent class tree. Real concepts belong to many categories at once
+        (a flaming sword is weapon+fire+metal; a Place is game+strategy), and a single-parent tree forces false
+        either/or choices and awkward rework as new cross-cuts appear. Tagging every node uniformly buys filtering
+        and per-type contracts at any scope for near-zero cost (a cheap generalization per project:P7).
+      skip_review: true
+    - id: P8
+      statement: 'Prefer a single language that runs natively on BOTH the authoritative server and in the default
+        (browser) client, so the shared item/state/message model is LITERALLY the same type definitions on both
+        sides — not two hand-kept-in-sync mirrors that can drift. Sharing the source of truth for types across the
+        wire is a stronger, construction-enforced guarantee (project:P2) than any cross-language codegen: the client
+        and server cannot disagree about the shape of state because there is only one definition. It also collapses
+        the prediction tier to "re-run the same reducer" for free. Given the browser-default client (v0:P5), this
+        uniquely favors the language that is native to the browser and available on the server.'
+      skip_review: true
+    - id: P9
+      statement: When choosing a foundational substrate (rendering engine, framework) among options that already
+        satisfy the hard constraints, break the tie by two rules. (1) Prefer the substrate with the LARGEST ecosystem
+        and a COMPOSITIONAL / component model that lets world and chrome (HUD) share one authoring paradigm — composability
+        (project:V1) and AI-authorability (project:V10) both compound with ecosystem size and a component model.
+        (2) NEVER re-platform the whole foundation to optimize a single extreme use-case (e.g. one Minecraft-tier
+        3D game) at the cost of the breadth that is the entire point (project:G2) — optimizing the extreme taxes
+        the breadth. A genuine extreme need is met via a scoped escape hatch or a per-game exception, not by swapping
+        the substrate out from under the whole suite.
+      skip_review: true
+    - id: P10
+      statement: A shared, crossover object (item, vital, status, effect) declares its capability ONLY at the highest
+        game-NEUTRAL level — abstract, declarative affordances drawn from a shared vocabulary (e.g. an affordance
+        {verb:'consume', confers:{vitality:+20}}; a Vital named `vitality`, never `health`) — and says nothing about
+        any one game's concrete mechanics. Each game then supplies an INTERPRETER that maps those abstract affordances
+        onto its own mechanics (`vitality` ⇒ +HP in a sidescroller, ⇒ +1 guess in trivia). Adding a game means writing
+        a new interpreter, NOT forking or re-defining the shared object. Inverting the dependency this way — the
+        object exposes capability abstractly, the game decides meaning — is precisely what lets one object be simultaneously
+        compatible with every game (project:V2, crossover) while keeping a single source of truth per object (v0:D9)
+        and honoring game sovereignty (project:P8). It is the "define at a high level the shared features ... those
+        places decide how they use that" rule, and it is what makes generalized-not-privileged systems (Vitals over
+        Health, Status that crosses games) fall out.
+      skip_review: true
+    - id: P11
+      statement: 'Any consumer of shared, cross-boundary data (a Game reading an item, a Status, a vital, an affordance)
+        must NEVER break on data it does not understand or did not expect. Shared records are OPEN and additively-evolving:
+        schemas PRESERVE unknown keys rather than rejecting them, so an old consumer tolerates a newer producer.
+        Access is PULL-BASED through an opaque accessor — the consumer asks for exactly the fields/affordances it
+        wants by name, so it can never see (and thus never choke on) a field it did not query. A queried-but-absent
+        capability DEGRADES to an inert/default result (optionally a specific, in-universe "can''t do that here"
+        message via a prioritized handler chain, falling through to a global default) — it never throws, never corrupts,
+        never silently no-ops without feedback. This is guaranteed BY CONSTRUCTION (the opaque, query-only handle;
+        the passthrough schema) rather than by every author remembering to be careful — the concrete realization
+        of project:P2 for the cross-Game compatibility boundary, and the mechanism that lets one shared object safely
+        traverse every Game (project:V2) even as the object catalog and the games evolve independently.'
+      skip_review: true
+    - id: P12
+      statement: Before adding a new kind of thing, ask whether it is really an existing primitive plus a capability,
+        or a composition of orthogonal axes. Prefer reusing ONE primitive with an opt-in capability/flag (or composing
+        independent axes) over introducing a parallel sibling type. A "container" is not a new entity — it is an
+        ItemInstance whose state holds child ids + an `accepts` predicate, and the backpack IS the first container;
+        currency/stacking is just an item with a `quantity`; Room admission is not a fixed menu of modes but a cross
+        of two orthogonal axes (concurrency × admission). Collapsing new concepts onto existing primitives keeps
+        the model small, makes capabilities compose for free (nesting, presets) and single-source-of-truth cheap,
+        and avoids the sibling-type sprawl that a broad suite would otherwise accrete. This is composability (project:V1)
+        and generic-over-specific-where-cheap (project:P7) applied to the SHAPE of the model, complementing v0:P7
+        (which governs how things are classified, not what kinds exist).
+      skip_review: true
+    - id: P13
+      statement: 'When one scope needs to see state owned by another (cross-game/cross-tier unification — a Realm-level
+        clock or `timeScale` every Game renders at), let a node read its OWN plus its ANCESTOR tiers'' shared state
+        (read UP the containment hierarchy), with only the owning tier (server authority) writing it. Do NOT expose
+        arbitrary any-to-any / sibling / cross-tenant reads: those couple otherwise-independent scopes and break
+        the Realm/Room isolation that keeps games and tenants from bleeding into each other. Directional, hierarchy-aligned
+        sharing buys the unification (project:V2/project:V4) while preserving isolation by construction (project:P2)
+        — the same discipline that makes only-the-server-writes (v0:D2) safe, generalized from player state to shared/world
+        state.'
+      skip_review: true
+    - id: P14
+      statement: 'When a cross-cutting capability''s cost SCALES (netcode sync machinery, performance work, compression,
+        persistence durability), do not pick one fixed level for everything and do not pay for the expensive level
+        before anything needs it. Model it as a GRADUATED set of tiers chosen PER-CONSUMER (e.g. a Game''s netcode
+        tier: turn-based → authoritative-snapshot → prediction+reconciliation), design the SEAMS so every tier drops
+        into a known layer without touching game logic (personal:H10, YMGNI), but IMPLEMENT only the cheapest tier
+        that today''s use-cases actually need and DEFER the costlier ones behind their seam until a real case demands
+        them (v0:P2, cheap pivots; project:R6, tracked-not-silent deferral). A higher tier must be a strict superset
+        that changes nothing structural — so adding it later is an addition, not a rework. This keeps the POC latency-tolerant
+        and small while guaranteeing the expensive capability is a drop-in, not a redesign, the day a game earns
+        it.'
+      skip_review: true
+    - id: P15
+      statement: Prefer a SINGLE unifying substrate shared across the whole spectrum, and adapt it by PROJECTION
+        or CONFIGURATION (a 2D game = an orthographic camera over the one 3D engine; a compact wire = the same codec
+        with a flag; client and server = the same language sharing one type source) rather than maintaining PARALLEL
+        specialized substrates that must be kept in sync. One substrate means assets, components, types, and crossover
+        work once and compose everywhere; parallel forks multiply drift, maintenance, and the seams where things
+        disagree. Choose the substrate for breadth + composability + a unifying paradigm, accepting a slightly harder
+        substrate over a batteries-included one when the batteries would cap the possibility space (project:V3).
+        A genuine extreme need is met by a SCOPED escape hatch or per-case exception (never by re-platforming the
+        whole foundation to optimize one extreme at the cost of the breadth that is the point) — and where one substrate
+        is genuinely WRONG for a whole class, that is a bounded exception governed by project:P14, not a license
+        to fork freely.
+      skip_review: true
+    decisions:
+    - id: D31
+      rationale: 'originated from the user''s question, "if i get ''poisoned'' in one game, would we want that to
+        carry over into other games? if yes, such a concept would need to exist on the vitality system." user reasoning
+        for YES (all three): (1) CROSSOVER of effects, a condition that crosses Games ("poisoned in the FPS, still
+        poisoned when i walk into the next room") is the shared-universe crossover magic (project:V2) applied to
+        effects, not just items; (2) TRAVELER CONSISTENCY, the traveler is one persistent character across the Realm,
+        so if the backpack persists across Games, the condition should too, it would feel incoherent for inventory
+        to travel but status to reset at every door (project:V4); (3) EMERGENT WHIMSY, carrying a status into a
+        Game that does not expect it creates fun crossover moments (project:V6). CRUCIAL nuance, a Game can OPT
+        OUT of persisted conditions (games are sovereign, project:P8), you should not have to hunt a cure before
+        sitting down to play family trivia, and that opt-out is itself a whimsy hook, "the trivia game can become
+        a sort of magical area that the gods have infused with ephemeral immortality" (a god-blessed reprieve from
+        your poison). The framework CARRIES the condition, each Game DECIDES whether to honor it. Kept minimal for
+        now (name + effect + optional duration; no stacking/immunity yet).'
+      skip_review: true
+    - id: D32
+      rationale: 'The value is a single wire that FLIPS between compact bytes and fully-readable JSON at one choke
+        point with zero call-site effort: declare each message once (a Zod schema → validator + TS type + JSON from
+        one definition), and a THRESH_WIRE=json|binary flag switches the whole wire''s encoding — small packets
+        when bandwidth matters, and fully-readable packets exactly when something breaks in prod (observability
+        > bytes at LAN latency; project:V5, project:P11). The LIVE wire is JSON (binary deferred). WHEN binary is
+        needed, the default is an ESTABLISHED library — MessagePack/CBOR (near-drop-in, ~half JSON, still tool-decodable),
+        encoded via that library''s own standard API.'
+      skip_review: true
+    - id: D34
+      rationale: 'user said, "a dag with Server at the root, and any game/room can access the state across any of
+        them. e.g.: we could feasibly then ... say that the ''world'' is in a state where ... time has slowed down
+        lmao, so all games render at 0.5x ... just to help with the unification." (Refined DAG -> read-up tree to
+        preserve Realm/Room isolation: arbitrary sibling/cross-Realm reads would break isolation and couple games.)
+        BUILD-UPFRONT (2026-07-21): scoped shared state is FIRST-CLASS for all tiers and built upfront, NOT deferred.
+        user said, "i''d like to have shared state for all tiers as a first-class thing... adding that later feels
+        prone to issues. not necessarily *huge* issues, but i think we''d get it done better/righter with little
+        cost by doing it upfront." This is YMGNI (personal:H10) applied: the seam is cheap now and expensive/risky
+        to retrofit, so we build the read-up scoped-state tree as a foundational primitive rather than waiting for
+        a concrete trigger.
+
+        '
+      skip_review: true
+    - id: D2
+      considered:
+        Peer-to-peer authority:
+          rationale: Rejected for simplicity, resolving conflicts between peers would be a PITA (user, "deciding
+            how to resolve conflicts between peers would be a PITA. far simpler to have a single SOT"). A single
+            authoritative server is one source of truth with no cross-peer reconciliation to write, the same never-merge-divergent-state
+            instinct as v0:D13, applied to network authority. Re-walked 2026-07-23, when cheating WAS named alongside
+            conflict resolution — user said, "for turn-based games that might be alright, but i don't see a great
+            reason for it, esp since it means it becomes easier for people to give themselves stuff; it sounds way
+            more complicated trying to resolve conflicts where people disagree on present state; and there becomes
+            little difference between your local storage in browser guest account vs a signed up account if you're
+            not leaning on a server? just use a server like a normal person :p" Its only real upside would have
+            been no central host to run, not tied to a guiding element, so no would_have_served.
+          description: clients as authority / P2P (no server to host)
+          conflicts_with:
+          - project:G5
+          - project:V4
+      skip_review: true

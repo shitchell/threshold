@@ -272,7 +272,7 @@ principles:
         note: Imported from 2026-07-20-split-project.yaml
   - id: P7
     name: Generic-over-specific where cheap
-    statement: Don't over-YAGNI. When making something generic/extensible costs little now — or even might plausibly be needed later — prefer it over a narrow special-case (typed+tagged nodes, a swappable label, a general event system). The reflexive "you aren't gonna need it" is often wrong on a project this broad; bias toward the cheap generalization that avoids a foreseeable rework. (See also YMNI.) This anti-YAGNI stance is stated explicitly to counter the YAGNI default baked into Claude Code's system prompt — an Anthropic-imposed bias, not a Claude weight-level preference; a fresh agent is nudged toward YAGNI every session, so this principle must be loud enough to override it, and it is not to be softened back toward YAGNI without an explicit rule change (personal:P9).
+    statement: Don't over-YAGNI. When making something generic/extensible costs little now — or even might plausibly be needed later — prefer it over a narrow special-case (typed+tagged nodes, a swappable label, a general event system). The reflexive "you aren't gonna need it" is often wrong on a project this broad; bias toward the cheap generalization that avoids a foreseeable rework. (See also YMGNI, personal:H10.) This anti-YAGNI stance is stated explicitly to counter the YAGNI default baked into Claude Code's system prompt — an Anthropic-imposed bias, not a Claude weight-level preference; a fresh agent is nudged toward YAGNI every session, so this principle must be loud enough to override it, and it is not to be softened back toward YAGNI without an explicit rule change (personal:P9).
     tags:
       - inferred-gvp
     maps_to:
@@ -282,6 +282,14 @@ principles:
       - id: 661986fc-9e3c-41a1-a9b6-773e8e75c802
         date: '2026-07-20T05:10:29.091Z'
         note: Imported from 2026-07-20-split-project.yaml
+    updated_by:
+      - id: d52ae83a-7623-44e9-8909-56c591c8390e
+        date: '2026-12-26T09:03:55.815Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: P8
     name: Games are sovereign
     statement: The framework provides sensible defaults and capabilities, but each game has final say over how it uses them. Framework "world capabilities" and defaults guide, they do not prohibit; a game can always opt into interpreting an object or mechanic its own way (e.g. Checkers-with-guns).
@@ -406,7 +414,7 @@ principles:
           email: shaun@shitchell.com
   - id: P13
     name: Extend by composition, not by proliferating kinds
-    statement: 'Grow the model by COMPOSITION — open multi-membership tags, opt-in capabilities on existing primitives, orthogonal composable axes — rather than by adding parallel sibling TYPES or forking a class tree. A "container" is a capability on an ItemInstance (the backpack is the first one), not a new entity; classification is a query over tags, not a single-parent hierarchy; Room admission is a cross of two orthogonal axes, not a fixed menu of modes. Composition keeps the model small, makes new capabilities fall out as combinations (nesting, presets, filters) for near-zero cost, and keeps single-source-of-truth cheap — the sprawl a broad, evolving suite would otherwise accrete. This is the general driver beneath tags-over-hierarchy (P13) and capabilities-over-new-kinds (P20), and the bridge from composability (V1) + generic-over-specific- where-cheap (P7) to how the domain model is actually shaped. (Bounded by P27: compose by default, but do not CONTORT an existing primitive to avoid minting a genuinely-distinct new one.)'
+    statement: 'Grow the model by COMPOSITION — open multi-membership tags, opt-in capabilities on existing primitives, orthogonal composable axes — rather than by adding parallel sibling TYPES or forking a class tree. A "container" is a capability on an ItemInstance (the backpack is the first one), not a new entity; classification is a query over tags, not a single-parent hierarchy; Room admission is a cross of two orthogonal axes, not a fixed menu of modes. Composition keeps the model small, makes new capabilities fall out as combinations (nesting, presets, filters) for near-zero cost, and keeps single-source-of-truth cheap — the sprawl a broad, evolving suite would otherwise accrete. This is the general driver beneath tags-over-hierarchy (v0:P7) and capabilities-over-new-kinds (v0:P12), and the bridge from composability (V1) + generic-over-specific- where-cheap (P7) to how the domain model is actually shaped. (Bounded by P14: compose by default, but do not CONTORT an existing primitive to avoid minting a genuinely-distinct new one.)'
     tags:
       - inferred-gvp
       - design
@@ -422,9 +430,17 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    updated_by:
+      - id: 6b89fcb2-7e34-4c93-b8d5-283393fef8fc
+        date: '2026-12-26T09:03:55.815Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: P14
     name: Right-size the abstraction — unify/compose by default, but don't over-unify
-    statement: 'Unification (P25) and composition (P26) are the defaults, but they have a limit: when a concern is GENUINELY DISTINCT — not a projection of the one substrate, not a variant of an existing primitive — model it as a first-class NEW primitive/renderer/leg rather than contorting or force-fitting an existing one to avoid it. A text adventure gets a DOM renderer, not a forced 3D engine (one substrate is genuinely wrong for that class); match/board/turn state gets its own state leg (RoomState), not a tortured encoding inside the item model. Over-unifying is as costly as under-generalizing: it buries a distinct concern inside an ill-fitting abstraction, where it leaks, special-cases, and eventually forces the rework you were trying to avoid. This is the other edge of YMNI (v0:P1 = don''t UNDER-build flexibility; this = don''t OVER-unify): judge each case on whether the concern truly reduces to the existing substrate/primitive, and add a new one deliberately when it does not — a bounded, reasoned exception, never reflexive proliferation.'
+    statement: 'Unification (v0:P15) and composition (P13) are the defaults, but they have a limit: when a concern is GENUINELY DISTINCT — not a projection of the one substrate, not a variant of an existing primitive — model it as a first-class NEW primitive/renderer/leg rather than contorting or force-fitting an existing one to avoid it. A text adventure gets a DOM renderer, not a forced 3D engine (one substrate is genuinely wrong for that class); match/board/turn state gets its own state leg (RoomState), not a tortured encoding inside the item model. Over-unifying is as costly as under-generalizing: it buries a distinct concern inside an ill-fitting abstraction, where it leaks, special-cases, and eventually forces the rework you were trying to avoid. This is the other edge of YMGNI (personal:H10 = don''t UNDER-build flexibility; this = don''t OVER-unify): judge each case on whether the concern truly reduces to the existing substrate/primitive, and add a new one deliberately when it does not — a bounded, reasoned exception, never reflexive proliferation.'
     tags:
       - inferred-gvp
       - design
@@ -442,6 +458,14 @@ principles:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    updated_by:
+      - id: 6a1bd16f-3be2-407b-96b9-0614a137b16a
+        date: '2026-12-26T09:03:55.815Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: P15
     name: Correctness via cheap, durable, always-on checks
     statement: 'What matters permanently is that our code comes out WORKING — and cheap, durable, always-on correctness checks are a primary way we get there. Favor mechanisms that catch mistakes automatically and continuously at near-zero ongoing cost (compile/type checks, falsifiable tests, lint gates) over relying on care or manual review. This is a project-level constant across every implementation. Its concrete realization is an IMPLEMENTATION choice, and that choice is supersedable on a strict test: a given check-mechanism loses to an alternative only if the alternative costs the SAME OR FEWER bugs AND buys an efficiency/speed/LOC gain — correctness first, then cheapness of the check. (Static typing is v0''s realization of this — see the implementation library.)'
