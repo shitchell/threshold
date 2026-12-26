@@ -3,7 +3,7 @@ meta:
   scope: implementation
   inherits:
     - project
-    - source: '@github:shitchell/gvp-docs@bca1237575b4198a32c1a9f2daa65daf81c84423'
+    - source: '@github:shitchell/gvp-docs@f8bda99c193a291b110da13badec8e5e9f0ee8c2'
       as: me
   definitions:
     tags:
