@@ -1,0 +1,18 @@
+`pnpm vitest run modules/threshold` → passes: eight proof folders at 0 errors, `mistakes` at exactly 29; editing either copy of the contract alone turns `contract.test.ts` red
+  modules/threshold/proof.test.ts > proof folders against the package types > card-game has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > paintball has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > party-prompt has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > sidescroller has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > survival has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > text-adventure has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > trivia has 0 errors
+  modules/threshold/proof.test.ts > proof folders against the package types > hub has 0 errors in a copy that says placards
+  modules/threshold/proof.test.ts > proof folders against the package types > mistakes has exactly 29 errors
+  modules/threshold/contract.test.ts > the package types > index.d.ts is what gen-contract writes from the contract file
+
+`pnpm typecheck; echo $?` → `0`, with the seven game files among the files checked
+  modules/threshold/proof.test.ts > the seven Games > are among the files of the root type check
+  modules/threshold/proof.test.ts > the seven Games > compile under the repository settings
+
+`bash docs/sketches/round-2/check.sh docs/sketches/round-2/_proof-v2/mistakes docs/v0/threshold.d.ts` → `"tsc_errors":29` (true today; it guards the contract file itself)
+  modules/threshold/proof.test.ts > the contract file itself > check.sh counts 29 errors in mistakes

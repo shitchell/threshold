@@ -7,6 +7,10 @@ settings:
 importers:
 
   .:
+    dependencies:
+      threshold:
+        specifier: workspace:*
+        version: link:modules/threshold
     devDependencies:
       '@types/node':
         specifier: ^22.9.0
