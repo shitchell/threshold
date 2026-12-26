@@ -52,7 +52,7 @@ under `packages/`. Do not read them unless your chunk says to mine something fro
 
 ## 3. The rules that bind every change
 
-**Ten rules. Where a check enforces one, the check is named. The rest are enforced by the reviewer and by the phase
+**Eleven rules. Where a check enforces one, the check is named. The rest are enforced by the reviewer and by the phase
 manager, who reads your diff's file list and runs your checks again itself.**
 
 1. **One clean version** (`me:code-common:CR3`). No backwards compatibility and no trace of an abandoned path: no
@@ -83,6 +83,15 @@ manager, who reads your diff's file list and runs your checks again itself.**
    or touches a user requirement (`project:U1`–`U7`, `v0:U1`), stop and report (PLAN section 5, stop 4).
 10. **Three shapes are not negotiable**: no rule or state in a client; no state change outside an effect; every
     registry finds its pieces by file, so adding a piece adds a file and edits none (PLAN section 2, rule 5).
+11. **Make it a setting** (the owner, 2026-12-26; `me:personal:P21`, `me:code-common:CP5`, `CP9`). He wants high
+    configurability while he finds out what he likes: "high high high configurability is awesome ... a general rule
+    of configurability for most things, ESPECIALLY if you have to ask or make a decision without my input". So a
+    value or behaviour that someone running a Realm could reasonably want different — and every default that was
+    Claude's choice and not the owner's (ARCH sections 2 and 10, the rulings) — is a named setting: declared once,
+    where the settings of `threshold.config.ts` are declared (ARCH section 4's table: name, default, meaning), and
+    read at a node through the tree (ARCH N12), never an inline constant. Name each setting your chunk adds on a
+    `residue:` line, so ARCH's table can follow. Conditions on settings (a small expression language, like VS Code's
+    `when` clauses) are a later phase of their own: do not build that in your chunk. *Caught by:* the reviewer.
 
 ## 4. When the documents do not decide
 

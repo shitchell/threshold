@@ -30,7 +30,8 @@ document read whole. Reading that would add about 40k tokens goes to a worker th
   friction `friction/<phase>.md` (only `gate friction` writes it), `friction/DECISIONS.md` · your report `reports/<phase>.md`.
 
 ## 4. Start: check what you were handed
-Return `blocked` if one of the first three is false.
+Return `blocked` if one of the first three is false. If `$HOME/.cache/threshold-build/PAUSE` exists when you start (the owner's
+pause, PLAN stop 10): make the state file true and return `paused` without cutting anything.
 1. You have the Agent tool.
 2. At the root: `git branch --show-current` prints the build branch; `git status --porcelain`, at most this phase's state
    file. In `resume`, a merge left unfinished at the root is first undone (`git merge --abort`) and section 5 step 5 redone.
@@ -44,6 +45,9 @@ Return `blocked` if one of the first three is false.
 
 ## 5. One chunk, from cut to filed
 Follow PLAN section 1's order. Chunks joined by ∥ there may run at the same time; nothing else may.
+**Before every cut, check the owner's pause** (PLAN stop 10): `test -e "$HOME/.cache/threshold-build/PAUSE"`. If the file
+is there: cut nothing new; let the workers already running return and take each through steps 3 to 6 (never interrupt
+one); make the state file true; return `paused`. It is not a handover and counts against no cap.
 1. **Cut**, once every chunk it "needs" is merged: `git worktree add <worktree root>/<id> -b chunk/<id> <build branch>`.
    Mark it `dispatched` in the state file **before** you launch.
 2. **Dispatch** with the Agent tool (general-purpose), **in the foreground**; for chunks that run together, put all the
@@ -141,7 +145,7 @@ next: <the single next step, as a command or one sentence>
 At a chunk boundary after about 100 tool calls — or at once at 120, or when your context nears 250k — start nothing
 new, make the state file true and return `handover`. Return at most 200 words, in this shape and nothing else:
 ```
-PHASE <phase> · <done | handover | needs-pm | escalated | stopped | blocked> · manager <k>
+PHASE <phase> · <done | handover | paused | needs-pm | escalated | stopped | blocked> · manager <k>
 build branch @ <sha> · gate phase: <its aggregate line> (exit <n>)
 chunks: <n> of <m> merged · re-dispatches: <ids> · second reviews: <ids> · conflicts: <n>
 bites: <n> of <m> recorded · gate exceptions accepted: <n> · guardrails +<n> −<n> · residue lines added: <n>

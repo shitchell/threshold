@@ -378,17 +378,18 @@ Scope taken from the 2026-07 plan and still in force: persistence across a resta
 
 ## 5. Stop points
 
-**There is one planned stop: the end of milestone 1 (1). Seven conditions stop the build earlier (2–5 and 7–9), and one precondition guards M3 (6). The list is complete: a brief stops a phase or the build only for a reason numbered here. None of them is a question put to the owner in the middle of a phase.**
+**There is one planned stop: the end of milestone 1 (1). Seven conditions stop the build earlier (2–5 and 7–9), one precondition guards M3 (6), and the owner can pause the build at any time (10). The list is complete: a brief stops a phase or the build only for a reason numbered here. None of them is a question put to the owner in the middle of a phase.**
 
 1. **End of M1 (M1-34).** The PM reports and stops. "Keep going" from the owner lifts it; after that M2–M5 run back to back unless he says to stop after each.
 2. **A chunk still has a high finding after its second review** (TESTING §4). The phase stops and the PM reports. There is no re-cut and no third review: a finding that two reviews could not close is a fact about the instructions, and no build agent may change those.
 3. **A phase gate fails and one repair chunk does not fix it.** The PM reports; the next phase does not start.
 4. **A change to a user requirement, or to a contract type that makes a proof Game fail.** The PM stops that line of work and reports. A new comment in the contract, or a new optional key, is the PM's call: the phase manager asks with `needs-pm` (section 2, rule 6), and the PM records its answer in `.ai/residue.md` section C.
-5. **Spend passes 730M for M1** (the estimate plus a quarter for rework, plus the PM), measured at each phase close the way `agent-token-economics` counts it. This line is Claude's default; the owner gave none. A usage limit reported by the platform is the same stop: nothing retries into it.
+5. **A usage limit reported by the platform.** Nothing retries into it. *Milestone 1 has no spend stop:* the owner lifted the 730M line on 2026-12-26 ("milestone 1 is good. i wouldn't put a cap on it"). Spend is still measured at each phase close, the way `agent-token-economics` counts it, and reported beside the estimates of section 1.
 6. **Before M3:** ARCH item 20 (the fresh author) is done first. It is a precondition and needs nobody's permission.
 7. **A chunk reaches its dispatch cap without being accepted.** A chunk gets three counted implementer dispatches: the first, and each one sent because something failed — a Check line or the merged-tree gate, a merge conflict, a high finding to fix, a raised route, a worker that returned `blocked` or nothing usable. A continuation after `partial` (the worker reached its bound and nothing failed) is not counted; a chunk may have two, and needing a third is this stop, reported as "size, not failure". The phase stops and the PM reports.
 8. **One phase's manager hands over a third time, or sends a fourth `needs-pm` question.** A handover is a manager that reached its bound, or one that returned nothing usable. Either count says the phase is not converging. The PM reports.
 9. **A start check fails and the level above cannot make it true** (`blocked`): another agent's files in the tree, no Agent tool, a missing document. The PM reports.
+10. **The owner's pause.** The file `$HOME/.cache/threshold-build/PAUSE` exists. The owner or the top session makes it; it is outside the repository, so it never dirties a tree. A phase manager checks before every cut: if the file is there it cuts nothing new, lets the workers already running return and files them as usual, makes its state file true and returns `paused`. The PM checks before every launch and on every return: it makes the ledger and `.ai/STATE.md` true, commits, and returns `paused`. A pause is not a failure and counts against no cap. To resume: remove the file and relaunch the PM, which launches that phase's manager in `resume` mode.
 
 ## 6. What "done" means for milestone 1
 
@@ -443,7 +444,7 @@ Scope taken from the 2026-07 plan and still in force: persistence across a resta
 - `gate phase` takes a phase name and reads that phase's own acceptance list; the milestone's list is read in M1-P5. `BITES_FILE` lets a worker try `bite` without writing the record.
 - A piece that a later milestone builds is refused like any unbuilt piece, unless its absence leaves every rule intact; then it loads with a `built-later` warning.
 - Three small gaps in ARCH are filled: a third verb, `amplify`, for the megaphone (M1-26); three travelers, not two, for the party game (M1-33; ARCH §11 now says so); the fixture `armoury` as the source of a pistol (M1-25).
-- After the owner's go-ahead, later milestones run back to back by default. The spend line of 730M is a default.
+- After the owner's go-ahead, later milestones run back to back by default. Milestone 1 has no spend line (the owner lifted it; section 5, stop 5); a later milestone gets one only if he sets it.
 - Made when the consistency review's findings were applied (2026-12-26, Claude):
   - A high finding that stands after the second review stops the phase; there is no re-cut. A re-cut would be a third round under another name, by a manager that reads neither ARCH nor the contract.
   - A continuation after `partial` is not a failed dispatch. It has its own bound of two, so that a chunk that was cut too big cannot run without end.

@@ -36,7 +36,8 @@ A premise you did not check is one you accepted. Do these once, in order; return
    `/usr/share/CHANGELOG.md` (format in `/home/guy/CLAUDE.md`): the build keeps git worktrees under the worktree root.
 
 ## 5. The loop, once per phase, M1-P0 to M1-P5
-1. **Before** launching, append to the ledger and commit it by name: `<time> · M1-P<n> · launched manager <k> (<mode>) · tip <sha>`.
+1. **Before** launching, check for the owner's pause: if `$HOME/.cache/threshold-build/PAUSE` exists, do "To pause" in section 7 and launch
+   nothing. Otherwise append to the ledger and commit it by name: `<time> · M1-P<n> · launched manager <k> (<mode>) · tip <sha>`.
 2. Launch one phase manager with the Agent tool (general-purpose), **in the foreground**, with exactly this prompt:
    ```
    You are the phase manager for M1-P<n> of the Threshold v0 build. Mode: <start|resume|repair>. You are manager <k> of
@@ -77,6 +78,11 @@ A premise you did not check is one you accepted. Do these once, in order; return
   launch once more in the same mode. Blocked a second time, or for a cause that is not yours (another agent's files in
   the tree, no Agent tool, a missing document): stop (PLAN stop 9).
 - **`stopped`** (a usage limit; a change to a requirement or a contract type, PLAN stop 4): stop. Never retry into a limit.
+- **`paused`** (the owner's pause file exists; PLAN stop 10), or you find the file yourself before a launch. **To pause**:
+  append `paused · M1-P<n> · manager <k> · tip <sha>` to the ledger; make your section of `.ai/STATE.md` say paused, at
+  which phase, and that resuming means removing the file and relaunching the PM (whose successor launches that phase's
+  manager in `resume` mode); commit your files by name; confirm `git status --porcelain` prints nothing; return `paused`.
+  A pause is not a handover, not a failure, and counts against no cap.
 - **To stop** (PLAN section 5 is the authority): if M1-34 left its cold server up, stop it first with
   `THRESHOLD_HOME=<the server's home> threshold down` (the home is in `.ai/reports/M1-P5.md`, or in
   `.ai/progress/M1-P5.md` if the phase did not reach its report). Make the ledger and `.ai/STATE.md` true; write
@@ -85,7 +91,8 @@ A premise you did not check is one you accepted. Do these once, in order; return
   action you recommend; commit; return `stopped`.
 
 ## 8. Spend
-**Measure at each phase close; past 730M for milestone 1, stop (PLAN stop 5).** A phase more than half again over its
+**Measure at each phase close and report it. Milestone 1 has no spend stop: the owner lifted the 730M line on
+2026-12-26 (PLAN stop 5). A usage limit reported by the platform still stops the build.** A phase more than half again over its
 line in PLAN section 1 goes in the report and is not a stop. Run this with the ledger's `started` time:
 ```
 "$(pyenv which python)" - "<started>" <<'EOF'
@@ -131,8 +138,8 @@ session launches a successor with this brief. You never: wait with `sleep`; laun
 child's transcript; run two phase managers at once; launch a worker; edit product code or a test; push.
 Return at most 200 words, in this shape and nothing else:
 ```
-PM M1 · <done | stopped | handover | blocked>
-branch build/v0 @ <sha> · phases proven <n> of 6 · spend ≈ <n>M of 730M
+PM M1 · <done | stopped | paused | handover | blocked>
+branch build/v0 @ <sha> · phases proven <n> of 6 · spend ≈ <n>M (estimate 570M; no cap)
 play: <the three commands>                                               (only when done)
 stopped at: <phase or chunk> · <which PLAN stop> · evidence: <file>      (only when stopped or blocked)
 needs the owner: <one line each, or none> · my decisions: <count>, in .ai/residue.md section C
