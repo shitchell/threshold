@@ -38,3 +38,23 @@ user_requirements:
       - project:V2
       - project:V4
       - project:G1
+
+  # Searched first (2026-12-26): the same requirement already exists per-project as multi-orchestrai:U5
+  # and travel-app:U11, and nowhere upstream — a candidate to promote into the personal library.
+  - id: "?u_no_backcompat_v0"
+    name: No backwards compatibility in v0
+    statement: >-
+      While the project is in v0, nothing is made compatible with a prior version. Each change aims at
+      one self-consistent, coherent, clean version that carries no knowledge or traces of former or
+      rejected paths: no shims, no migrations, no dual code paths, no "old format" readers. Source:
+      user (2026-12-26), "in v0, we actively avoid backwards compatibility. we do not try to make any
+      new feature or change compatible with prior versions. we are solely focused on one
+      self-consistent, coherent, clean version that has no knowledge or traces of former/rejected
+      paths". (Scope note, Claude's reading: this is about compatibility between versions of threshold
+      itself. Runtime features that are part of the product — for example the append-only metric
+      registry, v0:D39 — are not backwards-compatibility work.)
+    requires_decision: true
+    tags: [process, coding]
+    maps_to:
+      - me:personal:V1
+      - project:V9

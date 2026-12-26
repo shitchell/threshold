@@ -387,3 +387,56 @@ decisions:
           way to prefer one look over another (the chain was fixed mesh-first).
         would_have_served:
         - code/common:CP3
+
+  # --- added 2026-12-26: versioning, item dimensions ---
+  - id: D46
+    name: Versions follow semver; build metadata is free-form
+    rationale: Major / minor / patch mean breaking change / feature change / bugfix. user said (2026-12-26),
+      "mostly semvar with major/minor/patch corresponding to breaking changes / feature changes / bugfixes
+      respectively" and "you are free to implement build as you like if you like". Within v0 a breaking
+      change needs no compatibility work at all (the no-backwards-compatibility requirement, pending-patch-project.yaml).
+    tags:
+    - process
+    - coding
+    maps_to:
+    - project:V4
+    - project:V7
+    - project:G5
+  - id: D47
+    name: Every item declares its dimensions; bulk is the derived volume; each Game and container interprets
+      it
+    rationale: 'Every item declares width × length × height, and its bulk is the volume calculated from
+      them, for Games that do not care about specific dimensions. What bulk MEANS is up to each Game and
+      each container: a grid, a volume or weight limit, a rule on one dimension, or nothing at all. Asked
+      whether bulk should be a framework concept, user said, "yeah, i think all items should declare bulk
+      :) would it make sense to declare WxLxH? and then have a calculated volume field for your \"bulk\"
+      for games that don''t care about specific dimensions?" On thin items such as bills: "we could have
+      a game say \"if one dimension is below X, this containe (like a wallet) can hold infinitely many\"--
+      or it can impleent ore accurate dynamics where a wallet does in fact hold a lot but a caulcably finite
+      amount". Origin (2026-07-27): "a dollar doesn''t take up the same 1x1 grid that a metal can takes
+      up in inventory like in Unturned -- you should be able to fit many small bills into a wallet". Physical
+      currency then needs nothing special: a bill is an item with a quantity and a wallet is a container
+      (v0:D29).'
+    tags:
+    - design
+    - state
+    - crossover
+    maps_to:
+    - project:V2
+    - project:P8
+    - project:G1
+    - v0:P10
+    - v0:D29
+    considered:
+      Inventory capacity left entirely to each Game:
+        description: Items carry no size; each Game invents its own notion of how much room a thing takes.
+        rationale: 'Not chosen — user said, "yeah, i think all items should declare bulk". (Claude''s reasoning:
+          with no shared size, an item from one Game has no meaningful footprint in another.)'
+        conflicts_with:
+        - project:V2
+      A single abstract bulk number per item:
+        description: 'Claude''s first proposal: one scalar, no dimensions.'
+        rationale: Superseded by the user's W×L×H proposal above, which keeps the scalar as a derived value
+          and lets a container reason about shape (a thin bill).
+        would_have_served:
+        - me:personal:V1

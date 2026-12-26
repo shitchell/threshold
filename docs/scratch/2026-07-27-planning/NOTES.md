@@ -73,8 +73,14 @@
 - **Merge checklist additions:** import `pending-patch-project.yaml` first; add the new requirement ids to
   D43/D44 (`?u_compat_default`) and D40 (`?u_state_everywhere`); verify on-demand rendering in R3F (D42
   assumes it); update design §8/§9a + GLOSSARY "Representation" for D42/D45; D28's quiz clause for D42.
-- **Still to talk through:** shareable effects / presentation assets (07-28, 08-03); currency as
-  physical items (flat bills in a wallet) vs a metric; the "`<yourgame>:health`, not `health`" authoring note.
+- **Versioning (user aside, 2026-12-26):** D46 semver (build metadata free-form) + USER REQUIREMENT
+  `?u_no_backcompat_v0` — no backwards compatibility in v0, "one self-consistent, coherent, clean version
+  that has no knowledge or traces of former/rejected paths". Same requirement exists in two other projects
+  (multi-orchestrai:U5, travel-app:U11) and not upstream → candidate for the personal library.
+- **Item dimensions (D47):** every item declares W×L×H; bulk = derived volume; Games/containers interpret.
+  Open: default the dimensions from the model's bounding box? carry mass too?
+- **Still to talk through:** the "`<yourgame>:health`, not `health`" authoring note; then the older open
+  threads in §3.
 
 ### Proposed guiding elements — **awaiting human review** (guiding-element gate, `me:personal:P15`)
 > ⚠ **ID note (2026-12-26):** `personal:P18`/`P19` below were provisional and are now TAKEN upstream
