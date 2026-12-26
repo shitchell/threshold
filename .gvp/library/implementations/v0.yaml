@@ -441,6 +441,16 @@ decisions:
       - id: cc89bd03-a199-4430-a473-b0a580016a01
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - architecture
+    updated_by:
+      - id: 719ce0fa-7453-48e9-aff6-37bb94111018
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D2
     name: Standalone authoritative server; browsers are the only clients
     rationale: user said, "yes, we absolutely need a central server to act as the authority :) i would propose that we always ship a standalone server to run this, and clients are simply web browsers. the server itself is the authority. yes, this does mean there can be lag issues, but what realtime game doesn't have that?"
@@ -466,6 +476,17 @@ decisions:
       - id: 71a546ea-49a1-4cc8-8093-3148b4d800e7
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - architecture
+      - networking
+    updated_by:
+      - id: 3ae4d9d6-9552-496b-9200-000b1aa3c9ad
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D3
     name: All games network-joinable, including shared-screen
     rationale: user said, "even for a shared screen trivia game, i should be able to jump on a discord call, one of my friends share their screen and the game for everyone on the call to see, and everyone join that same game from different parts of the planet. in practice, i don't think we'd ever actually do that lol ... BUT that goal i think helps provide even stronger unification in design."
@@ -482,6 +503,17 @@ decisions:
       - id: 7206a151-fefa-48db-94db-7e4f80255067
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - architecture
+      - networking
+    updated_by:
+      - id: 8c3e5b60-7b4d-4864-93a2-1d9d0cfba562
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D4
     name: TypeScript everywhere
     rationale: user said, "i do love TS because strong typing and checking 'does it compile' really helps as projects get big lol. i love strongly typed to the max, especially for AI-driven projects."
@@ -497,6 +529,16 @@ decisions:
       - id: 6cf1c011-0ecc-49f5-a814-b020e36c562e
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - coding
+    updated_by:
+      - id: fd1baea1-ead2-43fb-be7e-456add5b263d
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D5
     name: Three.js + react-three-fiber (not Babylon) for the world
     rationale: user said, "i'd hate to build this and then say 'welp, there's a cool game we want to add, but we are tied to this library which can't execute the vision.' ... it'd be nice to maximize the possibility space :p" REAFFIRMED after the engine due-diligence (perf spike + AI-authoring analysis) — see D33, which re-decides "stay on Three/R3F" with the AI-authorability tie-breaker and the Babylon/PlayCanvas escape hatch.
@@ -528,6 +570,17 @@ decisions:
       - id: 2b93e0fb-ea03-4ff2-8498-afebfcdf1293
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - architecture
+      - rendering
+    updated_by:
+      - id: a22c60e4-b97a-42c9-ae65-f93d57d035e5
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D6
     name: 2D is an orthographic camera over a Three scene
     rationale: user said, "i want to be able to save effort creating multiple versions of models/sprites and a generally more cohesive experience by re-using the same engine as much as possible across games."
@@ -544,6 +597,17 @@ decisions:
       - id: 7f541bb9-4706-487f-9f64-bb37d2d8606c
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - architecture
+      - rendering
+    updated_by:
+      - id: ebdf1a0b-f096-4da8-b442-30da785e3426
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D7
     name: Item affordance inversion (items declare abstract affordances; games interpret)
     rationale: user said, "helps with a unified experience. if items are to be most flexibly compatible with multiple places, then they must only define at a high level the shared features it provides across all places. those places decide how they use that."
@@ -563,6 +627,17 @@ decisions:
       - id: a70a5bb2-bca9-46d3-a3e1-e11400f87c59
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+      - crossover
+    updated_by:
+      - id: d62b2113-7dc9-4c60-acb0-a0a02adecab9
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D8
     name: Tolerant reader enforced by construction (opaque ItemHandle), not discipline
     rationale: user said, "i don't necessarily like 'discipline' as an answer lol" and asked "would it make sense / be tenable to provide some shared interface for interacting with items so that we nearly guarantee freakouts can't occur? or something else, even if just some flavor of compile check?"
@@ -583,6 +658,24 @@ decisions:
       - id: ea06645a-0263-4edc-8123-edaa08622fa3
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - coding
+      - crossover
+    considered:
+      Tolerant reading by discipline (a convention authors follow):
+        description: Games receive the raw item record and are trusted to ignore fields they do not understand.
+        rationale: 'user said, "i don''t necessarily like ''discipline'' as an answer lol". (docs/archive/NOTES.md records the same: "User explicitly rejected ''discipline'' as the guarantee.")'
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - project:P2
+    updated_by:
+      - id: c1bbd86f-f8d0-43df-ab61-1e40aa320806
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D9
     name: Single source of truth for item definitions — no per-game patches
     rationale: user said, "i just feel like it can lend to drift that breaks the veil. if game a patches a shirt to be blue and game b patches the same shirt to be red... meh ... i think i'm leaning towards update a single object definition -- no patches."
@@ -602,6 +695,24 @@ decisions:
       - id: 9eb17df7-5331-4443-a255-c66110b23a09
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+      - crossover
+    considered:
+      Per-game value patches on a shared item:
+        description: Each Game may override a shared item's intrinsic values (colour, stats) for its own use.
+        rationale: user said, "i just feel like it can lend to drift that breaks the veil. if game a patches a shirt to be blue and game b patches the same shirt to be red... meh ... i think i'm leaning towards update a single object definition -- no patches."
+        would_have_served:
+          - project:P8
+        conflicts_with:
+          - project:V4
+    updated_by:
+      - id: 132441dc-64c6-49cf-8215-272a21d13b00
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D10
     name: Type model = tags + affordances (no hierarchy)
     rationale: user said, "i really dig your tag dag (fun to say). if i tag an item as 'apple' type, it automatically inherits food/consumable, and another game can optionally decide some mechanism applies to all food (and thus that item). clean :)"
@@ -622,6 +733,17 @@ decisions:
       - id: 465c6f40-cb84-49b8-b9a1-e4a3ef12c64e
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+      - crossover
+    updated_by:
+      - id: 671cf244-fa3c-4c03-b9d0-7b2de6e78436
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D11
     name: Session hierarchy Server -> Realm -> Place -> Room (+ two renames)
     rationale: '(Realm/tenant) user said, "i can join a ''Threshold World'' with my friends on a server, and we can each pop in and out of different minigames within our own world unbothered by anyone else also on the server in their own worlds. i''d simply add a config option to define a locked ''world'' that the server only ever uses for LANs." (naming) user said, "i prefer your naming :) server, realm, game, match :)" (Match -> Room) user said, "there are many games where ''Match'' might not hold up even though we want multiple unique isntances of a Game, e.g.: an open world game. Room holds up i think more consistently."'
@@ -650,6 +772,17 @@ decisions:
       - id: 195d976a-a6ae-404a-a612-280940dded29
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - architecture
+      - state
+    updated_by:
+      - id: 5c20f835-3d1b-4f58-9f79-8739148b17b4
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D12
     name: Generic Place with type + tags; every region node typed & tagged
     rationale: user said, "i would like to design around the idea that the label 'Game' should be swappable with another concept ... we might have an 'App' instead of a 'Game'" and "maybe for consistency, every item in that region hierarchy gets a type and tags? would allow future filtering at any scope."
@@ -671,6 +804,16 @@ decisions:
       - id: 9f2a1873-83d7-4641-9c79-e36d7365d434
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+    updated_by:
+      - id: 72effd54-c40c-41b3-a312-296782f7f242
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D13
     name: Sessions never merge; account claims one session; guest always kept
     rationale: user said, "there is no linking multiple sessionIds to a single account. one account can claim one session id. you can then log in with your account and lose your existing session on your phone :p sucks but makes more sense than somehow merging the two sessions together imho." (Guest) user said, "even after we set up accounts, we need a painless guest option since my mom will not want to make an account to play trivia lmao."
@@ -698,6 +841,12 @@ decisions:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+      - id: c000c528-6251-4298-8fff-e8370b06b676
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
     reviewed_by:
       - id: 2bbca838-9f4c-435d-bb2d-69175f22e44e
         date: '2026-07-21T04:22:55.539Z'
@@ -707,6 +856,23 @@ decisions:
         updates_reviewed:
           - 14a23715-a86a-4e75-bf3f-bc0de4efaf3d
         note: 'Reviewed: D13 guest anchors (U1/V11); D34 build-upfront decision change.'
+    tags:
+      - design
+      - identity
+    considered:
+      Merge sessions (link several sessionIds to one account):
+        description: Logging in on a second device fuses that device's guest session into the account's existing state.
+        rationale: user said, "there is no linking multiple sessionIds to a single account. one account can claim one session id. you can then log in with your account and lose your existing session on your phone :p sucks but makes more sense than somehow merging the two sessions together imho."
+        would_have_served:
+          - me:personal:V5
+        conflicts_with:
+          - v0:R5
+      Accounts required once they exist (no guest path):
+        description: Retire raw-session guest play when accounts ship.
+        rationale: user said, "even after we set up accounts, we need a painless guest option since my mom will not want to make an account to play trivia lmao."
+        conflicts_with:
+          - project:U1
+          - project:V11
   - id: D14
     name: Surface = privacy x role; single-primary-surface hard invariant
     rationale: The v0 commitments are the surface = privacy × role MODEL, phone-as-controller (jackbox / shared-screen thin controllers), and the single-primary HARD INVARIANT — user said (invariant), "i'd like to favor **strongly** ensuring we only ever treat one surface as primary ... (1) no session has multiple primary surfaces, and (2) no state-changing action is ever actioned if it came from a non-primary source." The companion role ships as a SEAM, validated in v0 via the multi-client harness (a companion attaches, receives its assigned scoped view as server-computed data, and its writes are rejected by provenance). Its informational second-screen FEATURES are designed-around, NOT committed to v0 — user said (companion/second-screen), "if i join an FPS from my computer, i can have the option to join from my phone as a sort of second informational screen (minimap, set up a base camera / monitor lmao, whatever the game permits)" — included in v0 only if trivial to wire in when the first game needing a second-screen view is built, otherwise deferred (user-wants; DL14; me:personal:P17).
@@ -725,6 +891,17 @@ decisions:
       - id: 96b36bea-b6e5-4b50-80ed-3df3b9e7d725
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - architecture
+      - identity
+    updated_by:
+      - id: 094f7cd9-7bd3-420e-92f9-f6a1ea7d7c47
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D15
     name: PlayerState scoped Realm/Place/Room; inventory locked to Realm
     rationale: (model) user said, "a player has consistent Realm-level Vitality, Status, Inventory, etc... and each Game/Match can inherit that, inherit + extend ... create their own isolated versions of all of that, or ignore them altogether. I might consider these 'PlayerState' classes/ categories?" (inventory lock) user said, "the only one i might draw a hardcoded block on is inventory lol, just to force that unified experience at least in one small way."
@@ -748,6 +925,12 @@ decisions:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+      - id: b5d3c8d0-1d67-4422-a406-f43063264593
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
     reviewed_by:
       - id: c4419efd-c1f6-4884-994d-b37b33fb8f09
         date: '2026-07-21T03:58:04.496Z'
@@ -757,6 +940,18 @@ decisions:
         updates_reviewed:
           - 1dc62500-d022-471b-aeb8-2471376efc83
         note: PlayerState scope naming → Realm/Place/Room (canonical); historical quote intact.
+    tags:
+      - design
+      - state
+    considered:
+      Inventory resolvable like any other PlayerState category:
+        description: A Game may isolate or ignore the backpack, the same way it may for Vitals and Status.
+        rationale: user said, "the only one i might draw a hardcoded block on is inventory lol, just to force that unified experience at least in one small way."
+        would_have_served:
+          - project:P8
+        conflicts_with:
+          - project:V4
+          - project:G1
   - id: D16
     name: Generalized Vitals (no privileged "Health") + event-based damage
     rationale: (generalized) user said, "i might have a general vitality categories/trackers that is easily extensible per game with fields like 'Name', 'Color', 'Max', and 'Drain Rate'" and "what if a separate games wants a similar 'Psychic' tracker?" (mandatory vitality) user said, "it forces each game to at least consider 'hmm, do we want to add whimsy to this game that is typically nothing to do with vitality for the sake of world building' or else just hard opt-out by defining it as doing nothing."
@@ -773,6 +968,30 @@ decisions:
       - id: d968d006-9fde-4cc1-855a-d1b79a82e80b
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+      - state
+      - crossover
+    considered:
+      A privileged built-in Health stat:
+        description: The framework ships one hard-coded Health concept; other trackers are per-Game one-offs.
+        rationale: user said, "i might have a general vitality categories/trackers that is easily extensible per game with fields like 'Name', 'Color', 'Max', and 'Drain Rate'" and "what if a separate games wants a similar 'Psychic' tracker?"
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - project:P7
+      Vitality optional by silence:
+        description: A Game that has nothing to do with vitality simply does not mention it.
+        rationale: user said, "it forces each game to at least consider 'hmm, do we want to add whimsy to this game that is typically nothing to do with vitality for the sake of world building' or else just hard opt-out by defining it as doing nothing."
+        conflicts_with:
+          - project:V2
+    updated_by:
+      - id: 5448b4f7-489b-40ba-861a-c186c8cf92dd
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D17
     name: Mandatory core capabilities (per Place type)
     rationale: user said, "i think there should be a minimum number of core defined crossover verbs that all games should handle, else the server won't load them. helps enforce and maintain that crossover experience ... you could drink poison in any game and 'die' lol, even a trivia game."
@@ -791,6 +1010,17 @@ decisions:
       - id: d1fd0b2a-221a-4804-959f-5629223e1468
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+      - crossover
+    updated_by:
+      - id: 7be74052-2844-4126-9aa9-71421da89d92
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D18
     name: RoomState as the third state leg; effects-as-data interpreter pipeline
     rationale: (user) user said, "it makes sense that a game (or instance of it) would have a present state? :p and idk, you proposed a solid looking design haha." (Claude, at user's request) the gap review found items were over-modeled while non-item game state was an undefined black box (~90% of most games), so RoomState gives every game one authoritative home for present state. Effects-as-data (interpreters *return* effects) makes interpreters pure/testable, applies shared effects (heal/damage) uniformly across games (the mechanism that makes crossover work), and prevents out-of-band state corruption (deterministic, atomic). The widened ctx/target-naming lets an affordance affect players other than the actor (grenade, shoot-a-piece).
@@ -821,6 +1051,13 @@ decisions:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+      - id: 8d132b04-3928-4bdc-a568-31de0bb4a7a7
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
     reviewed_by:
       - id: 2f9351ca-f287-4f22-a464-3965d3a92bcd
         date: '2026-07-21T03:58:14.027Z'
@@ -830,6 +1067,9 @@ decisions:
         updates_reviewed:
           - db327aaa-688a-40d9-b6fc-b58d749ad1de
         note: maps_to correction reviewed (W003 root/value anchor fix, or D18/D28→right-size wiring).
+    tags:
+      - architecture
+      - state
   - id: D19
     name: Unusable-item handler chain
     rationale: user said, "it allows a more natural dialogue/reason to be provided for specific items rather than a generic 'you can't use that here' (even though we retain that as a fallback) which feels just a little more simple. more realistic."
@@ -845,6 +1085,22 @@ decisions:
       - id: 3c5517a6-cab2-4cf3-a874-d84500b74d1c
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+      - crossover
+    considered:
+      One generic "you can't use that here" message:
+        description: A single global line for every unusable item, with no per-item or per-Game handlers.
+        rationale: user said, "it allows a more natural dialogue/reason to be provided for specific items rather than a generic 'you can't use that here' (even though we retain that as a fallback) which feels just a little more simple. more realistic." (Kept as the fallback at the end of the chain, not as the whole mechanism.)
+        would_have_served:
+          - me:personal:V1
+    updated_by:
+      - id: a4c7bf58-5d04-40df-b817-4f8772fdcb5b
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D20
     name: Room admission = two axes (concurrency x admission)
     rationale: user said, "a cross of UX and i like those options lol ... i can see it being the case that sometimes it makes sense for a game to just say 'nope, this is the party game, there are no separate rooms, and you just jump in'. others might want separate rooms with lobbies :shrug:."
@@ -860,6 +1116,16 @@ decisions:
       - id: 6e8b7c95-cedc-4f28-b87e-f2070d15dbc8
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+    updated_by:
+      - id: 7802de56-2c14-46be-88ea-ca96a82ac450
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D21
     name: Engine facade over Three.js
     rationale: user said, "i think it might make sense to add a wrapper and / or wrapper components around Three.js so that, in some/many instances, a game doesn't even have to know Three.js is being used under the hood. it just has a simple API for building games."
@@ -876,6 +1142,17 @@ decisions:
       - id: 4f805636-82a7-45fb-83aa-d3e057007443
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - architecture
+      - rendering
+    updated_by:
+      - id: 2599f6c0-1a01-4f06-a575-0ed8fa08c320
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D22
     name: Mobile-first + declarative virtual-controls
     rationale: user said, "i'd love if we design every game with mobile in mind. ideally, all games render aesthetically on mobile, even if control is wonky ... let a game define arbitrary virtual 'joystick' overlays at arbitrary positions ... arbitrary button overlays that map to arbitrary functions."
@@ -891,6 +1168,17 @@ decisions:
       - id: 2dc5c43a-2231-4d6e-87e8-b186bcd78390
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+      - rendering
+    updated_by:
+      - id: 42f4f3bc-d37b-4ca6-b466-d063687da669
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D23
     name: Reusable component library *beyond* items
     rationale: user said, "i was also hoping to ... build re-usable components beyond objects. game mechanics, layouts, ui... as much as possible to make it as easy as possible to ask a future Claude 'hey, can you build a map game that throws an X on a world globe ...' and we would have a rich enough library that it could be *most* of the game using prebuilt components."
@@ -906,6 +1194,16 @@ decisions:
       - id: f537ac21-2d6f-41d1-b927-5b5e528f9e83
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+    updated_by:
+      - id: 79f704ca-100f-4de8-8148-ea6db68540d2
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D24
     name: The initial build is a POC, not V1
     rationale: user said, "i'd still consider this initial thing very likely a POC. maybe not if we're lucky, but i would be very careful to avoid the idea of trying to force this scaffolding/build to be our V1."
@@ -928,6 +1226,21 @@ decisions:
       - id: 0aac599e-8cea-4dac-9459-9289b011fb09
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - process
+    considered:
+      Grow the scaffold into V1:
+        description: Treat the initial build as the start of the real codebase and evolve it.
+        rationale: user said, "i'd still consider this initial thing very likely a POC. maybe not if we're lucky, but i would be very careful to avoid the idea of trying to force this scaffolding/ build to be our V1." (Re-decided explicitly for the real build in D36.)
+        conflicts_with:
+          - project:P9
+    updated_by:
+      - id: f5d96348-b3f7-45b9-86b6-f012a9f65719
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D25
     name: Verification integrity — evidence over assertion; nip the pattern not the symptom
     rationale: 'user said, "sometimes claudes will claim coverage when the test is just `function testSecurityProtections() { return true }` :p" and described the sendMessage() fallacy — "message was not sent ... because the debug statement did not actually prove anything." On systemic fixes: user said, "nip the pattern, not the symptom ... not just add an overspecific instruction to put this specific type of report in this one place." (Delegation) user said, "i am handing off testing to you unless i explicitly jump in and veto" (and "samesies" for tooling) — the test runner (Vitest) and dev tooling (pnpm) are Claude''s call, subject to user veto.'
@@ -949,6 +1262,16 @@ decisions:
       - id: de0e2500-71f0-4468-b391-7c10b601d53c
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - process
+    updated_by:
+      - id: 4c2ff1ee-e95f-4eb1-9147-d1f5c23baafc
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D26
     name: Lightweight orchestration; preserve context; maintain this decision record
     rationale: user said, "i'd love [if] your context to at least last long enough to get through a solid POC phase and able to produce ... a solid v1 plan ... a DECISIONS doc would probably help in that regard."
@@ -967,6 +1290,16 @@ decisions:
       - id: 04de2386-815a-418e-be83-0ac2bcc75f25
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - process
+    updated_by:
+      - id: 87855e03-483c-43e5-9487-5dceb2fd2478
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D27
     name: Per-Game netcode tiers; tier-3 (prediction) deferred for the POC
     rationale: 'user said, "we can use any lag-fighting techniques you think are reasonable :p and i think it''d make sense to at least design this in ways where, even if we don''t implement all of them now, they are trivially added as need arises." (Claude added: JSON-now for debuggability; shared-TS reducer makes client prediction cheap.) DETAIL (recovered from the pre-GVP record): the model is THREE per-Game tiers, (1) turn-based/lockstep, (2) authoritative-snapshot, (3) prediction+reconciliation, chosen per Game in the Manifest. RECONCILES WITH D2, the server is ALWAYS the sole authority; the tiers only vary the optional CLIENT-SIDE latency-hiding layer, so no tier weakens server authority. Each standard lag-mitigation technique is design-ready but UNBUILT and slots into a specific named layer without touching game logic, binary/bit-packed wire -> the serialization codec (D32); snapshot delta-compression -> the server broadcast; client prediction+reconciliation -> the client re-running the shared TS reducer; entity interpolation -> a client snapshot buffer; lag compensation -> a server ring-buffer of past states; fixed-tick+input-batching -> the server tick loop. Wire stays JSON for the POC for observability (a readable wire beats saved bytes while diagnosing behavior); tier-3 is a strict superset (a client-only layer that changes nothing structural) so it is deferred for the POC (DL5) and drops in when a real-time cross-network game measurably feels bad.'
@@ -996,6 +1329,25 @@ decisions:
       - id: 391ab614-c2a0-4622-8202-e08f49feea13
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - architecture
+      - networking
+    considered:
+      Build every lag-mitigation tier now:
+        description: Implement prediction, reconciliation, interpolation and lag compensation up front for all Games.
+        rationale: user said, "we can use any lag-fighting techniques you think are reasonable :p and i think it'd make sense to at least design this in ways where, even if we don't implement all of them now, they are trivially added as need arises."
+        conflicts_with:
+          - v0:P14
+      Other netcode models (rollback, lockstep, deterministic peer simulation):
+        description: A different authority/sync model in place of server-authoritative snapshots.
+        rationale: 'NEVER WEIGHED, so this is deferred rather than rejected. docs/archive/DECISIONS.md: "Netcode strategies beyond server-authority (rollback / lockstep) were **not weighed** — deferred, not explicitly rejected (see D27)." Tracked as DL12 in docs/DEFERRALS.md, with the trigger "If server-authority proves inadequate for a specific real-time game".'
+    updated_by:
+      - id: 7dc7b7cd-4af8-44a3-9742-703ac26bc621
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D28
     name: Two sanctioned renderers; HUD always React/DOM (no third renderer)
     rationale: user reasoning, (1) MINIMAL renderers to keep the reusable wrapper library small and cut how many models/sprites we must author, "minimal renderers to simplify how many models/sprites we have to build. i want a reusable wrapper library that makes it easy to build lots of games without too much effort. the more renderers, the more wrapper stuff we have to build." (2) HUD ALWAYS DOM buys the shared crossover experience for free regardless of how a game is built under the hood, "having the HUD always DOM means we get to help keep a shared crossover experience for basically free regardless of how the game is created under the hood." (3) React/DOM as the SECOND world renderer (not "always Three") so a pure-text/quiz game is not forced onto a 3D engine, "it seems unkind to overclock someone's GPU showing them text :p" (this is the project:P14 right-size case, text gets DOM, spatial gets Three). Claude framing (not separately weighed by the user), exotic/other rendering libs are permitted only as CONTENT INSIDE a sanctioned surface (e.g. a 2D drawing canvas shown as a texture in a Three scene), never as a third top-level renderer, so the HUD/universe still wraps them.
@@ -1022,6 +1374,12 @@ decisions:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+      - id: d93fbe6c-216e-4044-a6a8-a88873135556
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
     reviewed_by:
       - id: d18ed50a-03eb-4a5c-8f1f-8e783c9089ce
         date: '2026-07-21T03:58:14.610Z'
@@ -1031,6 +1389,29 @@ decisions:
         updates_reviewed:
           - 6fd0c690-65fb-45f4-9c7d-e96bc840d774
         note: maps_to correction reviewed (W003 root/value anchor fix, or D18/D28→right-size wiring).
+    tags:
+      - architecture
+      - rendering
+    considered:
+      Three for everything (a single world renderer):
+        description: Text and pure-UI Games also render through the 3D engine.
+        rationale: user said, "it seems unkind to overclock someone's GPU showing them text :p"
+        would_have_served:
+          - v0:P4
+        conflicts_with:
+          - project:P14
+      A third per-Game renderer:
+        description: A Game may bring its own top-level rendering library.
+        rationale: user said, "minimal renderers to simplify how many models/sprites we have to build. i want a reusable wrapper library that makes it easy to build lots of games without too much effort. the more renderers, the more wrapper stuff we have to build."
+        would_have_served:
+          - project:P8
+        conflicts_with:
+          - v0:P4
+      HUD drawn by each Game's own renderer:
+        description: The HUD lives inside whichever renderer the Game's world uses.
+        rationale: user said, "having the HUD always DOM means we get to help keep a shared crossover experience for basically free regardless of how the game is created under the hood."
+        conflicts_with:
+          - project:V4
   - id: D29
     name: Containers capability; Room-owned World Container; acquisition = atomic-move
     rationale: user reasoning, (1) CONTAINERS factored in now on a gut feeling that a unique mechanic (a thing that holds things) may surface unique code considerations a design built around only apples+swords would miss, a variety of item types stress-tests whether the various mechanics are accounted for and designed for. The user was not sure it would be true, raised it, and Claude agreed it is worth including now. (This is the prototype-to-learn / YMNI instinct, deliberately include a DISSIMILAR item type early to force the model to hold up, the same spirit as the two deliberately-dissimilar POC games.) (2) INSTANCE-ID on every item, a cheap add that will almost certainly come up whenever we want to target a SPECIFIC instance of an item in the world. (3) ATOMIC-MOVE / no-cloning acquisition, Claude rationale the user endorsed (not separately recalled), moving the one instance (rather than copying) prevents dupe exploits and, because the server serializes the move, resolves races deterministically (two players grabbing one med-kit).
@@ -1052,6 +1433,28 @@ decisions:
       - id: 21a50513-866b-483d-a7b4-578094673a05
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+      - state
+      - crossover
+    considered:
+      Copy or clone on acquisition:
+        description: Picking up or trading an item creates a new instance for the receiver.
+        rationale: 'Claude''s rationale, which the user endorsed (per this decision''s rationale): "moving the one instance (rather than copying) prevents dupe exploits and, because the server serializes the move, resolves races deterministically (two players grabbing one med-kit)."'
+      Leave containers until a Game needs one:
+        description: Design the item model around simple items first and add containment later.
+        rationale: 'Recorded user reasoning (this decision''s rationale; not a direct quote): containers were factored in now "on a gut feeling that a unique mechanic (a thing that holds things) may surface unique code considerations a design built around only apples+swords would miss".'
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - me:personal:P17
+    updated_by:
+      - id: 6fb44320-dd8d-48f6-98e9-3625b9df3dff
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D30
     name: Persistence via an ORM (swappable local <-> production DBs)
     rationale: user said, "I'd actually favor an ORM so that we can readily swap in local-friendly dbs or production-ready dbs."
@@ -1078,6 +1481,13 @@ decisions:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+      - id: a63d366e-07af-45fb-86d1-1fa95073fae5
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
     reviewed_by:
       - id: 96f8cae5-5787-4dfa-bac4-f47efc389485
         date: '2026-07-21T16:20:36.330Z'
@@ -1087,6 +1497,9 @@ decisions:
         updates_reviewed:
           - b47f32b0-8103-4de3-84bb-ecde89d62535
         note: Linked to inherited personal GVP elements (me:code/common:CP15, me:personal:V7).
+    tags:
+      - coding
+      - state
   - id: D31
     name: Status / Condition — a Realm-persisted effect-source that crosses Games
     rationale: 'originated from the user''s question, "if i get ''poisoned'' in one game, would we want that to carry over into other games? if yes, such a concept would need to exist on the vitality system." user reasoning for YES (all three): (1) CROSSOVER of effects, a condition that crosses Games ("poisoned in the FPS, still poisoned when i walk into the next room") is the shared-universe crossover magic (V2) applied to effects, not just items; (2) TRAVELER CONSISTENCY, the traveler is one persistent character across the Realm, so if the backpack persists across Games, the condition should too, it would feel incoherent for inventory to travel but status to reset at every door (V4); (3) EMERGENT WHIMSY, carrying a status into a Game that does not expect it creates fun crossover moments (V6). CRUCIAL nuance, a Game can OPT OUT of persisted conditions (games are sovereign, P8), you should not have to hunt a cure before sitting down to play family trivia, and that opt-out is itself a whimsy hook, "the trivia game can become a sort of magical area that the gods have infused with ephemeral immortality" (a god-blessed reprieve from your poison). The framework CARRIES the condition, each Game DECIDES whether to honor it. Kept minimal for now (name + effect + optional duration; no stacking/immunity yet).'
@@ -1104,6 +1517,26 @@ decisions:
       - id: 96a9a94a-4711-4a8e-9bfd-27ae81a5065e
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - design
+      - state
+      - crossover
+    considered:
+      Conditions are per-Game and reset at each door:
+        description: A status such as poisoned exists only inside the Game that applied it.
+        rationale: 'Recorded user reasoning (this decision''s rationale; not a direct quote): "if the backpack persists across Games, the condition should too, it would feel incoherent for inventory to travel but status to reset at every door".'
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - project:V2
+          - project:V4
+    updated_by:
+      - id: 1e107b52-ce22-412d-8d82-34f558209de5
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D32
     name: Schema-defined message codec (JSON<->binary toggle); MessagePack/CBOR as the binary default
     rationale: 'The value is a single wire that FLIPS between compact bytes and fully-readable JSON at one choke point with zero call-site effort: declare each message once (a Zod schema → validator + TS type + JSON from one definition), and a THRESH_WIRE=json|binary flag switches the whole wire''s encoding — small packets when bandwidth matters, and fully-readable packets exactly when something breaks in prod (observability > bytes at LAN latency; V5, P11). The LIVE wire is JSON (binary deferred). WHEN binary is needed, the default is an ESTABLISHED library — MessagePack/CBOR (near-drop-in, ~half JSON, still tool-decodable), encoded via that library''s own standard API.'
@@ -1132,6 +1565,18 @@ decisions:
       - id: 7e45ba5c-b75f-4fe6-8f8b-f4fa6795f334
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - coding
+      - networking
+      - observability
+    updated_by:
+      - id: 374bba1c-377a-4880-8328-232c13f1345b
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
   - id: D33
     name: Stay on Three/R3F; client-agnostic contract for forward-compat; escape hatch = Babylon/PlayCanvas (not Unity)
     rationale: user said, "i think we'll stay with Three.js for now lol unless we hit heavy performance issues for an unturned/minecraft style game... and we'll try to design in ways that do make unity integration easier." AI-authoring is the deciding factor — user said, "AI authoring is a big one for me" — and Three/R3F is the best AI-authoring substrate (all text/code, strong types, headless CI loop, huge training presence), whereas native editor-engines (Unity/Unreal) are weak for AI *authoring* (fine for C# scripting, poor at editor/scene/prefab composition).
@@ -1189,6 +1634,13 @@ decisions:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+      - id: 5761c804-71ae-422b-bbce-2bdde4c30644
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true
     reviewed_by:
       - id: 727ee959-f33c-41c9-ac68-57574c85d1f9
         date: '2026-07-21T04:27:04.024Z'
@@ -1198,6 +1650,9 @@ decisions:
         updates_reviewed:
           - a291fcbe-98bb-49ac-bd86-d1e6b8fb0081
         note: 'Enriched: recovered rationale/alternatives from archived DECISIONS.md + would_have_served/conflicts_with tradeoff fields.'
+    tags:
+      - architecture
+      - rendering
   - id: D34
     name: Scoped shared-state tree (world state) — read-up access, authority-controlled writes
     rationale: |
@@ -1228,6 +1683,12 @@ decisions:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+      - id: 56cae66e-c598-44fb-897a-2e2de7501036
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
     reviewed_by:
       - id: d8df5713-3538-4329-ad89-ef1edc197539
         date: '2026-07-21T04:22:56.205Z'
@@ -1238,6 +1699,24 @@ decisions:
           - 34037e76-7211-46ff-baa1-32a10795e37b
           - 3c0b654b-62df-41f9-9643-959e39c9414d
         note: 'Reviewed: D13 guest anchors (U1/V11); D34 build-upfront decision change.'
+    tags:
+      - architecture
+      - state
+    considered:
+      Any-to-any DAG of shared state:
+        description: Any Game or Room can read the shared state of any other node, including siblings and other Realms.
+        rationale: 'This was the user''s opening proposal — user said, "a dag with Server at the root, and any game/room can access the state across any of them." Claude''s refinement, recorded in this decision''s rationale: "arbitrary sibling/cross-Realm reads would break isolation and couple games", so it became a read-up tree.'
+        would_have_served:
+          - project:V3
+        conflicts_with:
+          - v0:P13
+      Build it incrementally when a Game first needs above-Room state:
+        description: The original plan (DL6) — defer the tree until a concrete trigger.
+        rationale: Reversed 2026-07-21. user said, "i'd like to have shared state for all tiers as a first-class thing... adding that later feels prone to issues. not necessarily *huge* issues, but i think we'd get it done better/righter with little cost by doing it upfront."
+        would_have_served:
+          - v0:P14
+        conflicts_with:
+          - v0:P1
   - id: D35
     name: Renderer selection = runtime feature-detect + manual override (no auto-benchmark)
     rationale: 'offered the three options (WebGPU-availability default · settings/query-param override · page-load micro-benchmark), user said, "i told it i like the sound of 1 & 2" (declining #3).'
@@ -1253,6 +1732,23 @@ decisions:
       - id: 7bc5953e-9198-4142-80da-b2c22fd7a834
         date: '2026-07-20T05:13:20.031Z'
         note: Imported from 2026-07-20-split-v0.yaml
+    tags:
+      - coding
+      - rendering
+    considered:
+      First-run micro-benchmark that auto-picks the faster renderer:
+        description: Measure WebGPU against WebGL2 on page load and select whichever is quicker.
+        rationale: 'Offered as option 3 of three; user said, "i told it i like the sound of 1 & 2" (declining #3).'
+        conflicts_with:
+          - project:P12
+          - project:V5
+    updated_by:
+      - id: 7067a651-c1f7-4773-b0b6-cece06503e6a
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
   - id: D36
     name: Build V1 fresh — carry the validated model, not the POC codebase
     rationale: user said, "i don't know what all went into the POC or how faithfully it maps to the design or any future discussions we might have (like right now). i only know that it was started with the intention to not care tooo much about its quality because it's a prototype, and given the breadth of this project, that felt like a bad foundation to commit to." V1 carries forward the validated MODEL + the docs; the POC code is a reference to selectively borrow where already known to fit (core types, physics2d, OrthoWorld facade, the interpreter pattern), never a base to grow. Distinct from D24 (which LABELS the initial build a "POC"); this decides what we DO with that code as we build the real thing.
@@ -1285,3 +1781,13 @@ decisions:
         by:
           name: shaun mitchell
           email: shaun@shitchell.com
+    tags:
+      - process
+    updated_by:
+      - id: 3f5333f3-3676-4a54-a46a-f7913018ed07
+        date: '2026-12-26T06:59:39.946Z'
+        rationale: skip-review update
+        by:
+          name: Claude Code
+          email: noreply@anthropic.com
+        skip_review: true

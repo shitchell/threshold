@@ -1,0 +1,332 @@
+# threshold — decision metadata enrichment (library review, 2026-12-26)
+# Import: cairn import .gvp/patches/2026-12-26-decision-metadata.yaml --into implementations/v0
+#
+# Two kinds of change, no decision's rationale or maps_to is touched:
+#   1. tags (skip_review on tag-only updates) — every decision gets the library's existing KIND/DOMAIN vocabulary
+#      (project.yaml meta.definitions.tags) so decisions are queryable per stage/domain.
+#   2. considered — alternatives that were ALREADY on record (in the decision's own rationale,
+#      docs/archive/DECISIONS.md, docs/archive/NOTES.md or docs/DEFERRALS.md) but never entered as
+#      `considered` entries. Quotes are verbatim from those records. Where the "why not" was
+#      Claude's reasoning, or was never weighed at all, the entry says so.
+#      would_have_served / conflicts_with links are Claude's reading (2026-12-26), not user-stated.
+
+decisions:
+  - id: D1
+    tags: [architecture]
+    skip_review: true   # tag-only: mechanical, existing vocabulary, no content change
+  - id: D2
+    tags: [architecture, networking]
+    skip_review: true
+  - id: D3
+    tags: [architecture, networking]
+    skip_review: true
+  - id: D4
+    tags: [coding]
+    skip_review: true
+  - id: D5
+    tags: [architecture, rendering]
+    skip_review: true
+  - id: D6
+    tags: [architecture, rendering]
+    skip_review: true
+  - id: D7
+    tags: [design, crossover]
+    skip_review: true
+
+  - id: D8
+    tags: [coding, crossover]
+    update_rationale: &tagalt Tagged with the existing KIND/DOMAIN vocabulary, and recorded as `considered` the alternative(s) that were already on record in this decision's rationale / the archived decision record but never entered as alternatives.
+    considered:
+      Tolerant reading by discipline (a convention authors follow):
+        description: Games receive the raw item record and are trusted to ignore fields they do not understand.
+        rationale: >-
+          user said, "i don't necessarily like 'discipline' as an answer lol". (docs/archive/NOTES.md
+          records the same: "User explicitly rejected 'discipline' as the guarantee.")
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - project:P2
+
+  - id: D9
+    tags: [design, crossover]
+    update_rationale: *tagalt
+    considered:
+      Per-game value patches on a shared item:
+        description: Each Game may override a shared item's intrinsic values (colour, stats) for its own use.
+        rationale: >-
+          user said, "i just feel like it can lend to drift that breaks the veil. if game a patches a
+          shirt to be blue and game b patches the same shirt to be red... meh ... i think i'm leaning
+          towards update a single object definition -- no patches."
+        would_have_served:
+          - project:P8
+        conflicts_with:
+          - project:V4
+
+  - id: D10
+    tags: [design, crossover]
+    skip_review: true
+  - id: D11
+    tags: [architecture, state]
+    skip_review: true
+  - id: D12
+    tags: [design]
+    skip_review: true
+
+  - id: D13
+    tags: [design, identity]
+    update_rationale: *tagalt
+    considered:
+      Merge sessions (link several sessionIds to one account):
+        description: Logging in on a second device fuses that device's guest session into the account's existing state.
+        rationale: >-
+          user said, "there is no linking multiple sessionIds to a single account. one account can
+          claim one session id. you can then log in with your account and lose your existing session on
+          your phone :p sucks but makes more sense than somehow merging the two sessions together imho."
+        would_have_served:
+          - me:personal:V5
+        conflicts_with:
+          - v0:R5
+      Accounts required once they exist (no guest path):
+        description: Retire raw-session guest play when accounts ship.
+        rationale: >-
+          user said, "even after we set up accounts, we need a painless guest option since my mom will
+          not want to make an account to play trivia lmao."
+        conflicts_with:
+          - project:U1
+          - project:V11
+
+  - id: D14
+    tags: [architecture, identity]
+    skip_review: true
+
+  - id: D15
+    tags: [design, state]
+    update_rationale: *tagalt
+    considered:
+      Inventory resolvable like any other PlayerState category:
+        description: A Game may isolate or ignore the backpack, the same way it may for Vitals and Status.
+        rationale: >-
+          user said, "the only one i might draw a hardcoded block on is inventory lol, just to force
+          that unified experience at least in one small way."
+        would_have_served:
+          - project:P8
+        conflicts_with:
+          - project:V4
+          - project:G1
+
+  - id: D16
+    tags: [design, state, crossover]
+    update_rationale: *tagalt
+    considered:
+      A privileged built-in Health stat:
+        description: The framework ships one hard-coded Health concept; other trackers are per-Game one-offs.
+        rationale: >-
+          user said, "i might have a general vitality categories/trackers that is easily extensible per
+          game with fields like 'Name', 'Color', 'Max', and 'Drain Rate'" and "what if a separate games
+          wants a similar 'Psychic' tracker?"
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - project:P7
+      Vitality optional by silence:
+        description: A Game that has nothing to do with vitality simply does not mention it.
+        rationale: >-
+          user said, "it forces each game to at least consider 'hmm, do we want to add whimsy to this
+          game that is typically nothing to do with vitality for the sake of world building' or else
+          just hard opt-out by defining it as doing nothing."
+        conflicts_with:
+          - project:V2
+
+  - id: D17
+    tags: [design, crossover]
+    skip_review: true
+  - id: D18
+    tags: [architecture, state]
+    skip_review: true
+
+  - id: D19
+    tags: [design, crossover]
+    update_rationale: *tagalt
+    considered:
+      One generic "you can't use that here" message:
+        description: A single global line for every unusable item, with no per-item or per-Game handlers.
+        rationale: >-
+          user said, "it allows a more natural dialogue/reason to be provided for specific items rather
+          than a generic 'you can't use that here' (even though we retain that as a fallback) which
+          feels just a little more simple. more realistic." (Kept as the fallback at the end of the
+          chain, not as the whole mechanism.)
+        would_have_served:
+          - me:personal:V1
+
+  - id: D20
+    tags: [design]
+    skip_review: true
+  - id: D21
+    tags: [architecture, rendering]
+    skip_review: true
+  - id: D22
+    tags: [design, rendering]
+    skip_review: true
+  - id: D23
+    tags: [design]
+    skip_review: true
+
+  - id: D24
+    tags: [process]
+    update_rationale: *tagalt
+    considered:
+      Grow the scaffold into V1:
+        description: Treat the initial build as the start of the real codebase and evolve it.
+        rationale: >-
+          user said, "i'd still consider this initial thing very likely a POC. maybe not if we're
+          lucky, but i would be very careful to avoid the idea of trying to force this scaffolding/
+          build to be our V1." (Re-decided explicitly for the real build in D36.)
+        conflicts_with:
+          - project:P9
+
+  - id: D25
+    tags: [process]
+    skip_review: true
+  - id: D26
+    tags: [process]
+    skip_review: true
+
+  - id: D27
+    tags: [architecture, networking]
+    update_rationale: *tagalt
+    considered:
+      Build every lag-mitigation tier now:
+        description: Implement prediction, reconciliation, interpolation and lag compensation up front for all Games.
+        rationale: >-
+          user said, "we can use any lag-fighting techniques you think are reasonable :p and i think
+          it'd make sense to at least design this in ways where, even if we don't implement all of them
+          now, they are trivially added as need arises."
+        conflicts_with:
+          - v0:P14
+      Other netcode models (rollback, lockstep, deterministic peer simulation):
+        description: A different authority/sync model in place of server-authoritative snapshots.
+        rationale: >-
+          NEVER WEIGHED, so this is deferred rather than rejected. docs/archive/DECISIONS.md: "Netcode
+          strategies beyond server-authority (rollback / lockstep) were **not weighed** — deferred, not
+          explicitly rejected (see D27)." Tracked as DL12 in docs/DEFERRALS.md, with the trigger "If
+          server-authority proves inadequate for a specific real-time game".
+
+  - id: D28
+    tags: [architecture, rendering]
+    update_rationale: *tagalt
+    considered:
+      Three for everything (a single world renderer):
+        description: Text and pure-UI Games also render through the 3D engine.
+        rationale: >-
+          user said, "it seems unkind to overclock someone's GPU showing them text :p"
+        would_have_served:
+          - v0:P4
+        conflicts_with:
+          - project:P14
+      A third per-Game renderer:
+        description: A Game may bring its own top-level rendering library.
+        rationale: >-
+          user said, "minimal renderers to simplify how many models/sprites we have to build. i want a
+          reusable wrapper library that makes it easy to build lots of games without too much effort.
+          the more renderers, the more wrapper stuff we have to build."
+        would_have_served:
+          - project:P8
+        conflicts_with:
+          - v0:P4
+      HUD drawn by each Game's own renderer:
+        description: The HUD lives inside whichever renderer the Game's world uses.
+        rationale: >-
+          user said, "having the HUD always DOM means we get to help keep a shared crossover
+          experience for basically free regardless of how the game is created under the hood."
+        conflicts_with:
+          - project:V4
+
+  - id: D29
+    tags: [design, state, crossover]
+    update_rationale: *tagalt
+    considered:
+      Copy or clone on acquisition:
+        description: Picking up or trading an item creates a new instance for the receiver.
+        rationale: >-
+          Claude's rationale, which the user endorsed (per this decision's rationale): "moving the one
+          instance (rather than copying) prevents dupe exploits and, because the server serializes the
+          move, resolves races deterministically (two players grabbing one med-kit)."
+      Leave containers until a Game needs one:
+        description: Design the item model around simple items first and add containment later.
+        rationale: >-
+          Recorded user reasoning (this decision's rationale; not a direct quote): containers were
+          factored in now "on a gut feeling that a unique mechanic (a thing that holds things) may
+          surface unique code considerations a design built around only apples+swords would miss".
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - me:personal:P17
+
+  - id: D30
+    tags: [coding, state]
+    skip_review: true
+
+  - id: D31
+    tags: [design, state, crossover]
+    update_rationale: *tagalt
+    considered:
+      Conditions are per-Game and reset at each door:
+        description: A status such as poisoned exists only inside the Game that applied it.
+        rationale: >-
+          Recorded user reasoning (this decision's rationale; not a direct quote): "if the backpack
+          persists across Games, the condition should too, it would feel incoherent for inventory to
+          travel but status to reset at every door".
+        would_have_served:
+          - me:personal:V1
+        conflicts_with:
+          - project:V2
+          - project:V4
+
+  - id: D32
+    tags: [coding, networking, observability]
+    skip_review: true
+  - id: D33
+    tags: [architecture, rendering]
+    skip_review: true
+
+  - id: D34
+    tags: [architecture, state]
+    update_rationale: *tagalt
+    considered:
+      Any-to-any DAG of shared state:
+        description: Any Game or Room can read the shared state of any other node, including siblings and other Realms.
+        rationale: >-
+          This was the user's opening proposal — user said, "a dag with Server at the root, and any
+          game/room can access the state across any of them." Claude's refinement, recorded in this
+          decision's rationale: "arbitrary sibling/cross-Realm reads would break isolation and couple
+          games", so it became a read-up tree.
+        would_have_served:
+          - project:V3
+        conflicts_with:
+          - v0:P13
+      Build it incrementally when a Game first needs above-Room state:
+        description: The original plan (DL6) — defer the tree until a concrete trigger.
+        rationale: >-
+          Reversed 2026-07-21. user said, "i'd like to have shared state for all tiers as a first-class
+          thing... adding that later feels prone to issues. not necessarily *huge* issues, but i think
+          we'd get it done better/righter with little cost by doing it upfront."
+        would_have_served:
+          - v0:P14
+        conflicts_with:
+          - v0:P1
+
+  - id: D35
+    tags: [coding, rendering]
+    update_rationale: *tagalt
+    considered:
+      First-run micro-benchmark that auto-picks the faster renderer:
+        description: Measure WebGPU against WebGL2 on page load and select whichever is quicker.
+        rationale: >-
+          Offered as option 3 of three; user said, "i told it i like the sound of 1 & 2" (declining #3).
+        conflicts_with:
+          - project:P12
+          - project:V5
+
+  - id: D36
+    tags: [process]
+    skip_review: true

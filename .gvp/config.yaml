@@ -2,15 +2,17 @@ project_id: 0cbf451e-8492-4beb-a43b-9df44898e22a
 user:
   name: "shaun mitchell"
   email: "shaun@shitchell.com"
-# W005 ("maps only to elements within its own document") is a FALSE POSITIVE for our split
-# library: enduring `project`-scope elements are intentionally self-contained (mapping them
-# cross-document would reintroduce the backward project->implementation dependency we deliberately
-# removed). Suppressed with this documented reason, not to hide debt. See docs/DEFERRALS.md.
-#
-# W003 ("does not satisfy mapping_rules") here fires ONLY on INHERITED elements from the personal
-# gvp-docs library (personal:*, code/*, ai-*) — that library's own concern (it suppresses W003 in
-# its own config; the suppression does not propagate to inheritors). Threshold cannot/should not
-# fix another repo's elements. Verified: ZERO W003 on threshold's OWN elements before suppressing.
-# CAVEAT: this also hides a future W003 on a threshold-own element — re-check on major GVP edits,
-# or remove this once cairn supports scoping suppression to local docs (or upstream fixes its lib).
-suppress_diagnostics: ["W005", "W003"]
+# No diagnostics are suppressed. W005 and W003 used to be (2026-07-20) because inherited-library
+# warnings were then listed alongside our own. cairn 5.x reports inherited warnings as one
+# collapsed line, and with suppression off this library's OWN elements raise zero W003/W005
+# (verified 2026-12-26), so the blanket suppression only risked hiding a future own-element warning.
+suppress_diagnostics: []
+# --coverage scans repo files for identifiers no element refs. Lockfiles, workspace config and
+# cairn patch files are not artifacts a decision produces.
+coverage:
+  exclude:
+    - ".gvp/**"
+    - "docs/scratch/**"
+    - "pnpm-lock.yaml"
+    - "pnpm-workspace.yaml"
+    - "node_modules/**"

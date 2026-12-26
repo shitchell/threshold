@@ -22,6 +22,10 @@
 | **D39** | **Durable, append-only metric registry; supersede — never mutate.** Registry is *not* derived at boot from loaded Games (uninstalling a Game would destroy a definition whose data + consumers survive). Games **contribute** to a persisted registry; orphaned values kept **dormant, never deleted**. Change buckets: cosmetic = free · game-local presentation (ceiling/rounding) = **free, no migration** (thanks to D37 normalization) · semantic/range = **new definition + superseded-by pointer**, consumers opt in. Version lives in the registry (**uuid + version**), *not* the reference name. | `me:personal:V5`, `v0:R3` (additive item extension — same rule), `project:V7`, `v0:D30` (persistence) | **Registry persistence → S1b.** Design §9b. |
 
 ### Proposed guiding elements — **awaiting human review** (guiding-element gate, `me:personal:P15`)
+> ⚠ **ID note (2026-12-26):** `personal:P18`/`P19` below were provisional and are now TAKEN upstream
+> (gvp-docs `f8bda99`: P18 = "Gates must earn their friction", P19 = "Favor low-effort,
+> high-information signals"; the personal library runs to P22). Author these with pseudo-IDs
+> (`?p_no_auto_reconcile`, `?p_canonical_repr`) and let `cairn import` number them.
 - **`personal:P18` — Never auto-reconcile independently-valid truths.** When two values are each
   independently valid but disagree, never blend/average/silently auto-upgrade — that invents a truth
   nobody chose and corrupts both. Resolve explicitly: **select** (keep the other retrievable),
