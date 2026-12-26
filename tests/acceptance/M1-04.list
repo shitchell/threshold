@@ -1,0 +1,15 @@
+# The Check lines of M1-04, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`pnpm vitest run modules/threshold` → passes, including: a patch merges an object by key and replaces an array; `{ also }` runs the base's rule, then the patch's; each of the 26 `fx` names returns data that survives `JSON.stringify`
+  modules/threshold/authoring.test.ts > extend > merges an object by key and replaces an array
+  modules/threshold/authoring.test.ts > extend > under also keeps the rule of the base and runs the rule of the patch after it
+  modules/threshold/authoring.test.ts > fx > has the 26 constructors of the contract, and no other
+  modules/threshold/authoring.test.ts > fx > each of the 26 names returns data that survives JSON.stringify
+
+`tsx -e "import('./games/trivia-hearts/game.ts').then(m => console.log(Object.keys(m.default.def.rounds.steps).join(), JSON.stringify(m.default.def.core.vitality)))"` → `guess,reveal {"ceiling":3}`
+  modules/threshold/authoring.test.ts > the seven Games > trivia-hearts keeps the two steps of trivia and takes a ceiling of 3
+
+`gate phase M1-P0` → P2 `pass`: every line of `tests/acceptance/M1-P0.list` has a test that ran and passed (rule 2). The list did not exist while M1-03 and M1-05 ran, so this chunk adds the ids for their lines
+  tests/acceptance.test.ts > the acceptance list of M1-P0 > holds the four lines the plan prints under the phase
+  tests/acceptance.test.ts > the acceptance list of M1-P0 > names a test under every one of its lines
+  tools/gate.test.ts > gate phase > reads the phase list and, in the last phase of a milestone, the milestone list too
