@@ -95,10 +95,32 @@
   (Claude's proposal, unconfirmed): "type" = whatever changes the stored meaning (kind + canonical range),
   not a Game's own ceiling or rounding — which lines up with D39's change buckets; and the check runs at
   server load as a warning through D50, not as a separate lint step.
-- **Effect batching (in discussion).** Claude's proposed rules, user: "those make sense to me": one action =
-  one all-or-nothing batch; chain reactions run as follow-on batches after it commits; a failed effect
-  undoes its action by default, with per-effect best-effort. Walk-through of consequences pending.
-- **Still to talk through:** the older open threads in §3 (effect-batch atomicity first).
+- **Effect batching — RESOLVED → provisional D52–D55** (closes the first §3 open thread). User on the base
+  rules: "those make sense to me"; on the refinements and the runaway rule: "looks good to me :)".
+  - **D52** one action = one all-or-nothing batch across the Game's private state and shared state; a unit
+    (action, or a tick under D55's option) and all its follow-ons finish before the next starts; timers and
+    a Game's simulation step RAISE actions, each its own batch (a whole tick step is never one batch — found
+    by Claude while recording: one failed pickup would stall the Game).
+  - **D53** chain reactions = follow-on batches after commit, first come first served; a failed follow-on
+    never undoes the original; a runaway chain (budget exceeded) undoes the whole unit, loudly.
+  - **D54** not-applicable ≠ failed; failed undoes the action unless best-effort (per effect or per group —
+    the group form is Claude's addition); outcomes always reported, presentation is the Game's.
+  - **D55** arrival order by default; tick-start judging is a per-Game option. Built and proven by a
+    test-only consumer in v0 = **Claude's call** (asked, not answered) under `personal:P17` / `v0:P14` and
+    the `v0:D14` precedent; the user may still prefer seam-only.
+- **D51 details accepted ("looks good to me :)"):** "type" = kind + canonical range (not a Game's ceiling or
+  rounding); the missed-sharing check runs at server load as a warning via D50.
+- **Merge checklist additions (S1a/S1b):** S1a chunk list + acceptance must cover D52–D55 (three outcomes per
+  effect, best-effort groups, run-to-completion, follow-on budget + whole-unit abort, a tick-start test
+  consumer) and D38's write-authority check; S1b owns per-tick action batching for D55 and the registry
+  (D39). Undo must be cheap enough for many batches per tick at 30 Hz (record-and-reverse, not copy) —
+  flag for the S1a plan. `v0:P10`'s "a Vital named `vitality`, never `health`" needs rewording now that
+  `health` is a built-in metric (D51): `vitality` is the item-side affordance word, `health` the metric.
+- **OPEN:** which metrics are built-in (Claude's suggestion: only `health`); how much recent progress may be
+  lost if the server crashes (durability of Realm-scoped changes — an S1b question nobody has asked yet).
+- **Still to talk through:** entering and leaving a Game (the two remaining §3 threads: PlayerState
+  transitions + seat materialization); then the gap-review process items; then the two proposed personal
+  principles.
 
 ### Proposed guiding elements — **awaiting human review** (guiding-element gate, `me:personal:P15`)
 > ⚠ **ID note (2026-12-26):** `personal:P18`/`P19` below were provisional and are now TAKEN upstream
@@ -159,7 +181,7 @@ holds up, and it means these need no merge.
 ---
 
 ## 3. Open threads (not yet discussed this session)
-- Effect-batch atomicity — rollback boundary + `onZero` cascade ordering + can't-acquire handling.
+- ~~Effect-batch atomicity — rollback boundary + `onZero` cascade ordering + can't-acquire handling.~~ → resolved 2026-12-26, D52–D55.
 - PlayerState transition semantics — snapshot vs live reference on `inherit`; write-back on return.
 - Seat materialization — default initial Room-scoped PlayerState on join.
 - From the gap review: **DL14's trigger is soft**; **visual gate has no per-stage checklist**;

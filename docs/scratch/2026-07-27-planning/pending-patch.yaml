@@ -534,7 +534,13 @@ decisions:
       and you can still namespace if you want isolation." A same-name, different-type declaration is reported
       so that missed sharing is noticed: "might be nice to have some form of check like a linting step that
       helps catch when you declare a name used by other games but of a different type (i.e.: you will miss
-      out on sharing)". Refines D38 (which said only "declare global or your own").'
+      out on sharing)". Refines D38 (which said only "declare global or your own"). Two details proposed
+      by Claude and accepted (user: "looks good to me :)"). First, a metric''s TYPE, for this purpose, is
+      whatever changes the stored meaning — its kind (bounded number, count, yes/no) and its canonical range
+      — and NOT a Game''s own ceiling or rounding, which D37 already translates per Game; so two Games that
+      show the same 0-100 Wisdom out of 20 and out of 50 still share it (the same line D39 draws between
+      presentation and meaning). Second, the missed-sharing check runs when the server loads, as a warning
+      through the same channel as D50, because that is when every Game''s declarations are visible together.'
     tags:
     - design
     - state
@@ -556,3 +562,186 @@ decisions:
         description: Claude's proposal for the conflicting-shapes case.
         rationale: 'Superseded by name-plus-type identity above: differing types are simply different metrics,
           so there is no conflict to refuse.'
+
+  # --- added 2026-12-26: effect batching (closes the 07-27 open thread on atomicity) ---
+  - id: D52
+    name: One action is one all-or-nothing batch across a Game's private state and shared state; each unit
+      runs to completion before the next begins
+    rationale: 'Everything one action causes — its effects on the Game''s private RoomState and on shared
+      state (vitals, items, metrics) — applies as a single batch that either all happens or does not happen
+      at all, so an action can never half-happen (a shot that spends the ammo but leaves the board piece
+      standing). The action and every follow-on it triggers (D53) finish before the next unit starts, so
+      nothing slips in between a cause and its consequence (a player at zero health healing before their
+      death runs). The unit is one action by default, and one tick''s worth of actions under the tick-start
+      option (D55). Anything that is not a player raises actions the same way a player does: a timer (a
+      condition''s drain) and a Game''s own simulation step each RAISE actions, and each raised action is
+      its own batch. A simulation step is never itself one big batch — one failed pickup would undo the
+      whole step, the same collision would fail again next tick, and the Game would stall. Claude''s design,
+      walked through against a trade, a shop, loot-all, a shot, a grenade, simultaneous shots, chained explosions,
+      trivia, a coin race and Pente-with-guns. Of the base rules user said, "those make sense to me"; of
+      the refinements, "looks good to me :)". (The simulation-step point was found by Claude while recording
+      and reported to the user afterwards.) Extends v0:D18, which already had effects apply in emission
+      order within one transaction, all-or-nothing.'
+    tags:
+    - architecture
+    - state
+    maps_to:
+    - project:G5
+    - project:V9
+    - project:P2
+    - v0:P6
+    - v0:D18
+    - me:code-common:CP12
+    considered:
+      Let the next action start as soon as a batch commits:
+        description: Follow-ons interleave with other players' actions.
+        rationale: 'Claude''s reasoning, accepted with the rest: a player at zero health could heal before
+          their death runs.'
+        conflicts_with:
+        - me:code-common:CP12
+      Treat a Game's whole simulation step as one batch:
+        description: Everything a tick does, including what it does to shared state, succeeds or fails together.
+        rationale: 'Claude''s reasoning: one failed pickup would undo the whole step and the simulation
+          would stall on the same collision every tick.'
+        conflicts_with:
+        - project:V9
+  - id: D53
+    name: Chain reactions run as follow-on batches after the action commits; a runaway chain undoes the
+      whole unit
+    rationale: 'Consequences triggered by a batch (a vital reaching zero, a Game''s own after-the-fact rule)
+      do not join that batch. They run afterwards as follow-on batches, first come first served, each all-or-nothing
+      on its own; a follow-on that fails is undone alone and never undoes the action that caused it (a failed
+      inventory drop does not refund the bullet). Follow-ons are raised only by declared triggers, never
+      by an effect changing state mid-batch. A chain is not cut off at a fixed depth, because stopping mid-chain
+      can strand someone at zero health who never dies. Instead each unit has a generous, configurable budget
+      of follow-ons, and exceeding it is treated as a bug: the entire unit, including the original action,
+      is undone and a loud error is reported. That is the one case where a follow-on undoes the original,
+      and it guarantees no half-finished state. Claude''s design; asked "Agree?" on the runaway rule, user
+      said, "looks good to me :)". Builds on the design''s existing rule that derived events fire after
+      the batch settles.'
+    tags:
+    - architecture
+    - state
+    maps_to:
+    - project:G5
+    - project:V9
+    - v0:P6
+    - v0:D18
+    - me:personal:R2
+    - me:code-common:CP12
+    considered:
+      Chain reactions inside the same batch as the action:
+        description: A death and its consequences are part of the shot that caused them.
+        rationale: 'Claude''s reasoning, accepted by the user ("those make sense to me"): a failed follow-on,
+          such as an inventory drop that cannot complete, would undo the shot and refund the bullet.'
+      A depth limit that stops the chain:
+        description: Stop running follow-ons after N levels and keep what has been applied.
+        rationale: 'Claude''s reasoning: it can leave someone at zero health who never dies, and it drops
+          work silently.'
+        would_have_served:
+        - me:personal:V1
+        conflicts_with:
+        - me:personal:R2
+        - me:code-common:CP12
+  - id: D54
+    name: An effect that does not apply is a recorded no-op, not a failure; a failed effect undoes its action
+      unless marked best-effort; the Game decides how failure is shown
+    rationale: 'Every effect ends in one of three recorded outcomes. APPLIED. NOT APPLICABLE — its target
+      simply lacks the thing the effect acts on (no health in this Game): it does nothing and the batch
+      carries on. This is the tolerant-reader principle (v0:P11) applied to effects, and it is what lets
+      a grenade hit five targets when one of them has no health here. FAILED — the target has the thing
+      but a precondition is not met (a full container, not enough gold): the whole action is undone, so
+      a trade or a purchase can never give without receiving. An interpreter may mark an effect, or a group
+      of effects, BEST-EFFORT when partial success is what it wants (loot-all takes the six items that fit
+      and leaves four). Each effect type defines which of its conditions mean not-applicable and which mean
+      failed. Outcomes are always reported back to the Game and logged — nothing is silent — but how a failure
+      is shown to the player is the Game''s choice: the framework''s message by default, while a real-time
+      Game may show a missed coin grab as a flicker or as nothing at all. Claude''s design; user: "looks
+      good to me :)". The GROUP form of best-effort is Claude''s addition (2026-12-26, not separately discussed):
+      the effect list an interpreter returns is a frozen public contract, so allowing "this bundle, all
+      or nothing, if it fits" is cheap now and a breaking change later (me:personal:H10). Extends v0:D29
+      (acquisition is fallible, with a can''t-acquire handler) and v0:D19.'
+    tags:
+    - architecture
+    - state
+    - crossover
+    maps_to:
+    - project:G5
+    - project:V2
+    - project:P8
+    - v0:P11
+    - v0:P6
+    - v0:D29
+    - v0:D19
+    - me:personal:R2
+    - me:personal:H10
+    considered:
+      Any effect that cannot be applied fails the batch:
+        description: No distinction between "does not apply" and "failed".
+        rationale: 'Claude''s reasoning, from the walk-through: one target with no health in this Game would
+          undo a whole grenade.'
+        would_have_served:
+        - me:personal:V1
+        conflicts_with:
+        - v0:P11
+      Partial success by default:
+        description: Apply whatever can be applied and skip the rest.
+        rationale: 'Claude''s reasoning: a trade could hand over the sword and never receive the gold.'
+        conflicts_with:
+        - me:code-common:CP12
+      A fixed text message for every failure:
+        description: The framework always shows its "can't do that" line.
+        rationale: 'Claude''s reasoning: in a real-time Game two players touching one coin would produce
+          the message many times a second.'
+        conflicts_with:
+        - project:P8
+  - id: D55
+    name: Actions resolve in arrival order by default; judging a tick's actions against the tick-start state
+      is a per-Game option, built and proven in v0
+    rationale: 'By default each action is judged against the state left by the one before it, in arrival
+      order: simple, deterministic, and right for turn-based Games and for races (two players, one coin:
+      the first one gets it). The consequence is that of two players who shoot each other in the same tick,
+      one survives, where a shooter usually expects both to die. So a ticked Game may instead have all of
+      a tick''s actions judged against the state at the start of that tick and then applied in order, with
+      follow-ons after all of them. Offered arrival order as the default plus that per-Game option, user
+      said, "looks good to me :)". Whether to BUILD the option in v0 or only leave room for it was asked
+      and not answered. CLAUDE''S CALL (2026-12-26): build it and prove it with a test-only consumer, and
+      let no V1 Game depend on it. Claude''s reasoning: it lives in the dispatcher''s intake loop, the one
+      choke point every action passes through, and its interplay with run-to-completion (D52) is subtle
+      enough that an unexercised seam would be a guess — the case me:personal:P17 says to build, not defer;
+      v0:P14 keeps the cost down because every real Game ships on the cheap default; and it follows the
+      precedent of the companion-surface seam (v0:D14), shipped and validated by a harness with no Game
+      using it.'
+    tags:
+    - architecture
+    - networking
+    maps_to:
+    - project:G5
+    - project:G2
+    - project:V3
+    - project:P8
+    - v0:P14
+    - v0:D27
+    - me:personal:P17
+    considered:
+      Arrival order only, with no option:
+        description: Every Game resolves strictly one action at a time.
+        rationale: 'Claude''s reasoning: the simultaneous-shooters case then has no answer, and shooter-style
+          Games are among the user''s stated wants.'
+        would_have_served:
+        - me:personal:V1
+        conflicts_with:
+        - project:G2
+      Tick-start resolution for every Game:
+        description: All Games batch their actions per tick.
+        rationale: 'Claude''s reasoning: turn-based Games have no ticks, and most Games do not need it.'
+        would_have_served:
+        - project:V4
+        conflicts_with:
+        - v0:P14
+      Leave room for the option but do not build or test it:
+        description: Seam only.
+        rationale: 'Claude''s reasoning: an unexercised seam in the core loop is an unvalidated assumption
+          (me:personal:P17). The user has not ruled this out and may prefer it.'
+        would_have_served:
+        - me:personal:V1
