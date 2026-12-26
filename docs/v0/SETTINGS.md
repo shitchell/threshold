@@ -139,6 +139,7 @@ already gave to the same thing is kept (M1-37).
 | `store` | `memory` · `memory` | server | never | where committed units are kept; M2 adds the stores of ARCH 4.10 |
 | `timeZone` | text · the machine's | server | never | the zone `time.*` is read in |
 | `whoSetsRealm` | `key`, `anyone` or `file` · `key` | server | never | who may change the Realm's settings while the server runs (section 3) |
+| `ownerCommandsFrom` | `any` or `primary` · `any` | server | never | which connection may send a keyed settings command: any connection that presents the key, or only a session's primary surface (section 3) |
 | `badSettings` | `refuse` or `skip` · `refuse` | server | never | a wrong entry in the server's file stops the server, or is skipped with a diagnostic |
 | `holdsReach` | `all` or `shared` · `all` | server, realm | never | what a hold may act on: every exposed value, or only values the Realm shares, never a Game's own (section 7) |
 | `gamePaths` | flag · true | server | never | the Realm's owner may set any written value of a Game by its path, not only the ones the Game named (section 8) |
@@ -196,8 +197,10 @@ friend on the LAN, the cold player of TESTING section 4 — can list and explain
 among friends); `file` lets nobody, so only the server's file speaks. The dev channel cannot set a setting (TESTING
 section 2: it changes nothing but the clock).
 
-**Which connection may send a settings command** (ARCH 4.9, `v0:U1`, N26; Claude's reading, which the owner has not
-seen). A client that has the key presents it once, in `hello`; a wrong key is no key. Listing and explaining change
+**Which connection may send a settings command** (ARCH 4.9, `v0:U1`, N26; Claude's reading. Asked on 2026-12-26 the
+owner left it to Claude and asked for a setting — "samesies", after "dealer's choice, but i like more settings :)" —
+so the stricter reading is one setting away: under `ownerCommandsFrom: primary` a keyed settings command is accepted
+only from a session's primary surface). A client that has the key presents it once, in `hello`; a wrong key is no key. Listing and explaining change
 nothing, so any connection may ask. A command that sets or unsets comes from one of two kinds of connection, and the
 primary check of ARCH 4.9 stands unchanged for the first:
 
@@ -494,7 +497,8 @@ that Realm's travelers, and that gives no Game the right to write another's metr
   reason: it is the Realm owner's own named switch, the owner asked for exactly "a setting which pins player health to
   100", and a pin a Game could refuse would fail in the Games where it is wanted. Other operator settings already bind
   every Game (`mintPerTravelerPerDay`, `textAllowance`). Carried conditions keep D41 unchanged: `conditions.<id>` is
-  still a policy that a Game may refuse. **⚑ This is flagged for the owner.** With the default `holdsReach: all` it
+  still a policy that a Game may refuse. **The owner, asked on 2026-12-26: "dealer's choice, but i like more settings :)" — so the default stands and
+  `holdsReach` is the switch.** With the default `holdsReach: all` it
   sets aside three things he has said, and each is named here so that none is set aside in silence:
   - `v0:D41`, as above: for the nearest case he decided, the Game keeps the last word.
   - `v0:D38`: he asked that a Game could "register its in-game metric as unwritable outside of its world". A hold on

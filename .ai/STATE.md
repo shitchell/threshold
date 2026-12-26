@@ -125,23 +125,22 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
   of configurability for most things, ESPEcIALLY if you have to ask or make a decision without my input".
   In force as rule 11 of `.ai/implementer-brief.md`, `project:P18`, and the settings phase M1-P6.
 
+- Holds (~17:45): a Realm owner's hold such as `pin.traveler.health = 100` binds in every Game by default, and
+  `holdsReach: shared` is the switch — "dealer's choice, but i like more settings :)".
+- Who may send a Realm settings command (~17:45): as designed (a keyed connection outside any session is
+  accepted), with the stricter reading added as a setting, `ownerCommandsFrom: primary` — "samesies".
+- "i like more settings": where a choice exists, add the setting.
+
 **Still open; each has a default in force, chosen by Claude. None blocks the build.**
 
-1. **A Realm owner's hold binds in every Game.** A setting such as `pin.traveler.health = 100` (his own
-   example) holds in every Game and a Game cannot refuse it. That sets aside his choice for carried
-   conditions in `v0:D41`, his words in `v0:D38` and half of `project:U5`. The other reading is one
-   setting, `holdsReach: shared`. An answer before chunk M1-40 is cut costs nothing.
-2. **Who may send a Realm settings command.** As designed, the Realm owner's keyed `threshold settings set`
-   may come on a connection that belongs to no session and is not asked the primary-surface check of
-   `v0:U1`. The alternative: accept it only from a session's primary surface. Setting: `whoSetsRealm`.
-3. **`fx.raise` and `v0:D53`.** The surface lets a rule raise a follow-on action; D53 said follow-ons come
+1. **`fx.raise` and `v0:D53`.** The surface lets a rule raise a follow-on action; D53 said follow-ons come
    only from declared triggers; the library now says "declared raisers". D52–D58 were accepted briefly and
    late, so he should see this.
-4. **A `pre-push` hook** that refuses pushes from build agents would make "agents never push" certain. It
+2. **A `pre-push` hook** that refuses pushes from build agents would make "agents never push" certain. It
    changes his repository configuration, so none was installed (`.ai/residue.md` B-13).
-5. **The new principle `project:P18`** reads as personal guidance; promoting it to his personal library is
+3. **The new principle `project:P18`** reads as personal guidance; promoting it to his personal library is
    his call.
-6. **At his first playtest:** whether the text client's terseness and wording suit him.
+4. **At his first playtest:** whether the text client's terseness and wording suit him.
 
 ## Known-broken / in flight
 
