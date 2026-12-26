@@ -73,7 +73,7 @@ describe('bite, given no test name', () => {
     outsideFile = join(emptyFolder(), 'outside.ts');
     writeFileSync(outsideFile, edited['src/double.ts']);
     [uncommittedTree, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside] = await Promise.all([
-      call('bite', tripled, { root: scratchTree() }),
+      call('bite', tripled, { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
       bite(tripled, { uncommitted: notCommitted }),
       bite(harmless),
       bite([...tripled, '--', 'src/twice']),
