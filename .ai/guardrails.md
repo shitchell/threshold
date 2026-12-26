@@ -27,7 +27,7 @@ chunk. Nothing is written here from foresight: a rule somebody merely thinks is 
 
 ## Live entries
 
-None yet.
+- G-01 · taking a test runner's report (failed 0, or no red test) as the verdict without reading the process's exit code: a run that ends in an error after its tests passed then reads as green · do instead: a check built on Vitest or `tsc` is red whenever the process exits non-zero, whatever its report counts; its first test is a file that throws after its tests · caught by: C7, question 1 (the reviewer's break that makes the run end in an error); in `gate` itself, `tools/gate.test.ts` since M1-02b · from: M1-02 (`.ai/progress/chunks/M1-02.review1.md`, high, `tools/gate/tree.ts`) and M1-P0-T1 (`M1-P0-T1.review1.md`, medium, still open at `tools/bite/copy.ts:28`) · cost: 1 re-dispatch (M1-02b) and a second review round · last fired: M1-P0-T1
 
 ## Retired
 
