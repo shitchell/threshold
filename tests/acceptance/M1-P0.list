@@ -1,0 +1,14 @@
+# The acceptance list of M1-P0, as docs/v0/PLAN.md prints it under the phase's heading. P2 reads it.
+# Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
+
+`gate` reports each member as `pass`, `fail` or `skipped-<reason>`, and fails a list line whose test id does not exist · M1-02
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > reports C1, C2 and C5 as pass, each with its numbers
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > reports C3 and C4 as skipped-no-subject
+  tools/gate.test.ts > gate chunk > when a line of the list names a test id that does not exist > reports C5 as FAIL and names the id
+  tools/gate.test.ts > gate chunk > when a line of the list names a test id that does not exist > exits 1
+
+the package's types are the contract file's, and the eight proof folders compile against them with 0 errors, `mistakes` with 29 · M1-03
+
+`game`, `extend`, the metric makers and the 26 `fx` constructors return plain data, and a variant merges over its base · M1-04
+
+every wire message round-trips through `encode` and `decode` · M1-05

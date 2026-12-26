@@ -1,0 +1,16 @@
+# The seven outcomes of docs/v0/ARCHITECTURE.md section 11, "Acceptance for the cut". P2 reads it in M1-P5.
+# Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
+
+`threshold check` accepts all seven Games and prints six answers and a door card for each. It refuses a `text` Game that leaves `vitality` unwritten and a Game that uses `deck()`, each with its reason.
+
+Two text clients (three for the party game), driven one command at a time, play each of the three Games from the hub's door to a result.
+
+The crossover: `take apple` in the adventure, `leave`, enter trivia, `consume apple` during the poll, and `guesses` goes from 1 to 2. Outside the poll the command is not listed; sent anyway it is refused and the apple is kept.
+
+The pistol shatters a glass card in trivia and hurts the troll in the adventure, and neither Game names the pistol.
+
+A score earned by a right pick reaches the other client only when the step ends.
+
+A companion's and a stage's attempts to act are rejected.
+
+The eight proof Games under `docs/sketches/round-2/_proof-v2/` type-check against the package's own types (the hub in a copy that says `placards`; the sketches are not edited), and `mistakes` reports 29.

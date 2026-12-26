@@ -1,0 +1,8 @@
+# A list whose every line names tests that run and pass.
+
+`double 4` → `8`
+  src/double.spec.ts > double > doubles a number
+
+`double 0` → `0`
+  src/double.spec.ts > double > keeps zero at zero
+  src/double.spec.ts > cannot fail when double is broken

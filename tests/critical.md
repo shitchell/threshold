@@ -1,0 +1,73 @@
+# The critical list
+
+What must never break (docs/v0/TESTING.md section 3, "What makes a test count"). Each entry gets a positive test, a
+negative counterpart — the same situation, where the thing must be refused or must not happen — and one dated `bite`
+record in `.ai/bites.md`, which the phase manager makes. No gate reads this file: it is walked by hand once a phase.
+
+Each entry is its own paragraph: its id, then the chunk that brings its tests, then the two test ids. The worker whose
+test proves an entry writes the test's id after `positive:` or `negative:`, in the commit that adds the test, and
+changes no other paragraph. Until then the id is `—`.
+
+## The seven acceptance outcomes of ARCHITECTURE.md section 11
+
+**outcome 1** · M1-09 · `threshold check` accepts all seven Games and prints six answers and a door card for each. It refuses a `text` Game that leaves `vitality` unwritten and a Game that uses `deck()`, each with its reason.
+- positive: —
+- negative: —
+
+**outcome 2** · M1-33 · Two text clients (three for the party game), driven one command at a time, play each of the three Games from the hub's door to a result.
+- positive: —
+- negative: —
+
+**outcome 3** · M1-33 · The crossover: `take apple` in the adventure, `leave`, enter trivia, `consume apple` during the poll, and `guesses` goes from 1 to 2. Outside the poll the command is not listed; sent anyway it is refused and the apple is kept.
+- positive: —
+- negative: —
+
+**outcome 4** · M1-33 · The pistol shatters a glass card in trivia and hurts the troll in the adventure, and neither Game names the pistol.
+- positive: —
+- negative: —
+
+**outcome 5** · M1-22 · A score earned by a right pick reaches the other client only when the step ends.
+- positive: —
+- negative: —
+
+**outcome 6** · M1-18 · A companion's and a stage's attempts to act are rejected.
+- positive: —
+- negative: —
+
+**outcome 7** · M1-03 · The eight proof Games under `docs/sketches/round-2/_proof-v2/` type-check against the package's own types (the hub in a copy that says `placards`; the sketches are not edited), and `mistakes` reports 29.
+- positive: —
+- negative: —
+
+## The invariants
+
+**a batch applies whole or not at all** · M1-11
+- positive: —
+- negative: —
+
+**a runaway chain undoes its whole unit** · M1-14
+- positive: —
+- negative: —
+
+**one primary per session, both checks** · M1-18
+- positive: —
+- negative: —
+
+**the inventory is shown in every Game** · M1-25
+- positive: —
+- negative: —
+
+**zero means zero** · M1-20
+- positive: —
+- negative: —
+
+**a sealed value stays sealed** · M1-22
+- positive: —
+- negative: —
+
+**a Game with an unwritten core answer is refused** · M1-09
+- positive: —
+- negative: —
+
+**the minting cap holds** · M1-25
+- positive: —
+- negative: —
