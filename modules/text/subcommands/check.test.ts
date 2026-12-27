@@ -3,6 +3,7 @@ import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { world } from '../../../tests/support/in-process';
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 
@@ -181,5 +182,25 @@ describe('threshold check, given a setting it does not have', () => {
   it('exits 2, naming the nearest setting', () => {
     expect(reply.code).toBe(2);
     expect(reply.lines.join(' ')).toContain('did you mean requireWrittenCore?');
+  });
+});
+
+describe('threshold check, as one call of the text client like any other', () => {
+  it('has the lines it printed counted by threshold usage', async () => {
+    const { threshold } = world();
+    const checked = await threshold('check', 'trivia');
+    const used = await threshold('usage');
+    expect(checked.lines.length).toBeGreaterThan(1);
+    expect(used.lines[0]).toContain(`check×1 · median ${checked.lines.length} lines`);
+  });
+
+  it('has the one line of a misuse counted too', async () => {
+    const { threshold } = world();
+    const misused = await threshold('check', '--carrying');
+    const used = await threshold('usage');
+    expect(misused.code).toBe(2);
+    expect(misused.lines).toHaveLength(1);
+    expect(misused.lines[0]).toContain('usage: threshold check');
+    expect(used.lines[0]).toContain('check×1 · median 1 lines');
   });
 });

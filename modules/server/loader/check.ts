@@ -18,6 +18,9 @@ const root = fileURLToPath(new URL('../../..', import.meta.url));
 
 const misuse = (what: string): Checked => ({ lines: [`usage: threshold check [game …] [--set name=value] · ${what}`], code: 2 });
 
+/** A name may be a Game's id when it is one word: with a separator in it, or as `.` or `..`, it is a path and nothing else. */
+const isId = (name: string): boolean => basename(name) === name && name !== '.' && name !== '..';
+
 /** A Game that does not compile is refused before the loader's own steps, whatever they go on to say. */
 function withErrors(loaded: Loaded, errors: string[]): Loaded {
   const reasons = errors.map((message) => ({ code: 'type-error', message, hint: 'the compiler holds a Game to the contract' }));
@@ -26,8 +29,9 @@ function withErrors(loaded: Loaded, errors: string[]): Loaded {
 
 /**
  * `threshold check [game …]`: the compiler, then the loader, with no server. A Game is named by its id (its folder
- * under `games/`) or by the path of its folder, read from `cwd`. One Game gets its whole table; several, or none
- * named and so all of `games/`, get one line each and then the count.
+ * under `games/`) or by the path of its folder, read from `cwd`: a path is never looked for under `games/`, and one
+ * word that is no id there is a folder of `cwd`. One Game gets its whole table; several, or none named and so all of
+ * `games/`, get one line each and then the count.
  */
 export async function check(args: string[], cwd: string): Promise<Checked> {
   const [named, set]: [string[], string[]] = [[], []];
@@ -43,8 +47,8 @@ export async function check(args: string[], cwd: string): Promise<Checked> {
   const all = gameFolders(join(root, 'games'));
   const folders: string[] = [];
   for (const name of named) {
-    const folder = [join(root, 'games', name), resolve(cwd, name)].find((each) => existsSync(join(each, 'game.ts')));
-    if (folder === undefined) return misuse(`no Game ${JSON.stringify(name)} · did you mean ${nearest(name, all.map((each) => basename(each)))}?`);
+    const folder = (isId(name) ? [join(root, 'games', name), resolve(cwd, name)] : [resolve(cwd, name)]).find((each) => existsSync(join(each, 'game.ts')));
+    if (folder === undefined) return misuse(isId(name) ? `no Game ${JSON.stringify(name)} · did you mean ${nearest(name, all.map((each) => basename(each)))}?` : `no game.ts in ${resolve(cwd, name)}`);
     folders.push(folder);
   }
   const checked = named.length === 0 ? all : folders;
