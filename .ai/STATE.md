@@ -3,8 +3,8 @@
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-27 ~05:50 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 and M1-P1 proven; PM handed over before M1-P2 — relaunch the PM)
+**Last updated**: 2026-12-27 ~05:55 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 and M1-P1 proven; M1-P2 running under a successor PM — do not launch a second PM while it runs)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -98,9 +98,9 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P1 proven; M1-P2 not launched** (2026-12-27 ~05:50). The PM returned `handover` at its context
-  bound; no manager is running. Relaunch the PM (prompt under "Known-broken / in flight"): its successor launches
-  M1-P2's manager 1 in `start` mode. No pause file exists (the pause of 2026-12-26 was lifted on the owner's word).
+- **Status**: **M1-P1 proven; M1-P2 running** — a successor PM launched M1-P2's manager 1 in `start` mode
+  (2026-12-27 ~05:55) and waits for its report. If the ledger's last line is still that launch and no agent is
+  running, the PM's successor launches M1-P2's next manager in `resume` mode. No pause file existed at the launch.
 - **Phases proven**: 2 of 7 — M1-P0, M1-P1 (gate exit 3: P1 and P2 pass, 729 tests; P3 has no subject until M1-17).
 - **Tip**: `build/v0` — M1-P1 closed at `c500f87`; the PM's phase-close commit is on top of it (`git log -1`).
 - **M1-P1** took four managers (two questions, both answered yes: tool changes T3 and T4; one ended on an API error,
