@@ -17,7 +17,7 @@ export interface ServeOptions {
   written?: unknown;
   /** The ids of the Games of `games/` to load, where not all of them. */
   games?: string[] | undefined;
-  /** The ids of the fixture Games of `tests/fixtures/games/` to load as well. */
+  /** The fixture Games to load as well, each by its id under `tests/fixtures/games/` or by the path of its folder. */
   fixtures?: string[] | undefined;
 }
 

@@ -1,0 +1,71 @@
+# The Check lines of M1-P1-T4: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+
+(1) `gate chunk <id>` and `gate phase <phase>` run the members that do not read one another's output at the same time (C1, C2 and C4; C5 after C2, whose report it reads), write each member's line when that member ends, with its seconds, and print the lines in member order at the end, then the aggregate; verdicts, `--accept`, exit codes and what each member looks at are unchanged, and no member is narrowed
+  tools/gate/schedule.test.ts > schedule > side by side > starts at once every member that reads no other, and a member that reads another when that one has ended
+  tools/gate/schedule.test.ts > schedule > side by side > takes as long as its longest chain, and gives each member the seconds it ran for itself
+  tools/gate/schedule.test.ts > schedule > side by side > gives the members in their order, whatever order they ended in
+  tools/gate/schedule.test.ts > schedule > a member that has no subject > is not run and not told of as ended: it has its result and no seconds
+  tools/gate/checks.test.ts > report > ends the line of a member that ran in its seconds, to one decimal
+  tools/gate/checks.test.ts > report > gives no seconds to a member that did not run
+  tools/gate.test.ts > gate chunk, its members side by side > writes the line of each member that ran when that member ends, C5 after C2, whose report it reads
+  tools/gate.test.ts > gate chunk, its members side by side > prints the lines in member order at the end, each member that ran ending in its seconds, then the aggregate
+  tools/gate.test.ts > gate chunk, its members side by side > keeps what it writes as members end out of what it prints
+  tools/gate.test.ts > gate phase > writes the line of each member as it ends: those of C1 and C2 before that of P1, and that of P2 after it
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > exits 3: something was skipped and nothing failed
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > raises the baseline to the count that ran, when asked to accept
+  tools/gate.test.ts > gate chunk > when a line of the list names a test id that does not exist > exits 1
+  tools/gate.test.ts > gate chunk > when every test passes and Vitest still exits 1, for a rejection nobody handled > reports C2 as FAIL with no failed test, and says how Vitest exited
+  tools/gate.test.ts > gate phase > reports P1 as pass while C3 and C4 have no subject
+
+(2) `--serial` (PM condition 1) runs the members one after another, as the gate ran before this change and as it was seen to bite at M1-06, with the same lines and seconds; it is the reference: where the two schedules differ on one tree, the verdict in series is the verdict. `gate`'s usage line names it
+  tools/gate/schedule.test.ts > schedule > in series > starts each member when the one before it has ended
+  tools/gate/schedule.test.ts > schedule > in series > takes as long as all its members together, each with the seconds it ran for
+  tools/gate.test.ts > gate chunk --serial > runs the members one after another: each ends before the next starts, in member order
+  tools/gate.test.ts > gate chunk --serial > prints the lines side by side prints, each member that ran with its seconds, and exits as it does
+  tools/gate.test.ts > gate phase > ends the lines of P1 and P2 in their seconds, and under --serial prints the same lines and exits the same
+  tools/gate.test.ts > gate, asked for something it does not do > names --serial in its usage line, for a chunk and for a phase
+
+(3) A test holds the one new way to be wrong, a lost verdict (PM condition 2): a member that fails, and a member that ends by throwing, while the others still run give the same member lines and the same exit code as under `--serial`; no member's line is missing at the end; `--accept` raises the baseline only where the run in series would
+  tools/gate/schedule.test.ts > schedule > a member that fails while the others still run > side by side, keeps its failure and lets the others end with theirs
+  tools/gate/schedule.test.ts > schedule > a member that fails while the others still run > gives what the run in series gives
+  tools/gate/schedule.test.ts > schedule > a member that ends by throwing while the others still run > side by side, has failed with the first line of what it threw, and no member is missing
+  tools/gate/schedule.test.ts > schedule > a member that ends by throwing while the others still run > lets a member that reads it run all the same
+  tools/gate/schedule.test.ts > schedule > a member that ends by throwing while the others still run > gives what the run in series gives
+  tools/gate/schedule.test.ts > schedule > a member that ends by throwing while the others still run > has failed too when it throws before it waits for anything
+  tools/gate.test.ts > gate chunk, when one member fails and another ends by throwing while the others still run > reports the one as FAIL with its numbers, and the other as FAIL with what it threw
+  tools/gate.test.ts > gate chunk, when one member fails and another ends by throwing while the others still run > misses the line of no member at the end, and exits 1
+  tools/gate.test.ts > gate chunk, when one member fails and another ends by throwing while the others still run > gives the lines and the exit code the run in series gives
+  tools/gate.test.ts > gate chunk, when one member fails and another ends by throwing while the others still run > does not raise the baseline when asked to accept, as in series, though more tests ran than it holds
+  tools/gate.test.ts > gate chunk --serial > raises the baseline where side by side does, when asked to accept
+
+# (4) The numbers come back whether or not the aim is met (PM condition 3): a measurement and no test. The seconds of each member side by side and under `--serial`, the ten slowest test files, and the one command line that prints them are in the result file, `.ai/progress/chunks/M1-P1-T4.md`.
+
+(5) `threshold up --fixtures <name or path>`: a name is read from `tests/fixtures/games/` as today, and a path to a folder that holds a game file is that Game. "Name or path" has one reading (PM condition 4): the code `threshold check` has used since M1-09b, called and not copied. A path that leads nowhere, or to a folder with no game file, ends `up` with one line that names it and an exit that is not 0 — never a server that starts without that Game. A Game given by path that the loader refuses is treated as one given by name is today. `world()` of `tests/support/in-process.ts` takes the same and goes through the same code
+  tests/processes/fixtures-by-path.test.ts > threshold up --fixtures, given the path of a folder > the path of a fixture: the ready line ends with 8 games, 0 refused, as with its name
+  tests/processes/fixtures-by-path.test.ts > threshold up --fixtures, given the path of a folder > a path is read from the folder up is called in, and a Game the loader refuses is counted as refused
+  tests/processes/fixtures-by-path.test.ts > threshold up --fixtures, given the path of a folder > the folder that is named is the Game, with its one seat: not the fixture of that name, which seats all
+  tests/processes/fixtures-by-path.test.ts > threshold up --fixtures, given the path of a folder > a path that leads nowhere ends up with one line that names it, an exit code that is not 0, and no server
+  tests/processes/fixtures-by-path.test.ts > threshold up --fixtures, given the path of a folder > a folder that holds no game file ends up the same way
+  tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > up with the fixture poke: the ready line ends with 8 games, 0 refused
+  tests/break/M1-09.path-not-id.test.ts > threshold check ./trivia, called in a folder that holds its own trivia > exits 1
+  tests/support/in-process.test.ts > world, given fixture Games > serves a fixture by its name
+  tests/support/in-process.test.ts > world, given fixture Games > serves a fixture by the path of its folder, as by its name
+  tests/support/in-process.test.ts > world, given fixture Games > serves a Game of any folder once it is loaded: the Game of that folder, with its one seat, not the fixture of that name
+  tests/support/in-process.test.ts > world, given fixture Games > gives back the names it loaded, for a world to take
+  tests/support/in-process.test.ts > world, given fixture Games > makes no world for the path of a Game that is not loaded: it names the path, and how to load it
+  tests/support/in-process.test.ts > world, given fixture Games > makes no world for a path that leads nowhere, and loads none: one line names it
+  tests/support/in-process.test.ts > world, given fixture Games > makes no world for a folder that holds no game file
+  tests/support/in-process.test.ts > world, given fixture Games > makes no world for one word that is no fixture and no folder: it names the nearest fixture
+  tests/support/in-process.test.ts > world, given fixture Games > makes no world for two Games of one name
+  tests/support/in-process.test.ts > world, given fixture Games > serves a Game given by its path that the loader refuses as one given by its name: no door of the hub leads to it
+
+# (6) Each of (1) to (5) that can be a test is one, written first and seen red; no test of `tests/break/` changes: the red line of each is in the result file, and `git diff build/v0...HEAD -- tests/break` prints nothing.
+
+# The tests below prove the shape in the fixture's tree; what the two calls print in this tree is in the result file.
+example: `gate chunk M1-P1-T4; echo $?` → the lines of C1, C2, C4 and C5 in that order, each ending in its seconds (C3 `skipped-no-subject`), the aggregate line, then `3`; `gate chunk M1-P1-T4 --serial; echo $?` → the same lines and `3`
+  tools/gate.test.ts > gate chunk, its members side by side > prints the lines in member order at the end, each member that ran ending in its seconds, then the aggregate
+  tools/gate.test.ts > gate chunk --serial > prints the lines side by side prints, each member that ran with its seconds, and exits as it does
+
+example: `threshold up --seed 7 --fixtures tests/fixtures/games/poke` → the ready line ends `8 games, 0 refused`, as with `--fixtures poke`; `threshold up --fixtures tests/break/nowhere; echo $?` → one line that names `tests/break/nowhere`, an exit that is not 0, and no server left running
+  tests/processes/fixtures-by-path.test.ts > threshold up --fixtures, given the path of a folder > the path of a fixture: the ready line ends with 8 games, 0 refused, as with its name
+  tests/processes/fixtures-by-path.test.ts > threshold up --fixtures, given the path of a folder > a path that leads nowhere ends up with one line that names it, an exit code that is not 0, and no server

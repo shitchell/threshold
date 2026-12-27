@@ -209,6 +209,15 @@ describe('report', () => {
     expect(lines[1]).toContain('rerun: rerun 1');
     expect(lines.join('\n')).not.toContain('failure 4');
   });
+
+  it('ends the line of a member that ran in its seconds, to one decimal', () => {
+    expect(report('C1', { state: 'pass', detail: '22 files · 0 errors', failures: [] }, 14.26)).toEqual(['C1 types  pass  22 files · 0 errors · 14.3 s']);
+    expect(report('C2', many, 0)[0]).toBe('C2 unit  FAIL  5 failed · 0.0 s');
+  });
+
+  it('gives no seconds to a member that did not run', () => {
+    expect(report('C3', noSubject)[0]).toBe('C3 scenarios  skipped-no-subject  ');
+  });
 });
 
 describe('tested', () => {

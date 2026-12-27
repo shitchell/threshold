@@ -21,6 +21,17 @@ const misuse = (what: string): Checked => ({ lines: [`usage: threshold check [ga
 /** A name may be a Game's id when it is one word: with a separator in it, or as `.` or `..`, it is a path and nothing else. */
 const isId = (name: string): boolean => basename(name) === name && name !== '.' && name !== '..';
 
+/**
+ * The one reading of "a Game's name or its path": the folder that `name` names — by its id, a folder of `games`, or
+ * by the path of its folder, read from `cwd`. A path is never looked for under `games`, and one word that is no id
+ * there is a folder of `cwd`. Where neither holds a game file, what to say of it.
+ */
+export function gameFolder(name: string, games: string, cwd: string): { folder: string } | { refused: string } {
+  const folder = (isId(name) ? [join(games, name), resolve(cwd, name)] : [resolve(cwd, name)]).find((each) => existsSync(join(each, 'game.ts')));
+  if (folder !== undefined) return { folder };
+  return { refused: isId(name) ? `no Game ${JSON.stringify(name)} · did you mean ${nearest(name, gameFolders(games).map((each) => basename(each)))}?` : `no game.ts in ${resolve(cwd, name)}` };
+}
+
 /** A Game that does not compile is refused before the loader's own steps, whatever they go on to say. */
 function withErrors(loaded: Loaded, errors: string[]): Loaded {
   const reasons = errors.map((message) => ({ code: 'type-error', message, hint: 'the compiler holds a Game to the contract' }));
@@ -44,14 +55,13 @@ export async function check(args: string[], cwd: string): Promise<Checked> {
   const settings = withSet(set);
   if ('refused' in settings) return misuse(settings.refused);
 
-  const all = gameFolders(join(root, 'games'));
   const folders: string[] = [];
   for (const name of named) {
-    const folder = (isId(name) ? [join(root, 'games', name), resolve(cwd, name)] : [resolve(cwd, name)]).find((each) => existsSync(join(each, 'game.ts')));
-    if (folder === undefined) return misuse(isId(name) ? `no Game ${JSON.stringify(name)} · did you mean ${nearest(name, all.map((each) => basename(each)))}?` : `no game.ts in ${resolve(cwd, name)}`);
-    folders.push(folder);
+    const found = gameFolder(name, join(root, 'games'), cwd);
+    if ('refused' in found) return misuse(found.refused);
+    folders.push(found.folder);
   }
-  const checked = named.length === 0 ? all : folders;
+  const checked = named.length === 0 ? gameFolders(join(root, 'games')) : folders;
 
   const errors = compile(checked.map((folder) => join(folder, 'game.ts')), join(root, 'games/tsconfig.json'));
   const loaded: Loaded[] = [];

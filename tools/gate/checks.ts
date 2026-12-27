@@ -160,8 +160,9 @@ export function verdict(results: Result[]): { word: 'pass' | 'FAIL' | 'skipped';
   return skipped > 0 ? { word: 'skipped', exit: 3, failed, skipped } : { word: 'pass', exit: 0, failed, skipped };
 }
 
-/** A member's line, then at most three of its failures, each with the command that reruns it. */
-export function report(id: string, result: Result): string[] {
-  const line = `${id} ${names[id]}  ${result.state === 'fail' ? 'FAIL' : result.state}  ${result.detail}`;
+/** A member's line — ending in the seconds it ran for, where it ran — then at most three of its failures, each with the command that reruns it. */
+export function report(id: string, result: Result, seconds?: number): string[] {
+  const took = seconds === undefined ? '' : ` · ${seconds.toFixed(1)} s`;
+  const line = `${id} ${names[id]}  ${result.state === 'fail' ? 'FAIL' : result.state}  ${result.detail}${took}`;
   return [line, ...result.failures.slice(0, 3).map((failure) => `   → ${failure.what}   rerun: ${failure.rerun}`)];
 }

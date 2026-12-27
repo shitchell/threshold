@@ -2,16 +2,36 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileS
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, committedTree, emptyFolder, git, removeFolders, scratchTree, type Reply } from './gate/scratch';
+import { call, committedTree, emptyFolder, git, removeFolders, scratchTree, type Printed, type Reply } from './gate/scratch';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 
 const block = '## FRICTION M1-02\nused: none\nraw: 0\n- none';
 const later = '## FRICTION M1-03\nused: none\nraw: 2\n- [docs] 1 call · tool: PLAN · did: read the entry twice · wanted: the folder named';
-const misuses = [[], ['chunk'], ['chunk', '../M1-02'], ['chunk', 'held', '--cold'], ['phase', 'M1-02'], ['friction', 'nope'], ['nope', 'M1-02'], ['test'], ['test', '-t', 'double'], ['test', 'src', '-t'], ['test', 'src', '--watch'], ['test', '']];
+const misuses = [[], ['chunk'], ['chunk', '../M1-02'], ['chunk', 'held', '--cold'], ['phase', 'M1-02'], ['friction', 'nope'], ['nope', 'M1-02'], ['test'], ['test', '-t', 'double'], ['test', 'src', '-t'], ['test', 'src', '--watch'], ['test', ''], ['chunk', 'held', '--serial', '--serial'], ['friction', 'M9-P0', '--serial']];
 
 const memberLine = (reply: Reply, id: string): string => reply.lines.find((line) => line.startsWith(`${id} `)) ?? '';
 const baseline = (root: string): unknown => JSON.parse(readFileSync(join(root, '.ai/gate-baseline.json'), 'utf8'));
+
+/** The member lines a call wrote as each member ended, in the order they ended. */
+const ended = (reply: Reply): string[] => reply.lines.filter((line) => line.startsWith('ended: ')).map((line) => line.slice('ended: '.length));
+const seconds = / · \d+\.\d s$/;
+/** What a call printed, with the seconds taken off each line: what the two schedules must agree on for one tree. */
+const timeless = (reply: Printed): string[] => reply.out.map((line) => line.replace(seconds, ''));
+/** The members and the last lines of what a call printed, each by its first two letters: a failure's own lines are left out. */
+const shape = (reply: Printed): string[] => reply.out.filter((line) => !line.startsWith(' ')).map((line) => line.slice(0, 2));
+
+/**
+ * A tree in which one member fails and another ends by throwing, while C2 runs on: a type error for C1, and for C4 a
+ * file where it reads the folder of the Games.
+ */
+function treeOfTwoLosses(): string {
+  const root = scratchTree();
+  writeFileSync(join(root, 'src/wrong.ts'), "export const wrong: number = 'a word';\n");
+  writeFileSync(join(root, 'tools/gate.subjects.json'), '{ "C3": false, "C4": true, "P3": false }');
+  writeFileSync(join(root, 'games'), 'a file, where C4 reads a folder\n');
+  return root;
+}
 
 /** A tree with the subjects file and nothing else: no package is installed in it. */
 function bareTree(): string {
@@ -104,7 +124,7 @@ function treeWith(name: string, spec: string, test: string): string {
 
 /** Every real call of `gate` these tests read, made once and side by side: most run `tsc` and Vitest over a tree. */
 async function everyCall() {
-  const trees = { plain: scratchTree(), held: scratchTree(), ghost: scratchTree(), refusing: emptyFolder(), filing: emptyFolder() };
+  const trees = { plain: scratchTree(), held: scratchTree(), ghost: scratchTree(), refusing: emptyFolder(), filing: emptyFolder(), series: scratchTree(), lost: treeOfTwoLosses() };
   const reported = { green: committedTree(packaged), mixed: committedTree({ ...packaged, 'src/five.spec.ts': five, 'src/unloaded.spec.ts': unloaded, 'src/stray.spec.ts': stray }) };
   const clients = { homed: treeWithClient(), unhomed: treeWithClient(), tested: treeWithClient() };
   const caller = { home: emptyFolder(), temporary: emptyFolder(), state: emptyFolder(), homeOfTest: emptyFolder() };
@@ -123,6 +143,12 @@ async function everyCall() {
     call('gate', ['chunk', 'held'], { root: clients.homed, env: { THRESHOLD_HOME: caller.home, TMPDIR: caller.temporary } }),
     call('gate', ['chunk', 'held'], { root: clients.unhomed, env: { THRESHOLD_HOME: undefined, XDG_STATE_HOME: caller.state } }),
     call('gate', ['test', 'src/starts.spec.ts'], { root: clients.tested, env: { THRESHOLD_HOME: caller.homeOfTest } }),
+  ]);
+  const scheduled = Promise.all([
+    call('gate', ['chunk', 'held', '--accept', '--serial'], { root: trees.series }),
+    call('gate', ['chunk', 'held', '--accept'], { root: trees.lost }),
+    call('gate', ['chunk', 'held', '--serial', '--accept'], { root: trees.lost }),
+    call('gate', ['phase', 'M9-P0', '--serial'], { root: trees.plain }),
   ]);
   const filed = async (): Promise<Reply> => {
     const first = await call('gate', ['friction', 'M1-P0'], { root: trees.filing, input: `## RESULT M1-02 · implementer\nstatus: done\n\n${block}\n` });
@@ -144,7 +170,9 @@ async function everyCall() {
   ]);
   const [green, named, unnamed, nowhere, red, notLoaded, ended, unstarted] = await tested;
   const [homed, unhomed, homedTest] = await started;
+  const [series, lostBeside, lostSeries, phaseSeries] = await scheduled;
   return {
+    ...{ series, lostBeside, lostSeries, phaseSeries },
     ...{ trees, held, heldAccepted, ghost, bare, strayed, twinned, phase, unlisted, refused, filedFirst, misused },
     report: { trees: reported, green, named, unnamed, nowhere, red, notLoaded, ended, unstarted },
     client: { trees: clients, caller, homed, unhomed, homedTest },
@@ -162,8 +190,8 @@ afterAll(removeFolders);
 describe('gate chunk', () => {
   describe('on a tree whose types, tests and list all hold', () => {
     it('prints one line for each of C1 to C5, then the aggregate', () => {
-      expect(ran.held.lines.map((line) => line.slice(0, 2))).toEqual(['C1', 'C2', 'C3', 'C4', 'C5', 'ga']);
-      expect(ran.held.lines.at(-1)).toContain('gate chunk held: skipped · 0 of 5 failed · 2 skipped');
+      expect(ran.held.out.map((line) => line.slice(0, 2))).toEqual(['C1', 'C2', 'C3', 'C4', 'C5', 'ga']);
+      expect(ran.held.out.at(-1)).toContain('gate chunk held: skipped · 0 of 5 failed · 2 skipped');
     });
 
     it('reports C1, C2 and C5 as pass, each with its numbers', () => {
@@ -188,7 +216,7 @@ describe('gate chunk', () => {
     it('raises the baseline to the count that ran, when asked to accept', () => {
       expect(ran.heldAccepted.code).toBe(3);
       expect(baseline(ran.trees.held)).toEqual({ C2: { run: 3 } });
-      expect(ran.heldAccepted.lines.at(-1)).toContain('1 → 3');
+      expect(ran.heldAccepted.out.at(-1)).toContain('1 → 3');
     });
   });
 
@@ -204,7 +232,7 @@ describe('gate chunk', () => {
     });
 
     it('does not raise the baseline, even when asked to accept', () => {
-      expect(ran.ghost.lines.at(-1)).toContain('baseline stays 1');
+      expect(ran.ghost.out.at(-1)).toContain('baseline stays 1');
       expect(baseline(ran.trees.ghost)).toEqual({ C2: { run: 1 } });
     });
   });
@@ -245,9 +273,72 @@ describe('gate chunk', () => {
   });
 });
 
+describe('gate chunk, its members side by side', () => {
+  it('writes the line of each member that ran when that member ends, C5 after C2, whose report it reads', () => {
+    const order = ended(ran.held).map((line) => line.slice(0, 2));
+    expect([...order].sort()).toEqual(['C1', 'C2', 'C5']);
+    expect(order.indexOf('C2')).toBeLessThan(order.indexOf('C5'));
+    for (const line of ended(ran.held)) expect(ran.held.out).toContain(line);
+  });
+
+  it('prints the lines in member order at the end, each member that ran ending in its seconds, then the aggregate', () => {
+    expect(shape(ran.held)).toEqual(['C1', 'C2', 'C3', 'C4', 'C5', 'ga']);
+    for (const id of ['C1', 'C2', 'C5']) expect(memberLine(ran.held, id)).toMatch(seconds);
+    for (const id of ['C3', 'C4']) expect(memberLine(ran.held, id)).not.toMatch(seconds);
+  });
+
+  it('keeps what it writes as members end out of what it prints', () => {
+    expect(ran.held.out.filter((line) => line.startsWith('ended: '))).toEqual([]);
+    expect(ran.held.lines).toHaveLength(ran.held.out.length + 3);
+  });
+});
+
+describe('gate chunk --serial', () => {
+  it('runs the members one after another: each ends before the next starts, in member order', () => {
+    expect(ended(ran.series).map((line) => line.slice(0, 2))).toEqual(['C1', 'C2', 'C5']);
+  });
+
+  it('prints the lines side by side prints, each member that ran with its seconds, and exits as it does', () => {
+    expect(timeless(ran.series)).toEqual(timeless(ran.heldAccepted));
+    expect(memberLine(ran.series, 'C2')).toMatch(seconds);
+    expect(ran.series.code).toBe(ran.heldAccepted.code);
+  });
+
+  it('raises the baseline where side by side does, when asked to accept', () => {
+    expect(baseline(ran.trees.series)).toEqual(baseline(ran.trees.held));
+    expect(ran.series.out.at(-1)).toContain('1 → 3');
+  });
+});
+
+describe('gate chunk, when one member fails and another ends by throwing while the others still run', () => {
+  it('reports the one as FAIL with its numbers, and the other as FAIL with what it threw', () => {
+    expect(memberLine(ran.lostBeside, 'C1')).toContain('C1 types  FAIL  3 files · 1 errors');
+    expect(memberLine(ran.lostBeside, 'C4')).toContain('C4 load  FAIL  it ended by throwing: ENOTDIR');
+  });
+
+  it('misses the line of no member at the end, and exits 1', () => {
+    expect(shape(ran.lostBeside)).toEqual(['C1', 'C2', 'C3', 'C4', 'C5', 'ga', 'ba']);
+    expect(memberLine(ran.lostBeside, 'C2')).toContain('C2 unit  pass  3 run (baseline 1)');
+    expect(memberLine(ran.lostBeside, 'C5')).toContain('C5 proof  pass  2 of 2 lines');
+    expect(ran.lostBeside.out.join('\n')).toContain('gate chunk held: FAIL · 2 of 5 failed · 1 skipped');
+    expect(ran.lostBeside.code).toBe(1);
+  });
+
+  it('gives the lines and the exit code the run in series gives', () => {
+    expect(timeless(ran.lostBeside)).toEqual(timeless(ran.lostSeries));
+    expect(ran.lostBeside.code).toBe(ran.lostSeries.code);
+    expect(ran.lostSeries.code).toBe(1);
+  });
+
+  it('does not raise the baseline when asked to accept, as in series, though more tests ran than it holds', () => {
+    for (const reply of [ran.lostBeside, ran.lostSeries]) expect(reply.out.at(-1)).toContain('baseline stays 1: the gate failed');
+    expect(baseline(ran.trees.lost)).toEqual({ C2: { run: 1 } });
+  });
+});
+
 describe('gate phase', () => {
   it('prints one line for each of P1 to P3, then the aggregate', () => {
-    expect(ran.phase.lines.map((line) => line.slice(0, 2))).toEqual(['P1', 'P2', 'P3', 'ga']);
+    expect(ran.phase.out.map((line) => line.slice(0, 2))).toEqual(['P1', 'P2', 'P3', 'ga']);
   });
 
   it('reports P1 as pass while C3 and C4 have no subject', () => {
@@ -265,8 +356,23 @@ describe('gate phase', () => {
   });
 
   it('adds P4 when it is given the home of a cold player, and reports it as skipped-no-subject', () => {
-    expect(ran.unlisted.lines.filter((line) => !line.startsWith(' ')).map((line) => line.slice(0, 2))).toEqual(['P1', 'P2', 'P3', 'P4', 'ga']);
+    expect(shape(ran.unlisted)).toEqual(['P1', 'P2', 'P3', 'P4', 'ga']);
     expect(memberLine(ran.unlisted, 'P4')).toContain('P4 cold play  skipped-no-subject');
+  });
+
+  it('writes the line of each member as it ends: those of C1 and C2 before that of P1, and that of P2 after it', () => {
+    const order = ended(ran.phase).map((line) => line.slice(0, 2));
+    expect([...order].sort()).toEqual(['C1', 'C2', 'P1', 'P2']);
+    expect(order.indexOf('P1')).toBeGreaterThan(Math.max(order.indexOf('C1'), order.indexOf('C2')));
+    expect(order.indexOf('P2')).toBeGreaterThan(order.indexOf('P1'));
+  });
+
+  it('ends the lines of P1 and P2 in their seconds, and under --serial prints the same lines and exits the same', () => {
+    for (const id of ['P1', 'P2']) expect(memberLine(ran.phase, id)).toMatch(seconds);
+    expect(memberLine(ran.phase, 'P3')).not.toMatch(seconds);
+    expect(timeless(ran.phaseSeries)).toEqual(timeless(ran.phase));
+    expect(ended(ran.phaseSeries).map((line) => line.slice(0, 2))).toEqual(['C1', 'C2', 'P1', 'P2']);
+    expect(ran.phaseSeries.code).toBe(ran.phase.code);
   });
 
   it('fails P2 for a phase that has no list, and exits 1', () => {
@@ -433,5 +539,10 @@ describe('gate, asked for something it does not do', () => {
     expect(ran.misused[at]?.code).toBe(2);
     expect(ran.misused[at]?.lines).toHaveLength(1);
     expect(ran.misused[at]?.lines[0]).toContain('usage: gate');
+  });
+
+  it('names --serial in its usage line, for a chunk and for a phase', () => {
+    expect(ran.misused[0]?.lines[0]).toContain('gate chunk <id> [--accept] [--serial]');
+    expect(ran.misused[0]?.lines[0]).toContain('gate phase <phase> [--cold <home>] [--serial]');
   });
 });

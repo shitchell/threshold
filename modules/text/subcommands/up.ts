@@ -6,7 +6,7 @@ import { forgetStarted, readStarted, writeStarted } from '../files';
 import { UsageError, count, parse, type Io } from '../io';
 import { running } from '../process';
 
-export const card = 'up [--seed N] [--clock manual] [--games a,b] [--fixtures a,b]   start a server for this home in the background, on a free port, with all of games/ or the Games named, and test fixtures; print its address';
+export const card = 'up [--seed N] [--clock manual] [--games a,b] [--fixtures a,b]   start a server for this home in the background, on a free port, with all of games/ or the Games named, and test fixtures (each an id or a folder\'s path); print its address';
 
 const threshold = fileURLToPath(new URL('../../../bin/threshold', import.meta.url));
 

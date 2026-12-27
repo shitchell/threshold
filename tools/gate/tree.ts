@@ -1,4 +1,4 @@
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
@@ -42,45 +42,72 @@ const firstLine = (message: string | undefined): string =>
 /** What a run's `broken` begins with when Vitest ended without a report: it found no test file, or it did not get that far. */
 export const noReport = 'vitest wrote no report';
 
+/** One Vitest run to make: what Vitest is started with, and what its report says once it has ended — nothing, if it did not start. */
+function asked(named: string | undefined, files: string[], tree: string): { args: string[]; ended: (started: { exit: number | null } | undefined) => Ran | undefined } {
+  const folder = mkdtempSync(join(tmpdir(), 'gate-run-'));
+  const out = join(folder, 'report.json');
+  const filter = named === undefined ? [] : ['-t', named.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')];
+  const ended = (started: { exit: number | null } | undefined): Ran | undefined => {
+    const report = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Report) : undefined;
+    rmSync(folder, { recursive: true });
+    if (started === undefined) return undefined;
+    const run: Ran = { tests: [], broken: [], exit: started.exit, said: new Map() };
+    if (report === undefined) return { ...run, broken: [`${noReport} (exit ${started.exit})`] };
+    for (const file of report.testResults) {
+      const path = relative(tree, file.name);
+      for (const test of file.assertionResults) {
+        const id = [path, ...test.ancestorTitles, test.title].join(' > ');
+        const status: Status = test.status === 'passed' || test.status === 'failed' ? test.status : 'skipped';
+        run.tests.push({ id, status });
+        if (status === 'failed') run.said.set(id, firstLine(test.failureMessages?.[0]));
+      }
+      if (file.status === 'failed' && !file.assertionResults.some((test) => test.status === 'failed')) run.broken.push(`${path}: ${firstLine(file.message)}`);
+    }
+    return run;
+  };
+  return { args: ['run', '--root', tree, '--reporter=json', `--outputFile=${out}`, ...filter, ...files], ended };
+}
+
 /**
  * Runs Vitest over the tree, or over the copy of it at `tree` — only the tests whose name holds `named`, when it is
  * given, and only the test files whose path holds one of `files`, when there are any. Nothing, if Vitest did not start.
  */
 export function vitest(named?: string, files: string[] = [], tree = root): Ran | undefined {
-  const folder = mkdtempSync(join(tmpdir(), 'gate-run-'));
-  const out = join(folder, 'report.json');
-  const filter = named === undefined ? [] : ['-t', named.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')];
-  const ran = spawnSync(at('node_modules/.bin/vitest'), ['run', '--root', tree, '--reporter=json', `--outputFile=${out}`, ...filter, ...files], { cwd: tree, stdio: 'ignore' });
-  const report = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Report) : undefined;
-  rmSync(folder, { recursive: true });
-  if (ran.error !== undefined) return undefined;
-  const run: Ran = { tests: [], broken: [], exit: ran.status, said: new Map() };
-  if (report === undefined) return { ...run, broken: [`${noReport} (exit ${ran.status})`] };
-  for (const file of report.testResults) {
-    const path = relative(tree, file.name);
-    for (const test of file.assertionResults) {
-      const id = [path, ...test.ancestorTitles, test.title].join(' > ');
-      const status: Status = test.status === 'passed' || test.status === 'failed' ? test.status : 'skipped';
-      run.tests.push({ id, status });
-      if (status === 'failed') run.said.set(id, firstLine(test.failureMessages?.[0]));
-    }
-    if (file.status === 'failed' && !file.assertionResults.some((test) => test.status === 'failed')) run.broken.push(`${path}: ${firstLine(file.message)}`);
-  }
-  return run;
+  const { args, ended } = asked(named, files, tree);
+  const started = spawnSync(at('node_modules/.bin/vitest'), args, { cwd: tree, stdio: 'ignore' });
+  return ended(started.error === undefined ? { exit: started.status } : undefined);
 }
 
-let whole: { run: Ran | undefined } | undefined;
+/**
+ * Runs a program of the tree to its end without holding this process still, so that members run beside one another.
+ * What it gave: its exit status — nothing when a signal ended it — and what it printed. Nothing at all, if it did not start.
+ */
+export function ran(program: string, args: string[]): Promise<{ status: number | null; stdout: string; stderr: string } | undefined> {
+  return new Promise((resolve) => {
+    const child = spawn(at(program), args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    let [stdout, stderr] = ['', ''];
+    child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
+    child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));
+    child.on('error', () => resolve(undefined));
+    child.on('close', (status) => resolve({ status, stdout, stderr }));
+  });
+}
+
+let whole: Promise<Ran | undefined> | undefined;
 
 /** The run of every test of the tree, made once for all the members that read it. */
-export function tests(): Ran | undefined {
-  whole ??= { run: vitest() };
-  return whole.run;
+export function tests(): Promise<Ran | undefined> {
+  if (whole === undefined) {
+    const { args, ended } = asked(undefined, [], root);
+    whole = ran('node_modules/.bin/vitest', args).then((started) => ended(started && { exit: started.status }));
+  }
+  return whole;
 }
 
 export const noVitest: Result = { state: 'skipped-no-vitest', detail: 'node_modules/.bin/vitest did not start · pnpm install --frozen-lockfile', failures: [] };
 
 /** What one acceptance list proves: each of its lines names tests that ran and passed in this run. */
-export function listed(list: string): Result {
-  const run = tests();
+export async function listed(list: string): Promise<Result> {
+  const run = await tests();
   return run === undefined ? noVitest : proof(list, readList(read(`tests/acceptance/${list}`) ?? ''), run);
 }

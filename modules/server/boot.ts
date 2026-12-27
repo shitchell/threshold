@@ -2,7 +2,7 @@ import { basename, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ConfigError } from './config';
 import { diagnosticList, type DiagnosticList } from './diagnostics';
-import { gameFolders, loadAll, stopsBoot, type Loaded, type LoaderSettings } from './loader';
+import { gameFolder, gameFolders, loadAll, stopsBoot, type Loaded, type LoaderSettings } from './loader';
 import { nearest } from './loader/nearest';
 import { host, type Host } from './spines';
 
@@ -17,7 +17,10 @@ export interface Catalogue {
   diagnostics: DiagnosticList;
 }
 
-/** Which Games a server is started with: `games` narrows `games/` to the ids it names, and `fixtures` adds from `tests/fixtures/games/`. */
+/**
+ * Which Games a server is started with: `games` narrows `games/` to the ids it names, and `fixtures` adds test Games,
+ * each by its id under `tests/fixtures/games/` or by the path of its folder.
+ */
 export interface Which {
   games?: string[] | undefined;
   fixtures?: string[] | undefined;
@@ -31,6 +34,18 @@ function folders(within: string, names: string[] | undefined, option: string): s
     const folder = all.find((each) => basename(each) === name);
     if (folder !== undefined) return folder;
     throw new ConfigError(`${option} names ${JSON.stringify(name)}, and ${within}/ has no such Game · did you mean ${nearest(name, all.map((each) => basename(each)))}?`);
+  });
+}
+
+/**
+ * The folder of each fixture Game a start names, as `threshold check` reads a Game's name: an id of
+ * `tests/fixtures/games/`, or the path of its folder from `cwd`. One that leads to no game file stops the start.
+ */
+export function fixtureFolders(named: string[], cwd: string): string[] {
+  return named.map((name) => {
+    const found = gameFolder(name, join(root, 'tests/fixtures/games'), cwd);
+    if ('folder' in found) return found.folder;
+    throw new ConfigError(`--fixtures names ${JSON.stringify(name)}: ${found.refused}`);
   });
 }
 
@@ -52,7 +67,7 @@ export function once(named: string[]): string[] {
 /** Loads the Games a server is started with, each accepted or refused by itself, and finds the spines of each. */
 export async function catalogue(which: Which, settings: LoaderSettings): Promise<Catalogue> {
   const diagnostics = diagnosticList();
-  const named = once([...folders('games', which.games, '--games'), ...folders('tests/fixtures/games', which.fixtures ?? [], '--fixtures')]);
+  const named = once([...folders('games', which.games, '--games'), ...fixtureFolders(which.fixtures ?? [], process.cwd())]);
   const games = await loadAll(named, settings, diagnostics);
   if (stopsBoot(games, settings)) {
     const refused = games.filter((game) => !game.accepted).map((game) => game.id);
