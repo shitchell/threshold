@@ -65,7 +65,9 @@ describe('a Room is shared by its code', () => {
     const { threshold } = world({ fixtures });
     const code = codeOf(await threshold('do', '--as', 'ada', 'enter poke'));
     await threshold('do', '--as', 'bo', `enter ${code}`);
-    expect(hall(await threshold('look', '--as', 'ada'))).toContain('bo');
+    const reply = await threshold('look', '--as', 'ada');
+    expect(hall(reply)).toContain(`poke ${code}`);
+    expect(hall(reply)).toContain('bo');
   });
 
   it('a code typed in small letters is that code', async () => {
@@ -120,7 +122,9 @@ describe('how long a Room is kept', () => {
     const code = codeOf(await threshold('do', '--as', 'ada', 'enter tables'));
     await threshold('do', '--as', 'bo', `enter ${code}`);
     await threshold('do', '--as', 'ada', 'leave');
-    expect(codeOf(await threshold('do', '--as', 'ada', `enter ${code}`))).toBe(code);
+    const back = await threshold('do', '--as', 'ada', `enter ${code}`);
+    expect(back.code).toBe(0);
+    expect(hall(back)).toContain(`tables ${code} · here: bo · ada (you)`);
   });
 
   it('forever: its code is that Room after everyone has left', async () => {
