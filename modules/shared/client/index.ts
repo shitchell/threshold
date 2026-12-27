@@ -1,1 +1,170 @@
-export {};
+import { PROTOCOL, decode, encode, type ClientMessage, type Frame, type Message, type ServerMessage } from '../wire';
+
+/** Who is told what a socket receives. */
+export interface Listener {
+  frame(frame: Frame): void;
+  /** Called once, when the other end is gone. */
+  closed(): void;
+}
+
+/** One end of a connection. What carries it — a WebSocket, or memory — is its maker's business. */
+export interface Socket {
+  send(frame: Frame): void;
+  close(): void;
+  /** Hands `to` every frame in order, those that came before this call included. */
+  listen(to: Listener): void;
+}
+
+/** Holds what a socket receives until someone listens. A transport pushes into it. */
+export class Inbox {
+  private readonly waiting: Frame[] = [];
+  private ended = false;
+  private to: Listener | undefined;
+
+  push(frame: Frame): void {
+    if (this.ended) return;
+    if (this.to === undefined) this.waiting.push(frame);
+    else this.to.frame(frame);
+  }
+
+  end(): void {
+    if (this.ended) return;
+    this.ended = true;
+    this.to?.closed();
+  }
+
+  listen(to: Listener): void {
+    this.to = to;
+    for (const frame of this.waiting.splice(0)) to.frame(frame);
+    if (this.ended) to.closed();
+  }
+}
+
+/** The part of a WebSocket this module uses: a browser's own, and the `ws` package's, both have it. */
+export interface WebSocketLike {
+  binaryType: string;
+  readonly readyState: number;
+  /** `any`, because each WebSocket types its own events. */
+  onmessage: ((event: any) => void) | null;
+  onclose: ((event: any) => void) | null;
+  send(data: string | Uint8Array): void;
+  close(): void;
+}
+
+const OPEN = 1;
+
+/** A WebSocket as a socket. */
+export function overWebSocket(ws: WebSocketLike): Socket {
+  const inbox = new Inbox();
+  ws.binaryType = 'arraybuffer';
+  ws.onmessage = (event: { data: string | ArrayBuffer }) =>
+    inbox.push(typeof event.data === 'string' ? event.data : new Uint8Array(event.data));
+  ws.onclose = () => inbox.end();
+  return {
+    send: (frame) => {
+      if (ws.readyState === OPEN) ws.send(frame);
+    },
+    close: () => ws.close(),
+    listen: (to) => inbox.listen(to),
+  };
+}
+
+type FromServer<Type extends ServerMessage['type']> = Extract<ServerMessage, { type: Type }>;
+type Hello = Extract<ClientMessage, { type: 'hello' }>;
+
+/** There is no connection, or it ended. Its message is plain words. */
+export class ConnectionError extends Error {}
+
+/** How one request ended: its `done`, and what the server sent between the request and it. */
+export interface Reply {
+  done: FromServer<'done'>;
+  received: ServerMessage[];
+}
+
+/** A welcomed connection: one surface of one session. */
+export interface Session {
+  readonly welcome: FromServer<'welcome'>;
+  /** The view last sent, if any. */
+  view(): FromServer<'view'> | undefined;
+  /** The command list last sent, if any. */
+  commands(): FromServer<'commands'> | undefined;
+  /** Sends the message `make` builds around the next `seq`, and waits for the `done` that closes it. */
+  request(make: (seq: number) => ClientMessage): Promise<Reply>;
+  close(): void;
+}
+
+/** Says hello over `socket`, and gives the session once the server has welcomed it. */
+export function connect(socket: Socket, who: Pick<Hello, 'session' | 'name' | 'surface'>, protocol = PROTOCOL): Promise<Session> {
+  return new Promise((resolve, reject) => {
+    const open = new Map<number, { received: ServerMessage[]; settle(reply: Reply): void; fail(error: Error): void }>();
+    let view: FromServer<'view'> | undefined;
+    let commands: FromServer<'commands'> | undefined;
+    let seq = 0;
+    let ended: ConnectionError | undefined;
+
+    const end = (error: ConnectionError) => {
+      if (ended !== undefined) return;
+      ended = error;
+      reject(error);
+      for (const request of open.values()) request.fail(error);
+      open.clear();
+    };
+    const between = (message: ServerMessage) => {
+      for (const request of open.values()) request.received.push(message);
+    };
+
+    const session = (welcome: FromServer<'welcome'>): Session => ({
+      welcome,
+      view: () => view,
+      commands: () => commands,
+      request: (make) =>
+        new Promise((settle, fail) => {
+          if (ended !== undefined) return fail(ended);
+          seq += 1;
+          open.set(seq, { received: [], settle, fail });
+          socket.send(encode(make(seq)));
+        }),
+      close: () => {
+        socket.close();
+        end(new ConnectionError('this client closed the connection'));
+      },
+    });
+
+    socket.listen({
+      frame: (frame) => {
+        let message: Message;
+        try {
+          message = decode(frame);
+        } catch (error) {
+          socket.close();
+          return end(new ConnectionError(`the server sent what this client cannot read: ${(error as Error).message}`));
+        }
+        switch (message.type) {
+          case 'welcome':
+            return resolve(session(message));
+          case 'bye':
+            return end(new ConnectionError(`the server ended the connection: ${message.reason}`));
+          case 'done': {
+            const request = open.get(message.re);
+            open.delete(message.re);
+            return request?.settle({ done: message, received: request.received });
+          }
+          case 'view':
+            view = message;
+            return between(message);
+          case 'commands':
+            commands = message;
+            return between(message);
+          case 'card':
+          case 'event':
+          case 'ask':
+          case 'diagnostics':
+            return between(message);
+        }
+      },
+      closed: () => end(new ConnectionError('the server closed the connection')),
+    });
+
+    socket.send(encode({ type: 'hello', protocol, ...who }));
+  });
+}

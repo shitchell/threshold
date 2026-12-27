@@ -2,6 +2,8 @@
 # Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
 
 two named text clients join a running server's hub, and each reply ends with the commands possible now · M1-07
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > ada joins: a hall that names her, a last line of commands, exit code 0
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > bo joins from a second process: the hall names ada and bo
 
 a typed line is matched to a command by id, name, letter or unique prefix, and a miss names the nearest word · M1-08
 

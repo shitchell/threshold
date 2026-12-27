@@ -1,0 +1,65 @@
+import { spawn } from 'node:child_process';
+import { mkdirSync, openSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { forgetStarted, readStarted, writeStarted } from '../files';
+import { UsageError, count, parse, type Io } from '../io';
+import { alive } from '../process';
+
+export const card = 'up [--seed N] [--clock manual]   start a server for this home in the background, on a free port; print its address';
+
+const threshold = fileURLToPath(new URL('../../../bin/threshold', import.meta.url));
+
+export default async function (args: string[], io: Io): Promise<number> {
+  const { options, rest } = parse(args, { options: ['--seed', '--clock'] });
+  if (rest.length > 0) throw new UsageError(`threshold ${card.split('   ')[0]}`);
+  if (options['--seed'] !== undefined) count('--seed', options['--seed']);
+
+  const running = readStarted(io.home);
+  if (running !== undefined && alive(running.pid)) {
+    throw new UsageError(`a server is already up for this home: ${running.url} · pid ${running.pid}. Stop it with threshold down, or use another THRESHOLD_HOME.`);
+  }
+  forgetStarted(io.home);
+  mkdirSync(io.home, { recursive: true });
+
+  const logFile = join(io.home, 'server.log');
+  const before = readLog(logFile).length;
+  const passed = Object.entries(options).flatMap(([option, value]) => [option, value]);
+  const server = spawn(threshold, ['serve', '--dev', ...passed], {
+    detached: true,
+    stdio: ['ignore', 'pipe', openSync(logFile, 'a')],
+    env: { ...process.env, THRESHOLD_HOME: io.home },
+  });
+
+  const says = server.stdout;
+  if (says === null) throw new Error('the server was started with no pipe to say it is ready on');
+  const said = await new Promise<string | undefined>((ready) => {
+    let heard = '';
+    says.setEncoding('utf8').on('data', (chunk: string) => {
+      heard += chunk;
+      if (heard.includes('\n')) ready(heard.slice(0, heard.indexOf('\n')));
+    });
+    server.once('exit', () => ready(undefined));
+    server.once('error', () => ready(undefined));
+  });
+  const started = /^serving (\S+) · pid (\d+) · (.*)$/.exec(said ?? '');
+  if (started === null) {
+    io.err(`the server did not start: ${readLog(logFile).slice(before).trim() || said || 'it said nothing'}`);
+    return 2;
+  }
+
+  const [, url = '', pid = '', startedWith = ''] = started;
+  writeStarted(io.home, { url, pid: Number(pid) });
+  says.destroy();
+  server.unref();
+  io.out(`up ${url} · pid ${pid} · ${startedWith}`);
+  return 0;
+}
+
+function readLog(file: string): string {
+  try {
+    return readFileSync(file, 'utf8');
+  } catch {
+    return '';
+  }
+}
