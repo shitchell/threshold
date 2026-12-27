@@ -1,0 +1,27 @@
+# The Check line of M1-08 in docs/v0/PLAN.md, one clause to a paragraph, each with the tests that prove it.
+
+`pnpm vitest run modules/shared/units modules/shared/commands modules/shared/words modules/shared/view` → passes
+  modules/shared/words/words.test.ts > a piece says its words from its own file, found by its family and its name
+  modules/shared/words/words.test.ts > a name that is not a plain word is never looked up, so no name reaches a file outside the registry
+  modules/shared/view/view.test.ts > a block kind with no file has no schema: the call fails and names the kind
+  modules/shared/view/view.test.ts > a kind that is not a plain word is never looked up, so no kind off the wire reaches a file outside the registry
+
+including: `guess sat` matches choice `B` of Jupiter, Saturn, Uranus, Neptune
+  modules/shared/commands/commands.test.ts > a typed line is matched to a command > guess sat matches choice B of Jupiter, Saturn, Uranus, Neptune
+
+`guess s` among Saturn and Six is refused with both names
+  modules/shared/commands/commands.test.ts > a typed line that matches nothing is refused, and the refusal teaches > guess s among Saturn and Six is refused with both names
+
+`gues b` answers `did you mean guess?`
+  modules/shared/commands/commands.test.ts > a typed line that matches nothing is refused, and the refusal teaches > gues b answers did you mean guess?
+
+`'10min'` is 600 seconds
+  modules/shared/units/units.test.ts > '10min' is 600 seconds
+
+1.8 m prints `1.8 m` and, for an imperial viewer, `5 ft 11 in`
+  modules/shared/units/units.test.ts > 1.8 m prints 1.8 m
+  modules/shared/units/units.test.ts > for an imperial viewer 1.8 m prints 5 ft 11 in
+
+a registered piece with no words turns the registry test red
+  modules/shared/words/words.test.ts > every registered piece has words
+  modules/shared/words/words.test.ts > a registered piece with no words turns the registry test red

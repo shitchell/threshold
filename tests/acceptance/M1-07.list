@@ -1,0 +1,29 @@
+# The Check lines of M1-07, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold up --seed 7` → one line: `up ws://127.0.0.1:<port> · pid <n> · seed 7 · … store memory (a restart forgets everything) …`
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > up prints one line: the address, the pid, the seed it was given, and that the store is memory
+  modules/text/client.test.ts > what a server was started with, as a traveler meets it > the same seed gives the hub the same join code, and another seed another
+
+`threshold do --as ada look; echo $?` → a hall block that names ada; the last line starts `commands:`; `0`. Then `threshold do --as bo look` → the hall names ada and bo
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > ada joins: a hall that names her, a last line of commands, exit code 0
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > bo joins from a second process: the hall names ada and bo
+  modules/text/client.test.ts > the text client, one command a call, against a server in the same process > the first use of a name joins the hub: the hall names that traveler, the last line is the command list, and the exit code is 0
+  modules/text/client.test.ts > the text client, one command a call, against a server in the same process > a second name joins the same hall, which then names both; the first reply named only the first
+  modules/text/client.test.ts > the text client, one command a call, against a server in the same process > a name used twice is one traveler: its profile holds the session, and the hall names it once
+
+`threshold do --as ada dance; echo $?` → one line with the reason; `1`
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > a word that is no command is refused in one line with the reason, exit code 1
+  modules/text/client.test.ts > the text client, one command a call, against a server in the same process > a word that is no command here is refused in one line that names it and says what is possible, and the exit code is 1
+
+`THRESHOLD_HOME=$(mktemp -d) threshold up` → a second server on another port while the first runs
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > a second home runs a second server on another port while the first runs
+
+`threshold help | wc -l` → at most 40; `threshold usage` → a line `used: do×… · look×… · median … lines`
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > help is at most 40 lines
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > usage prints the used: line of this home, from its real calls
+  modules/text/help.test.ts > threshold help, the tool card > is at most 40 lines, and its exit code is 0
+  modules/text/help.test.ts > threshold help, the tool card > has a line for usage
+  modules/text/client.test.ts > threshold usage > prints one line that counts each subcommand used in this home, its refusals, and the median lines a call printed
+
+`threshold down; threshold do --as ada look; echo $?` → a connection error; `2`; the pid from the first line is no longer alive
+  tests/processes/first-join.test.ts > first join, through real processes and a real socket > down stops the server: its pid is no longer alive, and the next command is a connection error with exit code 2

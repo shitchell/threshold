@@ -1,17 +1,13 @@
-import { existsSync } from 'node:fs';
-
-/** A subcommand is one file, `subcommands/<name>.ts`: its default export takes the words after its name and gives the exit code. */
-type Subcommand = (args: string[]) => number | Promise<number>;
+import { call } from './call';
+import { homeOf } from './io';
+import { open } from './socket';
 
 const [name, ...args] = process.argv.slice(2);
-const file =
-  name !== undefined && /^[a-z][a-z0-9-]*$/.test(name) ? new URL(`./subcommands/${name}.ts`, import.meta.url) : undefined;
 
-if (file !== undefined && existsSync(file)) {
-  const found = (await import(file.href)) as { default: Subcommand };
-  process.exitCode = await found.default(args);
-} else {
-  const usage = 'usage: threshold <command> [arguments]';
-  console.error(name === undefined ? usage : `${usage} · no command ${JSON.stringify(name)}`);
-  process.exitCode = 2;
-}
+process.exitCode = await call(name, args, {
+  out: (line) => console.log(line),
+  err: (line) => console.error(line),
+  home: homeOf(process.env),
+  url: process.env.THRESHOLD_URL,
+  open,
+});

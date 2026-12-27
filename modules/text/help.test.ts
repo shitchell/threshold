@@ -1,0 +1,30 @@
+import { readdirSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+import { world } from '../../tests/support/in-process';
+
+const subcommands = readdirSync(new URL('./subcommands/', import.meta.url))
+  .filter((file) => file.endsWith('.ts') && !file.endsWith('.test.ts'))
+  .map((file) => file.slice(0, -'.ts'.length));
+
+describe('threshold help, the tool card', () => {
+  it('finds the subcommands this chunk brings', () => {
+    expect(subcommands).toEqual(expect.arrayContaining(['do', 'down', 'help', 'look', 'serve', 'up', 'usage']));
+  });
+
+  it.each(subcommands)('has a line for %s', async (name) => {
+    const reply = await world().threshold('help');
+    expect(reply.lines.filter((line) => new RegExp(`^  ${name}( |$)`).test(line))).toHaveLength(1);
+  });
+
+  it('is at most 40 lines, and its exit code is 0', async () => {
+    const reply = await world().threshold('help');
+    expect(reply.code).toBe(0);
+    expect(reply.lines.length).toBeLessThanOrEqual(40);
+    expect(reply.lines.length).toBeGreaterThan(subcommands.length);
+  });
+
+  it('says what the exit codes mean', async () => {
+    const reply = await world().threshold('help');
+    expect(reply.lines.some((line) => line.includes('0 accepted') && line.includes('1 refused') && line.includes('2 usage'))).toBe(true);
+  });
+});
