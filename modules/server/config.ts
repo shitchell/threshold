@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { declared as dispatchSettings } from './dispatch/settings';
 import { declared as loaderSettings } from './loader/settings';
 import { read, type Node } from './node';
 
@@ -9,11 +10,12 @@ export const settings = {
   store: { default: 'memory', meaning: 'where committed units are kept; memory forgets everything at a restart', oneOf: ['memory'] },
   hub: { default: '', meaning: 'the id of the Game a traveler lands in; left empty, the only Game that is not listed' },
   ...loaderSettings,
-} satisfies Record<string, { default: string | boolean; meaning: string; oneOf?: string[] }>;
+  ...dispatchSettings,
+} satisfies Record<string, { default: string | boolean | number; meaning: string; oneOf?: string[] }>;
 
 export type SettingName = keyof typeof settings;
-/** The value of every setting: a text, or a switch. */
-export type Config = { [Name in SettingName]: (typeof settings)[Name]['default'] extends boolean ? boolean : string };
+/** The value of every setting: a text, a switch, or a count. */
+export type Config = { [Name in SettingName]: (typeof settings)[Name]['default'] extends boolean ? boolean : (typeof settings)[Name]['default'] extends number ? number : string };
 
 /** What a server is started with — `threshold.config.ts`, or the Games it is told to load — cannot be used. Its message is plain words, and the server does not start. */
 export class ConfigError extends Error {}
@@ -22,7 +24,7 @@ const names = Object.keys(settings) as SettingName[];
 
 /** The value of every setting, given what `threshold.config.ts` default-exports (nothing, when there is no file). */
 export function configure(written: unknown): Config {
-  const config: Record<string, string | boolean> = Object.fromEntries(names.map((name) => [name, settings[name].default]));
+  const config: Record<string, string | boolean | number> = Object.fromEntries(names.map((name) => [name, settings[name].default]));
   if (written === undefined) return config as Config;
   if (typeof written !== 'object' || written === null) throw new ConfigError('threshold.config.ts must default-export an object');
   const block = (written as { settings?: unknown }).settings ?? {};
@@ -32,14 +34,14 @@ export function configure(written: unknown): Config {
     if (!Object.hasOwn(settings, name)) {
       throw new ConfigError(`threshold.config.ts sets ${JSON.stringify(name)}, and there is no such setting. The settings are: ${names.join(', ')}.`);
     }
-    const declared: { default: string | boolean; oneOf?: string[] } = settings[name as SettingName];
+    const declared: { default: string | boolean | number; oneOf?: string[] } = settings[name as SettingName];
     if (typeof value !== typeof declared.default) {
       throw new ConfigError(`threshold.config.ts sets ${name} to ${JSON.stringify(value)}, and it must be a ${typeof declared.default}.`);
     }
     if (declared.oneOf !== undefined && !declared.oneOf.includes(value as string)) {
       throw new ConfigError(`threshold.config.ts sets ${name} to ${JSON.stringify(value)}, and it can only be: ${declared.oneOf.join(', ')}.`);
     }
-    config[name] = value as string | boolean;
+    config[name] = value as string | boolean | number;
   }
   return config as Config;
 }

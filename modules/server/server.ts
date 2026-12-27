@@ -3,6 +3,7 @@ import { PROTOCOL, decode, encode, type ClientMessage, type Message, type Server
 import type { Catalogue } from './boot';
 import type { Clock } from './clock';
 import { setting, type Config } from './config';
+import { events } from './dispatch';
 import { node, type Node } from './node';
 import { seeded } from './random';
 import { Rooms, type Refusal } from './rooms';
@@ -96,7 +97,7 @@ export class Server {
     return { session: attached.session, role: this.sessions.role(attached.session, connection, hello.surface.role) };
   }
 
-  /** Answers one request of a welcomed traveler: where it is accepted, their view and their commands as they now are, and then `done`. */
+  /** Answers one request of a welcomed traveler: for an act an event for each effect they are told of; where it is accepted, their view and their commands as they now are; and then `done`. */
   private answer(message: Message, traveler: Traveler, send: (message: ServerMessage) => void, bye: (reason: string) => void): void {
     const done = (re: number, refusal?: Refusal) => {
       if (refusal !== undefined) return send({ type: 'done', re, accepted: false, reason: refusal });
@@ -109,7 +110,10 @@ export class Server {
       case 'ping':
         return send({ type: 'done', re: message.seq, accepted: true });
       case 'act':
-        return done(message.seq, this.rooms.takes(traveler, message) ? undefined : { kind: 'no-such-command' });
+        return this.rooms.act(traveler, message, (unit) => {
+          for (const event of events(unit, traveler.name)) send({ type: 'event', ...event });
+          done(message.seq, unit.refusal);
+        });
       case 'enter':
         return done(message.seq, this.rooms.enter(traveler, message.to, message.as));
       case 'leave':

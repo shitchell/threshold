@@ -48,8 +48,8 @@ changes no other paragraph. Until then the id is `—`.
 ## The invariants
 
 **a batch applies whole or not at all** · M1-11
-- positive: —
-- negative: —
+- positive: tests/processes/batch.test.ts > one act is one batch, through real processes and a real socket > ada pokes: the act is applied whole and its effect printed, a line score 0 → 1, exit code 0
+- negative: tests/processes/batch.test.ts > one act is one batch, through real processes and a real socket > the batch with the failed effect left nothing behind: look still shows score 1 and the one coin
 
 **a runaway chain undoes its whole unit** · M1-14
 - positive: —
