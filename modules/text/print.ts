@@ -1,5 +1,6 @@
-import type { Session } from '../shared/client';
+import type { Reply, Session } from '../shared/client';
 import { list } from '../shared/commands';
+import { say, type Viewer } from '../shared/words';
 
 type View = NonNullable<ReturnType<Session['view']>>;
 type Commands = NonNullable<ReturnType<Session['commands']>>;
@@ -13,6 +14,7 @@ const layouts: Record<string, (block: Block, you: string | undefined) => string[
     const watching = hall.watching.length === 0 ? '' : ` · watching: ${names(hall.watching)}`;
     return [`${hall.realm} · ${hall.game} ${hall.code} · here: ${names(hall.here)}${watching}`];
   },
+  status: (block) => [(block as Block & { values: { name: string; value: number | boolean }[] }).values.map(({ name, value }) => `${name} ${value}`).join(' · ')],
 };
 
 /** The one line that counts the server's load diagnostics, where it holds any. */
@@ -35,6 +37,20 @@ export function commandsLine(commands: Commands | undefined): string {
   return `commands: ${list(commands?.commands ?? []) || '—'}`;
 }
 
+/** Who a session's lines are worded for: its traveler, by name. */
+export function viewerOf(session: Session): Viewer {
+  return { units: 'metric', name: session.welcome.traveler?.name };
+}
+
+/** One line for each event a request caused that has a line, in the words of its effect: what the Game worded itself, as it worded it. */
+export async function eventLines(received: Reply['received'], viewer: Viewer): Promise<string[]> {
+  const lines: string[] = [];
+  for (const message of received) {
+    if (message.type === 'event') lines.push(...(message.words === undefined ? await say('effect', message.kind, message.data, viewer) : [message.words]));
+  }
+  return lines;
+}
+
 /** The words of each kind of refusal the server gives, from what it carries. */
 const refusals: Record<string, (reason: Record<string, unknown>) => string> = {
   'no-such-command': () => 'that is not a command here',
@@ -42,10 +58,15 @@ const refusals: Record<string, (reason: Record<string, unknown>) => string> = {
   'no-such-door': ({ word, nearest }) => `No Game or Room "${word}" here${nearest === undefined ? '.' : ` — did you mean ${nearest}?`}`,
   sealed: ({ game, code }) => `${game} is sealed: it did not load (${code})`,
   'already-here': () => 'You are in that Room already.',
+  'not-now': ({ command }) => `You cannot ${command} now.`,
+  'rule-broke': ({ action, message }) => `${action} did not happen: the Game's own rule for it broke (${message}).`,
+  'effect-not-built': ({ effect }) => `this server cannot apply the effect ${effect} yet`,
 };
 
-/** Why the server refused, in words. */
-export function refusalWords(reason: ({ kind: string; words?: string | undefined } & Record<string, unknown>) | undefined): string {
+/** Why the server refused, in words: the Game's own where it gave any; for an effect that failed, what that effect says. */
+export async function refusalWords(reason: ({ kind: string; words?: string | undefined } & Record<string, unknown>) | undefined, viewer: Viewer): Promise<string> {
   if (reason === undefined) return 'refused';
-  return reason.words ?? refusals[reason.kind]?.(reason) ?? `refused: ${reason.kind}`;
+  if (reason.words !== undefined) return reason.words;
+  if (reason.kind === 'effect') return (await say('effect', String(reason.effect), reason.data, viewer)).join(' ');
+  return refusals[reason.kind]?.(reason) ?? `refused: ${reason.kind}`;
 }

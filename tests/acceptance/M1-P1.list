@@ -22,3 +22,6 @@ a traveler enters a Game, shares its Room by code and leaves to the hall · M1-1
   tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > ada leaves: she is in the hall again
 
 an act is applied whole and its effect printed; a batch with a failed effect leaves nothing behind · M1-11
+  tests/processes/batch.test.ts > one act is one batch, through real processes and a real socket > ada pokes: the act is applied whole and its effect printed, a line score 0 → 1, exit code 0
+  tests/processes/batch.test.ts > one act is one batch, through real processes and a real socket > ada overspends: refused with its reason, exit code 1
+  tests/processes/batch.test.ts > one act is one batch, through real processes and a real socket > the batch with the failed effect left nothing behind: look still shows score 1 and the one coin

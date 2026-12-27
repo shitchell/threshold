@@ -2,6 +2,7 @@ import type { Act, Command } from '../../shared/commands';
 import { joinCode } from '../../shared/ids';
 import type { Catalogue } from '../boot';
 import { ConfigError, setting } from '../config';
+import { actions, intake, seat, status, type Row, type Unit, type Waiting } from '../dispatch';
 import type { Loaded } from '../loader/judge';
 import { nearest } from '../loader/nearest';
 import { node, type Node } from '../node';
@@ -24,8 +25,14 @@ export interface Room {
   readonly spines: Host;
   /** The Game's `state`, as this Room has it. */
   state: unknown;
+  /** The things of this Room by id, each with its values: one for every traveler who has taken a seat. */
+  things: Map<string, Row>;
+  /** The marks of what has applied once in this Room. */
+  once: Set<string>;
   /** What has arrived for this Room and has not run yet, in the order it arrived. */
-  readonly queue: unknown[];
+  readonly queue: Waiting[];
+  /** The units that ran here, the latest last: how each ended, and how each of its effects did. */
+  readonly log: Unit[];
   /** Where every random draw of this Room comes from. */
   readonly random: () => number;
   /** How many times this Room has changed. */
@@ -103,18 +110,17 @@ export class Rooms {
     return undefined;
   }
 
-  /** Whether a spine of the traveler's Room takes this act now. */
-  takes(traveler: Traveler, act: Act): boolean {
-    const room = this.of(traveler);
-    return room.spines.handle(room, { ...act, who: traveler }) !== undefined;
+  /** Hands a traveler's act to their Room, where it waits its turn and runs as one unit; `ended` is told how that unit ended. */
+  act(traveler: Traveler, act: Act, ended: (unit: Unit) => void): void {
+    intake(this.of(traveler), { ...act, who: traveler }, this.store, ended);
   }
 
   view(traveler: Traveler) {
     const room = this.of(traveler);
-    return { type: 'view' as const, rev: room.rev, blocks: room.spines.view(room, traveler) };
+    return { type: 'view' as const, rev: room.rev, blocks: [...room.spines.view(room, traveler), ...status(room, traveler)] };
   }
 
-  /** The spines' commands, then the stock ones: in the hub `enter`, with `watch` after it to enter as a watcher; `leave` anywhere else. */
+  /** The spines' commands, then the Game's actions, then the stock ones: in the hub `enter`, with `watch` after it to enter as a watcher; `leave` anywhere else. */
   commands(traveler: Traveler) {
     const room = this.of(traveler);
     const doors = [...this.doors().filter((game) => game.accepted).map((game) => game.id), ...[...this.live.keys()].filter((code) => code !== this.hub.code)];
@@ -127,7 +133,7 @@ export class Rooms {
       ],
     };
     const stock: Command[] = room === this.hub ? [enter] : [{ name: 'leave', label: 'leave', slots: [] }];
-    return { type: 'commands' as const, rev: room.rev, commands: [...room.spines.commands(room, traveler), ...stock] };
+    return { type: 'commands' as const, rev: room.rev, commands: [...room.spines.commands(room, traveler), ...actions(room, traveler), ...stock] };
   }
 
   /** The Games that have a door: every one but those that say they are not listed. A refused Game's door is sealed. */
@@ -162,7 +168,10 @@ export class Rooms {
       game,
       spines,
       state: structuredClone(game.def?.state),
+      things: new Map(),
+      once: new Set(),
       queue: [],
+      log: [],
       random: seeded(seed),
       rev: 0,
       present: new Map(),
@@ -189,9 +198,11 @@ export class Rooms {
       if (from.present.size === 0 && from.game.keep === 'until-empty' && from !== this.hub) {
         this.live.delete(from.code);
         tx.delete(`room/${from.code}`);
+        for (const key of this.store.keys(`room/${from.code}/`)) tx.delete(key);
       }
     }
     to.present.set(traveler, presence);
+    if (presence === 'playing') seat(to, traveler);
     to.rev += 1;
     this.where.set(traveler, to);
     tx.set(`traveler/${traveler.name}`, { room: to.code, presence });

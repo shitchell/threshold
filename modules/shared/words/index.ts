@@ -2,7 +2,7 @@ import type { System } from '../units';
 import { found } from './found';
 
 /** Who the words are for. Words are made at the client's edge, so what depends on the reader is the viewer's. */
-export type Viewer = { units: System };
+export type Viewer = { units: System; name?: string | undefined };
 
 /** How one piece prints: its lines, from the piece's own data, for one viewer. */
 export type Words<Data> = (data: Data, viewer: Viewer) => string[];

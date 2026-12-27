@@ -1,0 +1,61 @@
+import type { Room } from '../rooms';
+import { unwritten, type Row } from './table';
+
+/** A thing as a rule reads it. */
+export interface Thing {
+  readonly id: string;
+  readonly kind: string;
+  readonly name: string;
+  readonly opponent: Thing;
+  readonly [metric: string]: unknown;
+}
+
+/** What an action carries: the ids of who it is about and of what was picked, a word, a number. */
+export interface About {
+  who?: string | undefined;
+  target?: string | undefined;
+  choice?: string | undefined;
+  amount?: number | undefined;
+}
+
+function frozen<Value>(value: Value): Value {
+  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+    Object.freeze(value);
+    Object.values(value).forEach(frozen);
+  }
+  return value;
+}
+
+/**
+ * Everything a rule may read, frozen: the Room's state as a copy, its things in seat order, and whom the action is
+ * about. What the action does not carry reads as the thing `nothing`, as 0 or as ''.
+ */
+export function context(room: Room, rows: Row[], about: About) {
+  const lacking = Object.fromEntries(Object.entries(room.game.def?.metrics ?? {}).map(([name, { kind }]) => [name, unwritten(kind)]));
+  const basics = { ...lacking, health: 0, height: 0, score: 0, contents: frozen([]), is: () => false };
+
+  const nothing: Thing = Object.freeze({ ...basics, id: 'nothing', kind: 'nothing', name: 'nothing', get opponent() { return nothing; } });
+  const things: Thing[] = rows.map((row, seat) =>
+    Object.freeze({ ...basics, ...row.values, id: row.id, kind: row.kind, name: row.name, get opponent() { return rows.length < 2 ? nothing : (things[(seat + 1) % rows.length] as Thing); } }),
+  );
+  const thing = (id: string | undefined) => things.find((each) => each.id === id) ?? nothing;
+
+  return Object.freeze({
+    who: thing(about.who),
+    target: thing(about.target),
+    item: nothing,
+    amount: about.amount ?? 0,
+    choice: about.choice ?? '',
+    state: frozen(structuredClone(room.state)),
+    round: 0,
+    step: '',
+    entry: undefined,
+    left: Infinity,
+    world: Object.freeze({
+      travelers: Object.freeze(things.filter((each) => each.kind === 'traveler')),
+      things: (kind?: string) => (kind === undefined ? [...things] : things.filter((each) => each.id === kind || each.kind === kind)),
+    }),
+  });
+}
+
+export type Context = ReturnType<typeof context>;
