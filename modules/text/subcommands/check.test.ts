@@ -128,6 +128,19 @@ describe('threshold check, given a Game that uses deck()', () => {
   });
 });
 
+describe('threshold check, given a Game whose state holds a function', () => {
+  const reply = check('tests/fixtures/refused/bad-shape/state-holds-a-function');
+
+  it('refuses it as bad-shape, naming where in the state the function is', () => {
+    expect(reply.lines[0]).toContain('state-holds-a-function · REFUSED bad-shape · ');
+    expect(reply.lines[0]).toContain('state.bump');
+  });
+
+  it('exits 1', () => {
+    expect(reply.code).toBe(1);
+  });
+});
+
 describe('threshold check, given every refused fixture', () => {
   const folder = join(root, 'tests/fixtures/refused');
   const codes = readdirSync(folder, { withFileTypes: true }).filter((entry) => entry.isDirectory()).map((entry) => entry.name);

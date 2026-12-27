@@ -1,4 +1,4 @@
-import { basename, join } from 'node:path';
+import { basename, join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ConfigError } from './config';
 import { diagnosticList, type DiagnosticList } from './diagnostics';
@@ -34,10 +34,26 @@ function folders(within: string, names: string[] | undefined, option: string): s
   });
 }
 
+/**
+ * The folders a start names, each once however often it is named. Two folders of one name stop the start: a Game's id
+ * is its folder's name, and a server has one Game of each id.
+ */
+export function once(named: string[]): string[] {
+  const folders = [...new Set(named)];
+  for (const [at, folder] of folders.entries()) {
+    const other = folders.slice(0, at).find((each) => basename(each) === basename(folder));
+    if (other === undefined) continue;
+    const both = `${relative(root, other)} and ${relative(root, folder)}`;
+    throw new ConfigError(`two Games are named ${basename(folder)}: ${both} · a server has one Game of each id, and a Game's id is its folder's name: with --games, name the Games of games/ to serve, and leave that one out`);
+  }
+  return folders;
+}
+
 /** Loads the Games a server is started with, each accepted or refused by itself, and finds the spines of each. */
 export async function catalogue(which: Which, settings: LoaderSettings): Promise<Catalogue> {
   const diagnostics = diagnosticList();
-  const games = await loadAll([...folders('games', which.games, '--games'), ...folders('tests/fixtures/games', which.fixtures ?? [], '--fixtures')], settings, diagnostics);
+  const named = once([...folders('games', which.games, '--games'), ...folders('tests/fixtures/games', which.fixtures ?? [], '--fixtures')]);
+  const games = await loadAll(named, settings, diagnostics);
   if (stopsBoot(games, settings)) {
     const refused = games.filter((game) => !game.accepted).map((game) => game.id);
     throw new ConfigError(`refusedGameStopsBoot is on, and ${refused.join(', ')} did not load: threshold check says why`);

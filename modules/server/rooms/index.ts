@@ -140,7 +140,10 @@ export class Rooms {
     return (many ? undefined : [...this.live.values()].find((room) => room.game === game)) ?? this.open(game, spines, tx);
   }
 
-  /** Opens a Room of a Game: a join code no live Room has and no Game's id spells, state of its own, and its own generator. */
+  /**
+   * Opens a Room of a Game: a join code no live Room has and no Game's id spells, its own generator, and state of its
+   * own, a copy of the Game's. The copy can be made: the loader refuses a Game whose state `structuredClone` cannot copy.
+   */
   private open(game: Loaded, spines: Host, tx: Transaction): Room {
     const code = joinCode(this.random, { has: (drawn) => this.live.has(drawn) || this.catalogue.games.some((each) => each.id.toUpperCase() === drawn) });
     const seed = Math.floor(this.random() * 2 ** 32);
