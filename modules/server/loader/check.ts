@@ -1,0 +1,59 @@
+import { existsSync } from 'node:fs';
+import { basename, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { gameFolders, load } from './catalogue';
+import { compile } from './compile';
+import type { Loaded } from './judge';
+import { nearest } from './nearest';
+import { withSet } from './settings';
+import { brief, table } from './table';
+
+/** What `threshold check` prints, and its exit code: 0 every Game accepted · 1 a Game refused · 2 a misuse. */
+export interface Checked {
+  lines: string[];
+  code: 0 | 1 | 2;
+}
+
+const root = fileURLToPath(new URL('../../..', import.meta.url));
+
+const misuse = (what: string): Checked => ({ lines: [`usage: threshold check [game …] [--set name=value] · ${what}`], code: 2 });
+
+/** A Game that does not compile is refused before the loader's own steps, whatever they go on to say. */
+function withErrors(loaded: Loaded, errors: string[]): Loaded {
+  const reasons = errors.map((message) => ({ code: 'type-error', message, hint: 'the compiler holds a Game to the contract' }));
+  return errors.length === 0 ? loaded : { ...loaded, accepted: false, code: 'type-error', reasons: [...reasons, ...loaded.reasons] };
+}
+
+/**
+ * `threshold check [game …]`: the compiler, then the loader, with no server. A Game is named by its id (its folder
+ * under `games/`) or by the path of its folder, read from `cwd`. One Game gets its whole table; several, or none
+ * named and so all of `games/`, get one line each and then the count.
+ */
+export async function check(args: string[], cwd: string): Promise<Checked> {
+  const [named, set]: [string[], string[]] = [[], []];
+  for (let at = 0; at < args.length; at++) {
+    const arg = args[at] ?? '';
+    if (arg === '--set') set.push(args[++at] ?? '');
+    else if (arg.startsWith('-')) return misuse(`no option ${arg}`);
+    else named.push(arg);
+  }
+  const settings = withSet(set);
+  if ('refused' in settings) return misuse(settings.refused);
+
+  const all = gameFolders(join(root, 'games'));
+  const folders: string[] = [];
+  for (const name of named) {
+    const folder = [join(root, 'games', name), resolve(cwd, name)].find((each) => existsSync(join(each, 'game.ts')));
+    if (folder === undefined) return misuse(`no Game ${JSON.stringify(name)} · did you mean ${nearest(name, all.map((each) => basename(each)))}?`);
+    folders.push(folder);
+  }
+  const checked = named.length === 0 ? all : folders;
+
+  const errors = compile(checked.map((folder) => join(folder, 'game.ts')), join(root, 'games/tsconfig.json'));
+  const loaded: Loaded[] = [];
+  for (const folder of checked) loaded.push(withErrors(await load(folder, settings), errors.get(join(folder, 'game.ts')) ?? []));
+
+  const refused = loaded.filter((each) => !each.accepted).length;
+  const lines = loaded.length === 1 && loaded[0] !== undefined ? table(loaded[0]) : [...loaded.map(brief), `${loaded.length - refused} accepted · ${refused} refused`];
+  return { lines, code: refused === 0 ? 0 : 1 };
+}

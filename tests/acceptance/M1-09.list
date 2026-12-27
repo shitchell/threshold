@@ -1,0 +1,28 @@
+# The Check lines of M1-09, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold check; echo $?` → one line per Game, ending `7 accepted · 0 refused`; `0`
+  modules/text/subcommands/check.test.ts > threshold check, with no Game named > prints one line for each of the seven Games, each accepted
+  modules/text/subcommands/check.test.ts > threshold check, with no Game named > ends with the count: 7 accepted, 0 refused
+  modules/text/subcommands/check.test.ts > threshold check, with no Game named > exits 0
+
+`threshold check trivia` → `trivia · ACCEPTED · spine rounds · players 2–8 …`, then `enter lobby · exit leave · eliminate na · acquire na · vitality na · resolve by score` marked as all six from `rounds`; `threshold check trivia-hearts` → `eliminate spectate`, and `vitality` marked as from `core`
+  modules/text/subcommands/check.test.ts > threshold check trivia > accepts it under rounds, for 2 to 8 players
+  modules/text/subcommands/check.test.ts > threshold check trivia > prints the six answers of rounds
+  modules/text/subcommands/check.test.ts > threshold check trivia > marks all six as from rounds
+  modules/text/subcommands/check.test.ts > threshold check trivia-hearts > answers eliminate with spectate
+  modules/text/subcommands/check.test.ts > threshold check trivia-hearts > marks vitality as from core
+
+`threshold check tests/fixtures/refused/core-unwritten/no-vitality; echo $?` → `no-vitality · REFUSED core-unwritten · vitality: …`; `1`. The same for `not-built/uses-deck`, naming `deck()` and its trigger
+  modules/text/subcommands/check.test.ts > threshold check, given a text Game that leaves vitality unwritten > refuses it as core-unwritten, naming vitality
+  modules/text/subcommands/check.test.ts > threshold check, given a text Game that leaves vitality unwritten > exits 1
+  modules/text/subcommands/check.test.ts > threshold check, given a Game that uses deck() > refuses it as not-built, naming deck()
+  modules/text/subcommands/check.test.ts > threshold check, given a Game that uses deck() > names its trigger
+  modules/text/subcommands/check.test.ts > threshold check, given a Game that uses deck() > exits 1
+
+# The next line is itself a gate run (PLAN section 2, rule 2): it takes no test id of its own. The ids under it are the
+# tests of what C4 reads and of the rule C4 applies, so that C5 holds the line to something.
+`gate chunk M1-09` → C4 `pass`: 7 of 7 accepted, and every fixture refused with the code of its folder
+  modules/text/subcommands/check.test.ts > threshold check, given every refused fixture > refuses each with the code of its folder
+  tools/gate/load.test.ts > load (C4) > passes when every Game is accepted and every fixture is refused with the code of its folder
+  tools/gate/load.test.ts > load (C4) > fails when a Game is refused, and says how to see why
+  tools/gate/load.test.ts > load (C4) > fails when a fixture is accepted

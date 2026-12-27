@@ -12,7 +12,7 @@ changes no other paragraph. Until then the id is `—`.
 
 **outcome 1** · M1-09 · `threshold check` accepts all seven Games and prints six answers and a door card for each. It refuses a `text` Game that leaves `vitality` unwritten and a Game that uses `deck()`, each with its reason.
 - positive: —
-- negative: —
+- negative: modules/text/subcommands/check.test.ts > threshold check, given a text Game that leaves vitality unwritten > refuses it as core-unwritten, naming vitality · modules/text/subcommands/check.test.ts > threshold check, given a Game that uses deck() > names its trigger
 
 **outcome 2** · M1-33 · Two text clients (three for the party game), driven one command at a time, play each of the three Games from the hub's door to a result.
 - positive: —
@@ -72,8 +72,8 @@ changes no other paragraph. Until then the id is `—`.
 - negative: —
 
 **a Game with an unwritten core answer is refused** · M1-09
-- positive: —
-- negative: —
+- positive: modules/text/subcommands/check.test.ts > threshold check, given a text Game that leaves vitality unwritten > refuses it as core-unwritten, naming vitality
+- negative: modules/text/subcommands/check.test.ts > threshold check, given the same text Game with vitality written > accepts it, with vitality from core
 
 **the minting cap holds** · M1-25
 - positive: —
