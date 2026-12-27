@@ -9,10 +9,19 @@ import { at, listed, noVitest, ownHome, read, tests, vitest } from './gate/tree'
  * It exits 0 when all passed, 1 when something failed, 2 on a misuse, 3 when something was skipped and nothing failed.
  * The members that read nothing of one another run side by side, and each one's line is written as an error, after
  * `ended: `, when it ends; `--serial` runs them one after another, and is the reference where the two differ on one tree.
- * `gate test` is beside the members: what is red in the test files it is given, for a worker who is building.
+ * `gate member` is one member alone, and `gate test` is beside the members: what is red in the test files it is given,
+ * for a worker who is building.
  */
 
-const USAGE = "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate friction <phase> · gate test <file or folder…> [-t '<part of a test name>']";
+const USAGE = "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate friction <phase> · gate test <file or folder…> [-t '<part of a test name>']";
+
+const aChunk = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
+const aPhase = /^M\d+-P\d+$/;
+
+/** The members `gate chunk` runs. */
+const ofChunk = ['C1', 'C2', 'C3', 'C4', 'C5'];
+/** The members `gate phase` runs after P1, which is C1–C4 over the whole tree; P4 is with them when a cold player's home is given. */
+const ofPhase = ['P2', 'P3'];
 
 /**
  * A member is one file, `gate/members/<id>.ts`: its default export looks at the tree and gives the member's result,
@@ -24,14 +33,18 @@ interface MemberFile {
 }
 
 interface Ask {
-  /** The chunk or the phase that was named. */
+  /** The chunk or the phase that was named: empty, where `gate member` was given none. */
   id: string;
   /** The home folder of the cold player, when one was given. */
   cold?: string;
 }
 
-/** A member for the schedule: what runs its file — or, where it has no subject or no file, the result it has without running. */
+/**
+ * A member for the schedule: what runs its file — or, where it has no subject or no file, the result it has without
+ * running. P2 has no file: it is the lists of the phase, read after P1, which holds the run they read.
+ */
 async function member(id: string, ask: Ask, subjects: Record<string, boolean>): Promise<Member> {
+  if (id === 'P2') return { id, after: ['P1'], run: () => acceptance(ask.id) };
   const file = new URL(`./gate/members/${id}.ts`, import.meta.url);
   const standing = subject(id, subjects, existsSync(file));
   if (standing === 'none') return { id, run: { state: 'skipped-no-subject', detail: id === 'P4' ? 'its checker is not built' : 'switched off in tools/gate.subjects.json', failures: [] } };
@@ -97,36 +110,58 @@ function test(words: string[]): number {
   return exit;
 }
 
+/** Which of C3, C4 and P3 the tree switches on. Where it has no such file, the one line that says so is written, and nothing is given. */
+function subjectsOf(asked: string): Record<string, boolean> | undefined {
+  const switches = read('tools/gate.subjects.json');
+  if (switches === undefined) console.error(`usage: gate ${asked} · no tools/gate.subjects.json in ${at()}`);
+  return switches === undefined ? undefined : (JSON.parse(switches) as Record<string, boolean>);
+}
+
+/**
+ * `gate member`: one member, run as `gate chunk` or `gate phase` runs it, and nothing written but its line and,
+ * where it failed, the failures under it. It exits with the member's state: 0 for pass, 1 for fail, 3 for skipped.
+ * It is a report and never the gate: it takes no flag, raises no baseline and writes nothing in the tree, and no
+ * Check line and no line of an acceptance list is met by it. C5 reads the list of a chunk and P2 the lists of a
+ * phase, so each needs one named; P1 is C1–C4 and is asked for as those, and P4 runs only under `gate phase --cold`.
+ */
+async function alone(words: string[]): Promise<number> {
+  const [id = '', named, ...more] = words;
+  const shape = ofChunk.includes(id) ? aChunk : ofPhase.includes(id) ? aPhase : undefined;
+  const reads = id === 'C5' || id === 'P2';
+  if (shape === undefined || more.length > 0 || (named === undefined ? reads : !shape.test(named))) {
+    console.error(USAGE);
+    return 2;
+  }
+  const subjects = subjectsOf(`member ${id}`);
+  if (subjects === undefined) return 2;
+  const ended = await schedule([await member(id, { id: named ?? '' }, subjects)], { serial: true });
+  for (const { result, seconds } of ended) console.log(report(id, result, seconds).join('\n'));
+  return verdict(ended.map(({ result }) => result)).exit;
+}
+
 async function main([command, ...words]: string[]): Promise<number> {
   if (command === 'test') return test(words);
+  if (command === 'member') return alone(words);
   const [id = '', ...given] = words;
   const serial = given.includes('--serial');
   const flags = given.filter((_, at) => at !== given.indexOf('--serial'));
-  const isPhase = /^M\d+-P\d+$/.test(id);
   const accepting = command === 'chunk' && flags.length === 1 && flags[0] === '--accept';
   const cold = command === 'phase' && flags.length === 2 && flags[0] === '--cold' ? flags[1] : undefined;
-  const known =
-    (command === 'chunk' && /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(id)) || ((command === 'phase' || command === 'friction') && isPhase);
+  const known = (command === 'chunk' && aChunk.test(id)) || ((command === 'phase' || command === 'friction') && aPhase.test(id));
   if (!known || (flags.length > 0 && !accepting && cold === undefined) || (serial && command === 'friction')) {
     console.error(USAGE);
     return 2;
   }
   if (command === 'friction') return friction(id);
 
-  const switches = read('tools/gate.subjects.json');
-  if (switches === undefined) {
-    console.error(`usage: gate ${command} ${id} · no tools/gate.subjects.json in ${at()}`);
-    return 2;
-  }
-  const subjects = JSON.parse(switches) as Record<string, boolean>;
+  const subjects = subjectsOf(`${command} ${id}`);
+  if (subjects === undefined) return 2;
   const ask: Ask = cold === undefined ? { id } : { id, cold };
   const how = { serial, ended: ({ id: each, result, seconds }: Ended) => console.error(`ended: ${report(each, result, seconds)[0]}`) };
   const members = (ids: string[]): Promise<Member[]> => Promise.all(ids.map((each) => member(each, ask, subjects)));
   const tree = async (): Promise<Result> => whole((await schedule(await members(['C1', 'C2', 'C3', 'C4']), how)).map(({ id: each, result }) => [each, result]));
   const results = await schedule(
-    command === 'chunk'
-      ? await members(['C1', 'C2', 'C3', 'C4', 'C5'])
-      : [{ id: 'P1', run: tree }, { id: 'P2', after: ['P1'], run: () => acceptance(id) }, ...(await members(cold === undefined ? ['P3'] : ['P3', 'P4']))],
+    command === 'chunk' ? await members(ofChunk) : [{ id: 'P1', run: tree }, ...(await members(cold === undefined ? ofPhase : [...ofPhase, 'P4']))],
     how,
   );
 

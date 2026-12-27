@@ -1,0 +1,61 @@
+# The Check lines of M1-P2-T2: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# Of (5), the tests prove all but its last clause: the red line `bite --by` records is the last line the member printed, which is the failure under its own line (the result file says so).
+
+(1) `gate member <member id> [<chunk id or phase>]` runs that one member exactly as `gate chunk` or `gate phase` runs it — the same code, the same `tools/gate.subjects.json`, for C2 the same baseline — and writes to stdout the member's one line as the gate prints it, with its seconds, and under it, when the member fails, what the gate prints under a failing member (each failure and the command that reruns it); nothing else goes to stdout: no aggregate line and no progress line
+  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C1, C2 and C5 the line gate chunk prints for that member over the same tree, each ending in its seconds
+  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for P2 the line gate phase prints for it over the same tree, ending in its seconds
+  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C4, where the tree switches it on, the one line of what the tree's text client accepted and refused, and exits 0
+  tools/gate/member.test.ts > gate member > asked for a member that holds > prints that one line and nothing else, as output or as an error: no line of another member, no aggregate, no line as the member ends
+  tools/gate/member.test.ts > gate member > asked for a member that tools/gate.subjects.json switches off > prints the line the gate prints for it, skipped-no-subject and no seconds, and nothing else
+  tools/gate/member.test.ts > gate member > asked for a member that a break in the tree makes fail > prints under it each failure and the command that reruns it, as gate chunk prints them under that member for the same tree, and nothing else
+  tools/gate/member.test.ts > gate member > asked for a member that a break in the tree makes fail > reports a member that ends by throwing as FAIL with what it threw, as gate chunk does
+  tools/gate/member.test.ts > gate member > asked for something it does not do > exits 2 with one line that names the missing file, as the gate does, in a tree that has no tools/gate.subjects.json
+
+(2) its exit code is the member's state: 0 for `pass`, 1 for `fail`, 3 for `skipped-<reason>`; 2 with the usage line for a member id that does not exist, for C5 without a chunk id, for P2 without a phase, and for P1 and P4 (P1 is C1–C4 and is asked for as those; P4 runs only under `gate phase … --cold`)
+  tools/gate/member.test.ts > gate member > asked for a member that holds > exits 0
+  tools/gate/member.test.ts > gate member > asked for a member that a break in the tree makes fail > exits 1
+  tools/gate/member.test.ts > gate member > asked for a member that tools/gate.subjects.json switches off > exits 3, with a chunk id after the member and with none
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given no member id
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given a member id that does not exist
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given C5 without a chunk id
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given P2 without a phase
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given P2 with a chunk id that is no phase
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given P1
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given P1 with a phase
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given P4
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given P4 with a phase
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given a path where the chunk id goes
+
+(3) `gate member` is a report and never the gate: it takes no `--accept` and raises no baseline, writes no file of the tree, no Check line and no line of an acceptance list is met by it, and `gate chunk`, `gate phase`, `gate friction` and `gate test` print, decide and exit exactly as before
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given --accept where the chunk id goes
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given --accept after the chunk id
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given --serial
+  tools/gate/member.test.ts > gate member > as a report and never the gate > raises no baseline, though more tests ran and passed than the baseline holds
+  tools/gate/member.test.ts > gate member > as a report and never the gate > writes no file of the tree, whether the member holds or fails
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > prints one line for each of C1 to C5, then the aggregate
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > raises the baseline to the count that ran, when asked to accept
+  tools/gate.test.ts > gate phase > prints one line for each of P1 to P3, then the aggregate
+  tools/gate.test.ts > gate phase > reads the phase list and, in the last phase of a milestone, the milestone list too
+  tools/gate.test.ts > gate phase > writes the line of each member as it ends: those of C1 and C2 before that of P1, and that of P2 after it
+  tools/gate.test.ts > gate friction > given a reply that ends with a well-formed block > exits 0 and says where it filed the block
+  tools/gate.test.ts > gate test > over a file whose tests pass > prints one line, the count and the seconds, and exits 0
+
+(4) `gate`'s usage line names it
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given no member id
+
+(5) under a break that the member catches — in a throwaway tree of the tool's own tests — `gate member <id>` prints that member's `fail` line first and exits 1, so that a member's bite is `--by 'gate member <id>'` and its red line is the member's own line; this chunk makes no record in `.ai/bites.md`
+  tools/gate/member.test.ts > gate member > asked for a member that a break in the tree makes fail > prints the FAIL line of that member first, of all it writes
+  tools/gate/member.test.ts > gate member > asked for a member that a break in the tree makes fail > exits 1
+  tools/gate/member.test.ts > gate member > asked for a member that a break in the tree makes fail > gives bite a check that goes red under the break and green without it: --by 'gate member C1' records the cycle, and its red line is the last line that member printed, the failure under its own line
+
+(6) a member whose file arrives later (C3 and P3, with M1-17) is run by `gate member` with no change to it: members are found by file. The tests are beside `tools/gate.ts` and under `tools/gate/`, and make their throwaway trees with `committedTree` and `call` of `tools/gate/scratch.ts`
+  tools/gate/member.test.ts > gate member > asked for a member whose file arrived after gate member was built > runs the file it finds under tools/gate/members, with no change to the tool, and hands it the chunk id
+  tools/gate/member.test.ts > gate member > asked for a member whose file arrived after gate member was built > runs P3 by its file as well, hands it the phase, and prints its failure under its FAIL line
+
+example: `gate member C4; echo $?` → one line `C4 load  pass  7 of 7 accepted · 8 of 8 fixtures refused as expected · <s> s`, then `0`; `gate member C3; echo $?` → `C3 scenarios  skipped-no-subject  switched off in tools/gate.subjects.json`, then `3`; `gate member C5 M1-P2-T1; echo $?` → `C5 proof  pass  6 of 6 lines of M1-P2-T1.list have a passing test · <s> s`, then `0`; `gate member C9; echo $?` → the usage line, then `2`
+  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C4, where the tree switches it on, the one line of what the tree's text client accepted and refused, and exits 0
+  tools/gate/member.test.ts > gate member > asked for a member that tools/gate.subjects.json switches off > prints the line the gate prints for it, skipped-no-subject and no seconds, and nothing else
+  tools/gate/member.test.ts > gate member > asked for a member that tools/gate.subjects.json switches off > exits 3, with a chunk id after the member and with none
+  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C1, C2 and C5 the line gate chunk prints for that member over the same tree, each ending in its seconds
+  tools/gate/member.test.ts > gate member > asked for a member that holds > exits 0
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given a member id that does not exist

@@ -1,0 +1,262 @@
+import { chmodSync, cpSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { call, committedTree, emptyFolder, git, removeFolders, type Printed } from './scratch';
+
+const repository = fileURLToPath(new URL('../..', import.meta.url));
+
+/** What makes a tree a package, as this repository is one: Vitest then keeps its own cache under `node_modules`, which is no file of the tree. */
+const packaged = { 'package.json': '{ "private": true, "type": "module" }\n' };
+
+const seconds = / · \d+\.\d s$/;
+/** Lines with the seconds taken off each: what two calls over one tree must agree on. */
+const timeless = (lines: string[]): string[] => lines.map((line) => line.replace(seconds, ''));
+
+/** What `gate chunk` or `gate phase` printed for one member: its line, and the failures under it. */
+function reported(gate: Printed, id: string): string[] {
+  const from = gate.out.slice(gate.out.findIndex((line) => line.startsWith(`${id} `)));
+  return from.filter((_, at) => at === 0 || from.slice(1, at + 1).every((line) => line.startsWith('   → ')));
+}
+
+/** What `make` gives, made once, when a test first reads it: a test that `-t` leaves out pays for none of its calls. */
+function once<T>(make: () => Promise<T>): () => Promise<T> {
+  let made: Promise<T> | undefined;
+  return () => (made ??= make());
+}
+
+/** The fixture tree, where every member that has a subject holds: the gate over it, and each member asked for alone. */
+const holding = once(async () => {
+  const root = committedTree(packaged);
+  const gate = (...args: string[]): Promise<Printed> => call('gate', args, { root });
+  const [chunk, phase, C1, C2, C3, C4, C5, P2, P3] = await Promise.all([
+    gate('chunk', 'held'),
+    gate('phase', 'M9-P0'),
+    gate('member', 'C1'),
+    gate('member', 'C2'),
+    gate('member', 'C3'),
+    gate('member', 'C4', 'held'),
+    gate('member', 'C5', 'held'),
+    gate('member', 'P2', 'M9-P0'),
+    gate('member', 'P3'),
+  ]);
+  return { root, chunk, phase, C1, C2, C3, C4, C5, P2, P3 };
+});
+
+/** A tree whose C4 has a subject — one fixture to refuse, checked by this repository's text client — and C4 asked for alone. */
+const loading = once(() => {
+  const fixture = 'tests/fixtures/refused/no-spine/bare/game.ts';
+  const root = committedTree({
+    'tools/gate.subjects.json': '{ "C3": false, "C4": true, "P3": false }\n',
+    'bin/threshold': `#!/bin/sh\nexec "${join(repository, 'bin/threshold')}" "$@"\n`,
+    [fixture]: readFileSync(join(repository, fixture), 'utf8'),
+  });
+  chmodSync(join(root, 'bin/threshold'), 0o755);
+  return call('gate', ['member', 'C4'], { root });
+});
+
+/**
+ * A tree with a break for each member: a type error for C1, a baseline above what runs for C2, a file where C4
+ * reads the folder of the Games, and for C5 the list `ghost`, which names a test nobody wrote.
+ */
+const breaking = once(async () => {
+  const root = committedTree({
+    ...packaged,
+    'src/wrong.ts': "export const wrong: number = 'a word';\n",
+    '.ai/gate-baseline.json': '{ "C2": { "run": 9 } }\n',
+    'tools/gate.subjects.json': '{ "C3": false, "C4": true, "P3": false }\n',
+    games: 'a file, where C4 reads a folder\n',
+  });
+  const gate = (...args: string[]): Promise<Printed> => call('gate', args, { root });
+  const [chunk, C1, C2, C4, C5] = await Promise.all([gate('chunk', 'ghost'), gate('member', 'C1'), gate('member', 'C2'), gate('member', 'C4'), gate('member', 'C5', 'ghost')]);
+  return { root, chunk, C1, C2, C4, C5 };
+});
+
+/** One cycle of `bite` whose check is `gate member C1`: the break is a type error in the one source file of the fixture tree. */
+const bitten = once(() =>
+  call('bite', ['C1 types', '--in', 'src/double.ts', '--replace', 'n * 2', "'two'", '--by', `"${join(repository, 'bin/gate')}" member C1`], { root: committedTree(packaged) }),
+);
+
+const misuses: [given: string, args: string[]][] = [
+  ['no member id', ['member']],
+  ['a member id that does not exist', ['member', 'C9']],
+  ['C5 without a chunk id', ['member', 'C5']],
+  ['P2 without a phase', ['member', 'P2']],
+  ['P2 with a chunk id that is no phase', ['member', 'P2', 'held']],
+  ['P1', ['member', 'P1']],
+  ['P1 with a phase', ['member', 'P1', 'M9-P0']],
+  ['P4', ['member', 'P4']],
+  ['P4 with a phase', ['member', 'P4', 'M9-P0']],
+  ['--accept where the chunk id goes', ['member', 'C2', '--accept']],
+  ['--accept after the chunk id', ['member', 'C2', 'held', '--accept']],
+  ['--serial', ['member', 'C1', '--serial']],
+  ['a path where the chunk id goes', ['member', 'C1', '../held']],
+];
+
+/** Every misuse, over a tree in which each of these members could run. */
+const misused = once(async () => {
+  const root = committedTree();
+  return Promise.all(misuses.map(([, args]) => call('gate', args, { root })));
+});
+
+/**
+ * A copy of this repository's tools to which the files of two members have been added, as a later chunk adds them —
+ * nothing else in it is changed — and those two members asked for over a tree that switches them on.
+ */
+const arrived = once(async () => {
+  const tools = emptyFolder();
+  for (const path of ['bin', 'tools', 'package.json']) cpSync(join(repository, path), join(tools, path), { recursive: true });
+  symlinkSync(join(repository, 'node_modules'), join(tools, 'node_modules'));
+  writeFileSync(join(tools, 'tools/gate/members/C3.ts'), "export default (ask: { id: string }) => ({ state: 'pass', detail: `the file that arrived was asked for ${ask.id}`, failures: [] });\n");
+  writeFileSync(
+    join(tools, 'tools/gate/members/P3.ts'),
+    "export default (ask: { id: string }) => ({ state: 'fail', detail: `the file that arrived was asked for ${ask.id}`, failures: [{ what: 'a transcript differs', rerun: 'threshold run one.scn' }] });\n",
+  );
+  const root = committedTree({ 'tools/gate.subjects.json': '{ "C3": true, "C4": false, "P3": true }\n' });
+  const [C3, P3] = await Promise.all([call('gate', ['member', 'C3', 'held'], { root, tools }), call('gate', ['member', 'P3', 'M9-P0'], { root, tools })]);
+  return { C3, P3 };
+});
+
+afterAll(removeFolders);
+
+describe('gate member', () => {
+  describe('asked for a member that holds', () => {
+    it('prints for C1, C2 and C5 the line gate chunk prints for that member over the same tree, each ending in its seconds', async () => {
+      const ran = await holding();
+      expect(ran.C1.out[0]).toContain('C1 types  pass  2 files · 0 errors');
+      expect(ran.C2.out[0]).toContain('C2 unit  pass  3 run (baseline 1) · 0 failed · 0 skipped');
+      expect(ran.C5.out[0]).toContain('C5 proof  pass  2 of 2 lines of held.list have a passing test');
+      for (const id of ['C1', 'C2', 'C5'] as const) {
+        expect(timeless(ran[id].out)).toEqual(timeless(reported(ran.chunk, id)));
+        expect(ran[id].out[0]).toMatch(seconds);
+      }
+    }, 120_000);
+
+    it('prints for P2 the line gate phase prints for it over the same tree, ending in its seconds', async () => {
+      const ran = await holding();
+      expect(ran.P2.out[0]).toContain('P2 acceptance  pass  1 of 1 lines of M9-P0.list have a passing test');
+      expect(timeless(ran.P2.out)).toEqual(timeless(reported(ran.phase, 'P2')));
+      expect(ran.P2.out[0]).toMatch(seconds);
+    }, 120_000);
+
+    it('prints for C4, where the tree switches it on, the one line of what the tree\'s text client accepted and refused, and exits 0', async () => {
+      const C4 = await loading();
+      expect(timeless(C4.lines)).toEqual(['C4 load  pass  0 of 0 accepted · 1 of 1 fixtures refused as expected']);
+      expect(C4.lines[0]).toMatch(seconds);
+      expect(C4.code).toBe(0);
+    }, 60_000);
+
+    it('prints that one line and nothing else, as output or as an error: no line of another member, no aggregate, no line as the member ends', async () => {
+      const ran = await holding();
+      for (const id of ['C1', 'C2', 'C5', 'P2'] as const) {
+        expect(ran[id].lines).toHaveLength(1);
+        expect(ran[id].lines).toEqual(ran[id].out);
+      }
+    }, 120_000);
+
+    it('exits 0', async () => {
+      const ran = await holding();
+      expect([ran.C1.code, ran.C2.code, ran.C5.code, ran.P2.code]).toEqual([0, 0, 0, 0]);
+    }, 120_000);
+  });
+
+  describe('asked for a member that tools/gate.subjects.json switches off', () => {
+    it('prints the line the gate prints for it, skipped-no-subject and no seconds, and nothing else', async () => {
+      const ran = await holding();
+      expect(ran.C3.lines).toEqual(['C3 scenarios  skipped-no-subject  switched off in tools/gate.subjects.json']);
+      expect(ran.C3.lines).toEqual(reported(ran.chunk, 'C3'));
+      expect(ran.P3.lines).toEqual(['P3 real processes  skipped-no-subject  switched off in tools/gate.subjects.json']);
+      expect(ran.P3.lines).toEqual(reported(ran.phase, 'P3'));
+      expect(ran.C4.lines).toEqual(reported(ran.chunk, 'C4'));
+    }, 120_000);
+
+    it('exits 3, with a chunk id after the member and with none', async () => {
+      const ran = await holding();
+      expect([ran.C3.code, ran.P3.code, ran.C4.code]).toEqual([3, 3, 3]);
+    }, 120_000);
+  });
+
+  describe('asked for a member that a break in the tree makes fail', () => {
+    it('prints the FAIL line of that member first, of all it writes', async () => {
+      const ran = await breaking();
+      expect(ran.C1.lines[0]).toContain('C1 types  FAIL  3 files · 1 errors');
+      expect(ran.C2.lines[0]).toContain('C2 unit  FAIL  3 run (baseline 9) · 0 failed · 0 skipped');
+      expect(ran.C5.lines[0]).toContain('C5 proof  FAIL  1 of 2 lines of ghost.list have a passing test');
+    }, 120_000);
+
+    it('prints under it each failure and the command that reruns it, as gate chunk prints them under that member for the same tree, and nothing else', async () => {
+      const ran = await breaking();
+      expect(ran.C1.out[1]).toContain("error TS2322: Type 'string' is not assignable to type 'number'.   rerun: pnpm typecheck");
+      expect(ran.C2.out[1]).toContain('3 ran, fewer than the baseline of 9   rerun: pnpm test');
+      expect(ran.C5.out[1]).toContain('src/double.spec.ts > double > a test nobody wrote is not a test that ran   rerun: pnpm vitest run src/double.spec.ts');
+      for (const id of ['C1', 'C2', 'C5'] as const) {
+        expect(ran[id].out).toHaveLength(2);
+        expect(timeless(ran[id].out)).toEqual(timeless(reported(ran.chunk, id)));
+        expect(ran[id].lines).toEqual(ran[id].out);
+      }
+    }, 120_000);
+
+    it('reports a member that ends by throwing as FAIL with what it threw, as gate chunk does', async () => {
+      const ran = await breaking();
+      expect(ran.C4.lines[0]).toContain('C4 load  FAIL  it ended by throwing: ENOTDIR');
+      expect(timeless(ran.C4.lines)).toEqual(timeless(reported(ran.chunk, 'C4')));
+    }, 120_000);
+
+    it('exits 1', async () => {
+      const ran = await breaking();
+      expect([ran.C1.code, ran.C2.code, ran.C4.code, ran.C5.code]).toEqual([1, 1, 1, 1]);
+    }, 120_000);
+
+    it("gives bite a check that goes red under the break and green without it: --by 'gate member C1' records the cycle, and its red line is the last line that member printed, the failure under its own line", async () => {
+      const bite = await bitten();
+      expect(bite.out).toHaveLength(1);
+      expect(bite.out[0]).toMatch(/^broken → red:\s+→ src\/double\.ts\(\d+,\d+\): error TS2322: .*   rerun: pnpm typecheck · restored → green, file identical · recorded in /);
+      expect(bite.code).toBe(0);
+    }, 120_000);
+  });
+
+  describe('as a report and never the gate', () => {
+    it('raises no baseline, though more tests ran and passed than the baseline holds', async () => {
+      const ran = await holding();
+      expect(ran.C2.out[0]).toContain('3 run (baseline 1)');
+      expect(JSON.parse(readFileSync(join(ran.root, '.ai/gate-baseline.json'), 'utf8'))).toEqual({ C2: { run: 1 } });
+    }, 120_000);
+
+    it('writes no file of the tree, whether the member holds or fails', async () => {
+      const [held, broken] = [await holding(), await breaking()];
+      expect([held.C1.code, held.C2.code, broken.C1.code, broken.C2.code]).toEqual([0, 0, 1, 1]);
+      expect(git(held.root, 'status', '--porcelain')).toEqual([]);
+      expect(git(broken.root, 'status', '--porcelain')).toEqual([]);
+    }, 120_000);
+  });
+
+  describe('asked for something it does not do', () => {
+    it.each(misuses.map(([given], at) => [given, at] as const))('prints one line, the usage line, which names gate member, and exits 2, given %s', async (_, at) => {
+      const reply = (await misused())[at];
+      expect(reply?.lines).toHaveLength(1);
+      expect(reply?.lines[0]).toMatch(/^usage: gate chunk .* · gate member <member id> \[<chunk id or phase>\] · /);
+      expect(reply?.code).toBe(2);
+    }, 60_000);
+
+    it('exits 2 with one line that names the missing file, as the gate does, in a tree that has no tools/gate.subjects.json', async () => {
+      const root = emptyFolder();
+      const reply = await call('gate', ['member', 'C1'], { root });
+      expect(reply.lines).toEqual([expect.stringMatching(/^usage: gate member C1 · no tools\/gate\.subjects\.json in /)]);
+      expect(reply.code).toBe(2);
+    }, 60_000);
+  });
+
+  describe('asked for a member whose file arrived after gate member was built', () => {
+    it('runs the file it finds under tools/gate/members, with no change to the tool, and hands it the chunk id', async () => {
+      const { C3 } = await arrived();
+      expect(timeless(C3.lines)).toEqual(['C3 scenarios  pass  the file that arrived was asked for held']);
+      expect(C3.code).toBe(0);
+    }, 60_000);
+
+    it('runs P3 by its file as well, hands it the phase, and prints its failure under its FAIL line', async () => {
+      const { P3 } = await arrived();
+      expect(timeless(P3.lines)).toEqual(['P3 real processes  FAIL  the file that arrived was asked for M9-P0', '   → a transcript differs   rerun: threshold run one.scn']);
+      expect(P3.code).toBe(1);
+    }, 60_000);
+  });
+});
