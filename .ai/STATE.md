@@ -3,8 +3,8 @@
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-26 ~17:50 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 proven; M1-P1 running, pause lifted)
+**Last updated**: 2026-12-27 ~05:50 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 and M1-P1 proven; PM handed over before M1-P2 — relaunch the PM)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -98,17 +98,16 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **running — M1-P1** (join and act). Manager 1 launched in `start` mode on 2026-12-26 at 17:48 by a
-  successor PM. If no PM is running when you read this, relaunch one (prompt under "Known-broken / in flight"): it
-  goes on from the ledger's last line.
-- **The pause of 16:25 is lifted**, on the owner's word of about 17:45, relayed by the top session: "are we good to
-  simply move along to the next? ... i'd rather go ahead and continue here as long as possible". The stray file
-  `PAUSE.` is gone; `~/.cache/threshold-build/PAUSE` does not exist. To pause again: `.ai/PAUSE-AND-MOVE.md`.
-- **Phases proven**: 1 of 7 — M1-P0 (gate exit 3: P1 and P2 pass, P3 has no subject yet; all six bites recorded).
-- **Tip**: `build/v0` — M1-P1 was launched from `9b75b4b` (M1-P0's close `50db82e`, the settings merge `c332ed4`, and
-  the top session's `817d437` and `9b75b4b`); the PM's launch commit is on top of that.
-- **Spend**: ≈128M for every subagent of the project since 09:35 (an upper bound: depth 1, 46M, also holds the top
-  session's own agents; managers 21M; workers 61M). M1-P0 ≈ 82M at depths 2–3 against PLAN's 56M. No cap (PLAN stop 5).
+- **Status**: **M1-P1 proven; M1-P2 not launched** (2026-12-27 ~05:50). The PM returned `handover` at its context
+  bound; no manager is running. Relaunch the PM (prompt under "Known-broken / in flight"): its successor launches
+  M1-P2's manager 1 in `start` mode. No pause file exists (the pause of 2026-12-26 was lifted on the owner's word).
+- **Phases proven**: 2 of 7 — M1-P0, M1-P1 (gate exit 3: P1 and P2 pass, 729 tests; P3 has no subject until M1-17).
+- **Tip**: `build/v0` — M1-P1 closed at `c500f87`; the PM's phase-close commit is on top of it (`git log -1`).
+- **M1-P1** took four managers (two questions, both answered yes: tool changes T3 and T4; one ended on an API error,
+  handover 1), four tool changes and one `[cannot]` fix. Report: `.ai/reports/M1-P1.md`.
+- **Spend**: ≈353M for every subagent since 2026-12-26 09:35 (upper bound; depth 1, 51M, holds the top session's
+  agents too; managers 50M; workers 252M). M1-P1 ≈ 220M at depths 2–3 against PLAN's 120M: over half again, reported,
+  no stop (PLAN stop 5). The PM's decisions at this close are in `.ai/residue.md` C (tool changes: four a phase).
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
 
 ## Open decisions needing the human
