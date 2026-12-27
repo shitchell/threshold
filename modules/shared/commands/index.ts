@@ -1,1 +1,168 @@
-export {};
+/** One thing a slot can be filled with. Its id is what an act carries; its name and its letter are other ways to type it. */
+export type Option = { id: string; name?: string; letter?: string };
+
+/** One slot of a command: its options, or only how many there are; a text slot has neither. */
+export type Slot = { slot: 'item' | 'target' | 'choice' | 'text'; options?: Option[]; count?: number };
+
+/** A command possible now. Its label is what is shown and typed; its name is what an act carries. */
+export type Command = { name: string; label: string; slots: Slot[] };
+
+/** What a typed line and a tap both become: the body of the wire's `act`. */
+export type Act = { name: string; item?: string; target?: string; choice?: string; text?: string };
+
+/** Why a typed line is no command, as data. Its words are in `shared/words`, under `command/<kind>`. */
+export type Refusal =
+  | { kind: 'unknown'; word: string; expected: 'command' | Slot['slot']; nearest?: string }
+  | { kind: 'ambiguous'; word: string; candidates: Option[] }
+  | { kind: 'missing'; command: Command; slot: Slot['slot'] }
+  | { kind: 'extra'; command: Command; words: string };
+
+export type Match = { act: Act } | { refusal: Refusal };
+
+const kinds: Record<Refusal['kind'], true> = { unknown: true, ambiguous: true, missing: true, extra: true };
+
+/** Every kind of refusal `match` can give: the pieces of this module that need words. */
+export const refusals = Object.keys(kinds);
+
+/** How many options of one slot a command list shows before it shows their count instead. */
+export const optionsShown = 8;
+
+/** A phrase as it is compared: any case, any spacing. */
+function plain(text: string): string {
+  return text.trim().toLowerCase().split(/\s+/).join(' ');
+}
+
+/** The ways a phrase names an option, strongest first. Only the last can name several. */
+const ways: ((option: Option, phrase: string) => boolean)[] = [
+  (option, phrase) => plain(option.id) === phrase,
+  (option, phrase) => option.name !== undefined && plain(option.name) === phrase,
+  (option, phrase) => option.letter !== undefined && plain(option.letter) === phrase,
+  (option, phrase) => [option.id, option.name].some((handle) => handle !== undefined && plain(handle).startsWith(phrase)),
+];
+
+/** The options a phrase names, by the strongest way that names any. */
+function named(options: Option[], phrase: string): Option[] {
+  for (const way of ways) {
+    const found = options.filter((option) => way(option, phrase));
+    if (found.length > 0) return found;
+  }
+  return [];
+}
+
+/** How many single-character edits turn one word into the other. */
+function distance(from: string, to: string): number {
+  let row = Array.from({ length: to.length + 1 }, (_, at) => at);
+  for (let i = 1; i <= from.length; i += 1) {
+    const next = [i];
+    for (let j = 1; j <= to.length; j += 1) {
+      next.push(Math.min((next[j - 1] ?? 0) + 1, (row[j] ?? 0) + 1, (row[j - 1] ?? 0) + (from[i - 1] === to[j - 1] ? 0 : 1)));
+    }
+    row = next;
+  }
+  return row[to.length] ?? 0;
+}
+
+/** The valid word nearest to what was typed, as it is written; the first of equals. */
+function nearest(word: string, valid: string[]): string | undefined {
+  let best: { word: string; far: number } | undefined;
+  for (const candidate of valid) {
+    const far = distance(plain(word), plain(candidate));
+    if (best === undefined || far < best.far) best = { word: candidate, far };
+  }
+  return best?.word;
+}
+
+/** A refusal, and how many words of the line were taken before it. */
+type Refused = { refusal: Refusal; reached: number };
+type Filled = { act: Act } | Refused;
+
+/**
+ * A typed line against the commands possible now: the longest label that starts the line, then that command's slots in
+ * order. A slot takes the longest run of words that names any of its options — by id, by name, by letter, then by
+ * prefix. Several commands may carry one label (a verb, once per item): the first that the whole line fits is the
+ * match, and otherwise the refusal is that of the one whose slots took the most words.
+ */
+export function match(line: string, commands: Command[]): Match {
+  const words = [...line.matchAll(/\S+/g)].map((found) => ({ text: found[0], at: found.index }));
+  const typed = words.map((word) => word.text.toLowerCase());
+  const rest = (position: number): string => line.slice(words[position]?.at ?? line.length).trimEnd();
+
+  const starting = commands.flatMap((command) => {
+    const label = plain(command.label).split(' ');
+    return label.every((word, at) => typed[at] === word) ? [{ command, length: label.length }] : [];
+  });
+  const longest = Math.max(0, ...starting.map(({ length }) => length));
+  const labelled = starting.filter(({ length }) => length === longest).map(({ command }) => command);
+  const labels = commands.map((command) => command.label);
+  const noCommand: Refusal = { kind: 'unknown', word: words[0]?.text ?? '', expected: 'command', nearest: nearest(typed[0] ?? '', labels) };
+
+  const items = labelled.flatMap((command) => command.slots.flatMap((slot) => (slot.slot === 'item' ? (slot.options ?? []) : [])));
+  const oneItem = new Set(items.map((item) => item.id)).size === 1;
+
+  function fill(command: Command, index: number, position: number, act: Act): Filled {
+    const slot = command.slots[index];
+    const word = words[position];
+    if (slot === undefined) return word === undefined ? { act } : { refusal: { kind: 'extra', command, words: rest(position) }, reached: position };
+    const missing: Refused = { refusal: { kind: 'missing', command, slot: slot.slot }, reached: position };
+    if (slot.slot === 'text') return word === undefined ? missing : fill(command, index + 1, words.length, { ...act, text: rest(position) });
+    if (slot.options === undefined) return word === undefined ? missing : fill(command, index + 1, position + 1, { ...act, [slot.slot]: word.text });
+
+    const only = slot.options[0];
+    const without = slot.slot === 'item' && oneItem && only !== undefined ? fill(command, index + 1, position, { ...act, item: only.id }) : undefined;
+    for (let length = words.length - position; length > 0; length -= 1) {
+      const found = named(slot.options, typed.slice(position, position + length).join(' '));
+      const [option] = found;
+      if (option === undefined) continue;
+      if (found.length > 1) {
+        return { refusal: { kind: 'ambiguous', word: rest(position).split(/\s+/).slice(0, length).join(' '), candidates: found }, reached: position };
+      }
+      const filled = fill(command, index + 1, position + length, { ...act, [slot.slot]: option.id });
+      return 'refusal' in filled && without !== undefined && 'act' in without ? without : filled;
+    }
+    if (without !== undefined) return without;
+    if (word === undefined) return missing;
+    const valid = slot.options.flatMap((option) => (option.name === undefined ? [option.id] : [option.id, option.name]));
+    return { refusal: { kind: 'unknown', word: word.text, expected: slot.slot, nearest: nearest(word.text, valid) }, reached: position };
+  }
+
+  let furthest: Refused = { refusal: noCommand, reached: -1 };
+  for (const command of labelled) {
+    const filled = fill(command, 0, longest, { name: command.name });
+    if ('act' in filled) return { act: filled.act };
+    if (filled.reached > furthest.reached) furthest = filled;
+  }
+  return { refusal: furthest.refusal };
+}
+
+/** An option's letter, where it has one: its own, or an id that is a single letter. */
+function letter(option: Option): string | undefined {
+  return (option.letter ?? (/^[A-Za-z]$/.test(option.id) ? option.id : undefined))?.toUpperCase();
+}
+
+/** What each option is called in print: its name, or its id where it has none — and ids for all where two would be called the same. */
+export function handles(options: Option[]): string[] {
+  const names = options.map((option) => option.name ?? option.id);
+  return new Set(names.map(plain)).size === names.length ? names : options.map((option) => option.id);
+}
+
+/** One slot as a command list shows it: `…` for text, the one option, the options between angle brackets, or their count. */
+function place(slot: Slot, shown: number): string {
+  if (slot.slot === 'text') return '…';
+  const options = slot.options ?? [];
+  if (options.length === 0 || options.length > shown) return `<${slot.count ?? options.length} ${slot.slot}s>`;
+  if (options.length === 1) return handles(options).join();
+  const letters = options.flatMap((option) => letter(option) ?? []);
+  if (letters.length < options.length) return `<${handles(options).join('|')}>`;
+  const runsOn = letters.every((each, at) => at === 0 || each.charCodeAt(0) === (letters[at - 1] ?? '').charCodeAt(0) + 1);
+  return runsOn ? `<${letters[0]}-${letters[letters.length - 1]}>` : `<${letters.join('|')}>`;
+}
+
+/** One command as it is typed, with its slots: `shoot pistol <A-D>`. */
+export function usage(command: Command, shown: number = optionsShown): string {
+  return [command.label, ...command.slots.map((slot) => place(slot, shown))].join(' ');
+}
+
+/** The command list in one line: `guess <A-D> · consume apple · inventory · leave`. */
+export function list(commands: Command[], shown: number = optionsShown): string {
+  return commands.map((command) => usage(command, shown)).join(' · ');
+}

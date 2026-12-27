@@ -6,6 +6,9 @@ two named text clients join a running server's hub, and each reply ends with the
   tests/processes/first-join.test.ts > first join, through real processes and a real socket > bo joins from a second process: the hall names ada and bo
 
 a typed line is matched to a command by id, name, letter or unique prefix, and a miss names the nearest word · M1-08
+  modules/shared/commands/commands.test.ts > a typed line is matched to a command > a slot takes an option by id, by name, by letter, then by unique prefix, whatever the case
+  modules/shared/commands/commands.test.ts > a typed line that matches nothing is refused, and the refusal teaches > gues b answers did you mean guess?
+  modules/shared/commands/commands.test.ts > a typed line that matches nothing is refused, and the refusal teaches > a word that is no option names the nearest one
 
 `threshold check` accepts the seven Games with six core answers each, and refuses each fixture with the code of its folder · M1-09
 
