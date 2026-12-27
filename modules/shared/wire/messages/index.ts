@@ -5,6 +5,7 @@ import { ask } from './ask';
 import { bye } from './bye';
 import { card } from './card';
 import { commands } from './commands';
+import { dev } from './dev';
 import { diagnostics } from './diagnostics';
 import { done } from './done';
 import { door } from './door';
@@ -15,11 +16,12 @@ import { leave } from './leave';
 import { ping } from './ping';
 import { setting } from './setting';
 import { takeover } from './takeover';
+import { truth } from './truth';
 import { view } from './view';
 import { welcome } from './welcome';
 
-const fromClient = { hello, takeover, door, enter, act, answer, leave, setting, ping };
-const fromServer = { welcome, card, view, commands, event, done, ask, diagnostics, bye };
+const fromClient = { hello, takeover, door, enter, act, answer, leave, setting, ping, dev };
+const fromServer = { welcome, card, view, commands, event, done, ask, diagnostics, bye, truth };
 
 /** Every message of the wire, under the name its `type` carries. */
 export const messages = { ...fromClient, ...fromServer };

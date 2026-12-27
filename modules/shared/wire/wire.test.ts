@@ -19,6 +19,7 @@ const samples: { [N in Name]: Extract<Message, { type: N }> } = {
   leave: { type: 'leave', seq: 6 },
   setting: { type: 'setting', seq: 7, key: 'units', value: 'imperial' },
   ping: { type: 'ping', seq: 8 },
+  dev: { type: 'dev', seq: 9, ask: 'log', code: 'QZKP', last: 2, failed: true },
   welcome: {
     type: 'welcome',
     session: { id: 's-ada', secret: 'k-ada' },
@@ -60,6 +61,7 @@ const samples: { [N in Name]: Extract<Message, { type: N }> } = {
     entries: [{ level: 'warning', game: 'trivia', code: 'slow-tick', message: 'a tick took 80 ms', hint: 'do less per tick' }],
   },
   bye: { type: 'bye', reason: 'This server speaks protocol 1, and you speak protocol 2.' },
+  truth: { type: 'truth', re: 9, about: 'advance', data: { ms: 20000, now: 20000, rooms: [{ code: 'QZKP', from: 6, to: 8 }] } },
 };
 
 const text = (value: unknown): string => JSON.stringify(value);
@@ -68,9 +70,9 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-it('declares every message of the two tables of ARCH section 5, and not input', () => {
-  const fromClient = ['hello', 'takeover', 'door', 'enter', 'act', 'answer', 'leave', 'setting', 'ping'];
-  const fromServer = ['welcome', 'card', 'view', 'commands', 'event', 'done', 'ask', 'diagnostics', 'bye'];
+it('declares every message of the two tables of ARCH section 5 and the two of the dev channel (TESTING section 2), and not input', () => {
+  const fromClient = ['hello', 'takeover', 'door', 'enter', 'act', 'answer', 'leave', 'setting', 'ping', 'dev'];
+  const fromServer = ['welcome', 'card', 'view', 'commands', 'event', 'done', 'ask', 'diagnostics', 'bye', 'truth'];
   expect(Object.keys(messages).sort()).toEqual([...fromClient, ...fromServer].sort());
 });
 
@@ -102,7 +104,7 @@ it('an act with no seq is rejected', () => {
 });
 
 it('every request after hello is rejected without its seq', () => {
-  for (const name of ['takeover', 'door', 'enter', 'act', 'answer', 'leave', 'setting', 'ping'] as const) {
+  for (const name of ['takeover', 'door', 'enter', 'act', 'answer', 'leave', 'setting', 'ping', 'dev'] as const) {
     const { seq: _seq, ...rest } = samples[name];
     expect(() => decode(text(rest)), name).toThrow(/seq/);
   }

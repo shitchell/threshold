@@ -1,0 +1,18 @@
+# The Check lines of M1-13, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+# The situation of all three: a server up with `--seed 7 --clock manual --fixtures poke`; ada has done `poke`, then `overspend`.
+
+`threshold inspect room <code>` → a header `<code> poke · r… · playing · … seed 7` and a line for ada that says `playing` and `score 1`
+  tests/processes/truth.test.ts > the truth tools, through real processes and a real socket: up --seed 7 --clock manual --fixtures poke, and ada has done poke, then overspend > inspect room <code>: a header <code> poke · r… · playing · … seed 7, and a line for ada that says playing and score 1, exit code 0
+  modules/server/dev/dev.test.ts > threshold inspect room: a Room as the server holds it > prints a header with the code, the Game, the rev, playing and the seed, and a line for ada that says playing and score 1
+  modules/server/dev/dev.test.ts > threshold inspect room: a Room as the server holds it > is 25 lines or fewer for a Room of thirty travelers, and says how many it left out
+
+`threshold inspect log <code> --failed` → the refused `overspend` with its reason; `--last 1` on an accepted `poke` → `… add ada score +1      applied`
+  tests/processes/truth.test.ts > the truth tools, through real processes and a real socket: up --seed 7 --clock manual --fixtures poke, and ada has done poke, then overspend > inspect log <code> --failed: the refused overspend with its reason, exit code 0
+  tests/processes/truth.test.ts > the truth tools, through real processes and a real socket: up --seed 7 --clock manual --fixtures poke, and ada has done poke, then overspend > inspect log <code> --last 1 on an accepted poke: … add ada score +1 … applied
+  modules/server/dev/dev.test.ts > threshold inspect log: the units a Room ran, and how each effect ended > --failed: the refused overspend with its reason and the effect that failed with its own, and not the accepted poke
+  modules/server/dev/dev.test.ts > threshold inspect log: the units a Room ran, and how each effect ended > --last 1 after an accepted poke: the unit, and under it the effect add ada score +1, applied
+
+`threshold advance 20s` → `advanced 20s · …`; against a server started without `--dev`, `threshold inspect room <code>; echo $?` → refused in plain words; non-zero
+  tests/processes/truth.test.ts > the truth tools, through real processes and a real socket: up --seed 7 --clock manual --fixtures poke, and ada has done poke, then overspend > advance 20s: one line, advanced 20s · …, exit code 0, and the clock of the server goes on from where it was
+  tests/processes/truth.test.ts > a server started without --dev, through real processes and a real socket > inspect room <code>; echo $?: refused in plain words that name --dev, and the exit code is 1
+  modules/server/dev/dev.test.ts > threshold advance: a manual clock moves when it is told to > runs the timers that fall due on the way: one set for 30 s has not run after 20s and has run after 10s more

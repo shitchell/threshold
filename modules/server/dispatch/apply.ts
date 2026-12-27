@@ -33,7 +33,7 @@ export interface Applying extends Ground {
 }
 
 /** One effect type, the default export of `effects/<name>.ts`: it applies the effect, and says which of its conditions decided how it ended. */
-export type EffectType = (given: Given, on: Applying) => Omit<Recorded, 'effect'>;
+export type EffectType = (given: Given, on: Applying) => Omit<Recorded, 'effect' | 'rule'>;
 
 const folder = new URL('./effects/', import.meta.url);
 
@@ -58,12 +58,13 @@ function mark(effects: unknown, on: Ground, rule: string, each: string | undefin
 
 function one(given: unknown, on: Ground, rule: string): Recorded {
   const name: unknown = (given as { effect?: unknown } | null)?.effect;
-  if (typeof given !== 'object' || typeof name !== 'string') return { effect: '', outcome: 'failed', reason: 'not-an-effect', data: {} };
+  if (typeof given !== 'object' || typeof name !== 'string') return { effect: '', rule, outcome: 'failed', reason: 'not-an-effect', data: {} };
   const type = types.get(name);
-  if (type === undefined) return { effect: name, outcome: 'failed', reason: 'not-built', data: {} };
+  if (type === undefined) return { effect: name, rule, outcome: 'failed', reason: 'not-built', data: {} };
 
   return {
     effect: name,
+    rule,
     ...type(given as Given, {
       ...on,
       mark: (effects, each) => mark(effects, on, rule, each),
@@ -84,7 +85,7 @@ function one(given: unknown, on: Ground, rule: string): Recorded {
  * failed. What a rule wrote in place of an effect to mean nothing is passed over.
  */
 export function applied(effects: unknown, on: Ground, rule: string): Recorded[] {
-  if (!Array.isArray(effects)) return [{ effect: '', outcome: 'failed', reason: 'not-a-list', data: {} }];
+  if (!Array.isArray(effects)) return [{ effect: '', rule, outcome: 'failed', reason: 'not-a-list', data: {} }];
   const records: Recorded[] = [];
   for (const given of effects) {
     if (!given) continue;
