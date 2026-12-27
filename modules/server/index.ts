@@ -1,8 +1,12 @@
+export { catalogue, type Catalogue, type Which } from './boot';
 export { clocks, manualClock, realClock, type Clock, type ClockKind, type ManualClock } from './clock';
 export { ConfigError, configure, readConfigFile, setting, settings, type Config, type SettingName } from './config';
 export { node, read, type Node } from './node';
 export { seeded } from './random';
+export { Rooms, type Presence, type Refusal, type Room } from './rooms';
 export { serve, type ServeOptions, type Serving } from './serve';
 export { Server, type ServerOptions } from './server';
+export { host, type Batch, type Effect, type Host, type Input, type Raised, type Spine } from './spines';
+export { openStore, type Store, type Transaction } from './store';
 export { Sessions, type Role, type Session, type Traveler } from './sessions';
 export { listen, memory, type Listening } from './transport';

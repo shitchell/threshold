@@ -1,25 +1,29 @@
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { declared as loaderSettings } from './loader/settings';
 import { read, type Node } from './node';
 
 /** The settings of `threshold.config.ts`: each one's default, what it means, and its values where only some are built. */
 export const settings = {
   realmName: { default: 'LAN', meaning: 'the name of the Realm this server makes, as every surface that joins is told it' },
   store: { default: 'memory', meaning: 'where committed units are kept; memory forgets everything at a restart', oneOf: ['memory'] },
-} satisfies Record<string, { default: string; meaning: string; oneOf?: string[] }>;
+  hub: { default: '', meaning: 'the id of the Game a traveler lands in; left empty, the only Game that is not listed' },
+  ...loaderSettings,
+} satisfies Record<string, { default: string | boolean; meaning: string; oneOf?: string[] }>;
 
 export type SettingName = keyof typeof settings;
-export type Config = Record<SettingName, string>;
+/** The value of every setting: a text, or a switch. */
+export type Config = { [Name in SettingName]: (typeof settings)[Name]['default'] extends boolean ? boolean : string };
 
-/** A `threshold.config.ts` that cannot be used. Its message is plain words, and the server does not start. */
+/** What a server is started with — `threshold.config.ts`, or the Games it is told to load — cannot be used. Its message is plain words, and the server does not start. */
 export class ConfigError extends Error {}
 
 const names = Object.keys(settings) as SettingName[];
 
 /** The value of every setting, given what `threshold.config.ts` default-exports (nothing, when there is no file). */
 export function configure(written: unknown): Config {
-  const config = Object.fromEntries(names.map((name) => [name, settings[name].default])) as Config;
-  if (written === undefined) return config;
+  const config: Record<string, string | boolean> = Object.fromEntries(names.map((name) => [name, settings[name].default]));
+  if (written === undefined) return config as Config;
   if (typeof written !== 'object' || written === null) throw new ConfigError('threshold.config.ts must default-export an object');
   const block = (written as { settings?: unknown }).settings ?? {};
   if (typeof block !== 'object' || block === null) throw new ConfigError('`settings` in threshold.config.ts must be an object of names and values');
@@ -28,16 +32,16 @@ export function configure(written: unknown): Config {
     if (!Object.hasOwn(settings, name)) {
       throw new ConfigError(`threshold.config.ts sets ${JSON.stringify(name)}, and there is no such setting. The settings are: ${names.join(', ')}.`);
     }
-    const declared: { default: string; oneOf?: string[] } = settings[name as SettingName];
+    const declared: { default: string | boolean; oneOf?: string[] } = settings[name as SettingName];
     if (typeof value !== typeof declared.default) {
       throw new ConfigError(`threshold.config.ts sets ${name} to ${JSON.stringify(value)}, and it must be a ${typeof declared.default}.`);
     }
     if (declared.oneOf !== undefined && !declared.oneOf.includes(value as string)) {
       throw new ConfigError(`threshold.config.ts sets ${name} to ${JSON.stringify(value)}, and it can only be: ${declared.oneOf.join(', ')}.`);
     }
-    config[name as SettingName] = value as string;
+    config[name] = value as string | boolean;
   }
-  return config;
+  return config as Config;
 }
 
 /** What the file default-exports, or nothing when there is no such file. */
@@ -47,6 +51,6 @@ export async function readConfigFile(file: string): Promise<unknown> {
 }
 
 /** A setting as it is at one node: read up the tree to the Realm, whose shared state holds the settings. */
-export function setting(at: Node, name: SettingName): string {
-  return read(at, name) as string;
+export function setting<Name extends SettingName>(at: Node, name: Name): Config[Name] {
+  return read(at, name) as Config[Name];
 }

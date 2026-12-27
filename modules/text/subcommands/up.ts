@@ -6,12 +6,12 @@ import { forgetStarted, readStarted, writeStarted } from '../files';
 import { UsageError, count, parse, type Io } from '../io';
 import { running } from '../process';
 
-export const card = 'up [--seed N] [--clock manual]   start a server for this home in the background, on a free port; print its address';
+export const card = 'up [--seed N] [--clock manual] [--games a,b] [--fixtures a,b]   start a server for this home in the background, on a free port, with all of games/ or the Games named, and test fixtures; print its address';
 
 const threshold = fileURLToPath(new URL('../../../bin/threshold', import.meta.url));
 
 export default async function (args: string[], io: Io): Promise<number> {
-  const { options, rest } = parse(args, { options: ['--seed', '--clock'] });
+  const { options, rest } = parse(args, { options: ['--seed', '--clock', '--games', '--fixtures'] });
   if (rest.length > 0) throw new UsageError(`threshold ${card.split('   ')[0]}`);
   if (options['--seed'] !== undefined) count('--seed', options['--seed']);
 

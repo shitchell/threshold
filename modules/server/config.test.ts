@@ -3,8 +3,13 @@ import { ConfigError, configure } from './config';
 
 describe('the settings of threshold.config.ts', () => {
   it('are their defaults when no file says otherwise', () => {
-    expect(configure(undefined)).toEqual({ realmName: 'LAN', store: 'memory' });
-    expect(configure({})).toEqual({ realmName: 'LAN', store: 'memory' });
+    expect(configure(undefined)).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false });
+    expect(configure({})).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false });
+  });
+
+  it('a switch is set to true or false, and anything else is refused by its name', () => {
+    expect(configure({ settings: { refusedGameStopsBoot: true } }).refusedGameStopsBoot).toBe(true);
+    expect(() => configure({ settings: { refusedGameStopsBoot: 'yes' } })).toThrow(/refusedGameStopsBoot.*boolean/);
   });
 
   it('take the value the file gives', () => {
