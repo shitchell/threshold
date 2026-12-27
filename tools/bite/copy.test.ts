@@ -53,6 +53,21 @@ const standing = {
   'src/ignored.spec.ts': spec("it('is ignored', () => expect(1).toBe(2));"),
   'src/twice.spec.ts': null,
 };
+/**
+ * Two more tests of `double`, one that a break of `double` turns red and one that it cannot. Their names end in a
+ * text which, read as a pattern and not as it is written, would take in every test of the tree.
+ */
+const named = {
+  'src/named.spec.ts': spec("import { double } from './double';\nit('doubles five [by name]', () => expect(double(5)).toBe(10));\nit('keeps nought [by name]', () => expect(double(0)).toBe(0));"),
+};
+const byName = ['-t', '[by name]'];
+const noName = ['-t', 'no such test name'];
+/** A test file that writes into `notes`, each time a run loads it, what `src/double.ts` holds in that run. */
+const noting = (notes: string): Record<string, string> => ({
+  'src/noting.spec.ts': `import { appendFileSync, readFileSync } from 'node:fs';\nimport { it } from 'vitest';\nappendFileSync(${JSON.stringify(notes)}, readFileSync('src/double.ts', 'utf8'));\nit('notes what double holds', () => undefined);\n`,
+});
+/** What `notes` holds when one run loaded that file, and `src/double.ts` was then as committed. */
+const oneRunUnbroken = 'export const double = (n: number): number => n * 2;\n';
 
 interface Bite {
   reply: Reply;
@@ -104,6 +119,9 @@ async function bite(
     cache: readdirSync(join(root, 'node_modules/.vite')),
   };
 }
+
+/** One real `bite` that is refused for its words alone, before it looks at the tree: a tree with no commit serves. */
+const refused = (args: string[]): Promise<Reply> => call('bite', args, { root: scratchTree(), env: { TMPDIR: emptyFolder() } });
 
 const blank: Bite = { reply: { code: null, lines: [] }, left: ['not run'], record: 'not run', status: ['not run'], written: true, cache: ['not run'] };
 
@@ -183,7 +201,13 @@ describe('bite, given no test name', () => {
   let byWithFiles = blank;
   let byNoCommand = blank;
   let both = blank;
+  let filtered = blank;
+  let unmatched = blank;
+  let filterWithBy: Reply = blank.reply;
+  let filterNoPart: Reply = blank.reply;
+  let filterNoPartAfter: Reply = blank.reply;
   let outsideFile = '';
+  let unmatchedNotes = '';
   let uncommittedTree: Reply = blank.reply;
   let noRepository: Reply = blank.reply;
 
@@ -191,6 +215,7 @@ describe('bite, given no test name', () => {
     const under = emptyFolder();
     outsideFile = join(under, 'outside.ts');
     writeFileSync(outsideFile, edited['src/double.ts']);
+    unmatchedNotes = join(emptyFolder(), 'notes');
     [uncommittedTree, unknownWord, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside, directory, unchanged] = await Promise.all([
       call('bite', tripled, { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
       bite(['--with', 'true', ...tripled]),
@@ -206,7 +231,9 @@ describe('bite, given no test name', () => {
       bite(['--in', 'src', '--replace', 'n * 2', 'n * 3']),
       bite(['--in', 'src/double.ts', '--replace', 'n * 2', 'n * 2']),
     ]);
-    [noRepository, asItStands, byRed, byGreen, bySkipping, byAlreadyRed, byPlace, byWithFiles, byNoCommand, both] = await Promise.all([
+    [filtered, unmatched, noRepository, asItStands, byRed, byGreen, bySkipping, byAlreadyRed, byPlace, byWithFiles, byNoCommand, both, filterWithBy, filterNoPart, filterNoPartAfter] = await Promise.all([
+      bite(['--uncommitted', ...byName, ...summedTripled], { committed: alwaysRed, uncommitted: { ...summed, ...named } }),
+      bite([...tripled, '--', 'src/noting', 'src/twice', ...noName], { committed: noting(unmatchedNotes) }),
       call('bite', ['--uncommitted', ...tripled], { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
       bite(['--uncommitted', ...summedTripled], { committed: ignoring, uncommitted: standing }),
       bite([...tripled, '--by', `${says} || exit 7`]),
@@ -217,6 +244,9 @@ describe('bite, given no test name', () => {
       bite([...tripled, '--by', 'true', '--', 'src/twice']),
       bite([...tripled, '--by']),
       bite(['--uncommitted', ...summedTripled, '--by', 'grep -q "n + n" src/double.ts'], { uncommitted: summed }),
+      refused([...tripled, '--by', says, ...byName]),
+      refused([...tripled, '-t']),
+      refused([...tripled, '--', 'src/twice', '-t']),
     ]);
   }, 300_000);
 
@@ -342,6 +372,42 @@ describe('bite, given no test name', () => {
       expect(asItStands.status).toEqual([' M src/double.ts', ' M src/halve.spec.ts', ' D src/twice.spec.ts', '?? src/fresh.spec.ts']);
       expect(asItStands.record).toBe('');
       expect(asItStands.left).toEqual([]);
+    });
+  });
+
+  describe('given -t and a part of a test name', () => {
+    it('runs only the tests whose name holds that text as it is written, without the break and under it, and counts only those: here before the break, in a copy of the working files', () => {
+      expect(filtered.reply.lines).toEqual(['red: src/named.spec.ts > doubles five [by name]', `1 red of 2 run ${madeOfWorking}`]);
+      expect(filtered.reply.code).toBe(0);
+    });
+
+    it('exits 1 with one line, which says that no test matched, when the text is in the name of no test: here after the test files that follow --', () => {
+      expect(unmatched.reply.lines).toHaveLength(1);
+      expect(unmatched.reply.lines[0]).toContain("no test matched 'no such test name'");
+      expect(unmatched.reply.code).toBe(1);
+    });
+
+    it('makes no break when no test matched: its one run finds the file as committed, and it leaves no copy behind', () => {
+      expect(readFileSync(unmatchedNotes, 'utf8')).toBe(oneRunUnbroken);
+      expect(unmatched.written).toBe(false);
+      expect(unmatched.record).toBe('');
+      expect(unmatched.left).toEqual([]);
+    });
+
+    it('exits 2 with one line when -t is given beside --by, which names a command of its own', () => {
+      expect(filterWithBy.code).toBe(2);
+      expect(filterWithBy.lines).toHaveLength(1);
+      expect(filterWithBy.lines[0]).toContain('-t goes with the tests');
+    });
+
+    it('exits 2 when -t has no text after it, before -- or after the test files', () => {
+      expect([filterNoPart.code, filterNoPartAfter.code]).toEqual([2, 2]);
+      expect(filterNoPart.lines.join('\n')).toContain('-t needs a part of a test name');
+      expect(filterNoPartAfter.lines.join('\n')).toContain('-t needs a part of a test name');
+    });
+
+    it('names -t in its usage line', () => {
+      expect(unknownWord.reply.lines.join('\n')).toContain("-t '<part of a test name>'");
     });
   });
 
@@ -476,8 +542,13 @@ describe('bite, given --breaks and no test name', () => {
   let killedThird = blank;
   let namingOne = blank;
   let namingBy = blank;
+  let filtered = blank;
+  let unmatched = blank;
+  let filterWithBy: Reply = blank.reply;
+  let unmatchedNotes = '';
 
   beforeAll(async () => {
+    unmatchedNotes = join(emptyFolder(), 'notes');
     [mixed, narrowed, byCommand, working, late, killedFirst, killedThird] = await Promise.all([
       bite(['--breaks', breaksFile([triple, third, swap]), '--never-red'], { committed: alwaysRed }),
       bite(['--breaks', breaksFile([{ ...triple, in: 'double.ts' }]), '--', 'src/twice'], { from: 'src' }),
@@ -487,7 +558,9 @@ describe('bite, given --breaks and no test name', () => {
       bite(['--breaks', breaksFile([triple, third]), '--by', killedIn(1)]),
       bite(['--breaks', breaksFile([triple, third]), '--by', killedIn(3)]),
     ]);
-    [nowhere, notJson, notList, empty, malformed, faulty, withIn, withReplace, withName, noFile, namingOne, namingBy] = await Promise.all([
+    [filtered, unmatched, nowhere, notJson, notList, empty, malformed, faulty, withIn, withReplace, withName, noFile, namingOne, namingBy, filterWithBy] = await Promise.all([
+      bite(['--breaks', breaksFile([triple, swap]), '--never-red', '--', 'src/named', 'src/double', 'src/always', ...byName], { committed: { ...named, ...alwaysRed } }),
+      bite(['--uncommitted', '--breaks', breaksFile([{ ...triple, replace: 'n + n' }]), ...noName], { uncommitted: { ...summed, ...noting(unmatchedNotes) } }),
       bite(['--breaks', breaksFile([triple]), '--', 'src/nothing']),
       bite(['--breaks', breaksFile('[{ "in": ')]),
       bite(['--breaks', breaksFile(triple)]),
@@ -502,6 +575,7 @@ describe('bite, given --breaks and no test name', () => {
       bite(['--breaks']),
       bite([...tripled, '--never-red']),
       bite(['--breaks', breaksFile([triple]), '--never-red', '--by', says]),
+      refused(['--breaks', breaksFile([triple]), '--by', says, ...byName]),
     ]);
   }, 300_000);
 
@@ -622,6 +696,46 @@ describe('bite, given --breaks and no test name', () => {
       expect(working.status).toEqual([' M src/double.ts']);
       expect(working.written).toBe(false);
       expect(working.left).toEqual([]);
+    });
+  });
+
+  describe('given -t and a part of a test name', () => {
+    it('names the filter in its first line, after what each break runs, and takes -t after the test files that follow -- as no file of theirs', () => {
+      expect([filtered.reply.lines[0], unmatched.reply.lines[0]]).toEqual(["2 breaks · each runs src/named src/double src/always -t '[by name]'", "1 breaks · each runs every test -t 'no such test name'"]);
+    });
+
+    it('runs only the tests whose name holds that text as it is written when it runs with no break: a test that is red there and that the filter leaves out is not named', () => {
+      expect(filtered.reply.lines[1]).toBe(madeTriple);
+      expect(filtered.reply.lines.filter((line) => line.startsWith('red without the break'))).toEqual([]);
+    });
+
+    it('prints under each break a red line for the tests the filter takes in and for no other, and counts only those as run', () => {
+      expect(between(filtered.reply.lines, 'break 1: ', 'break 2: ')).toEqual([madeTriple, 'red: src/named.spec.ts > doubles five [by name]', '1 red of 2 run']);
+      expect(between(filtered.reply.lines, 'break 2: ', 'never red: ')).toEqual(['break 2: src/double.ts · n * 2 → 2 * n', '0 red of 2 run']);
+    });
+
+    it('names and counts as never red only the tests the filter takes in', () => {
+      expect(filtered.reply.lines.slice(-2)).toEqual(['never red: src/named.spec.ts > keeps nought [by name]', `2 breaks · 1 turned something red · 1 tests never red ${made}`]);
+      expect(filtered.reply.code).toBe(1);
+    });
+
+    it('exits 1 with one line under its first, which says that no test matched, when the text is in the name of no test: here in a copy of the working files', () => {
+      expect(unmatched.reply.lines).toHaveLength(2);
+      expect(unmatched.reply.lines[1]).toContain("no test matched 'no such test name'");
+      expect(unmatched.reply.code).toBe(1);
+    });
+
+    it('makes no break when no test matched: its one run finds the file as it stands, and it leaves no copy behind', () => {
+      expect(readFileSync(unmatchedNotes, 'utf8')).toBe(summed['src/double.ts']);
+      expect(unmatched.written).toBe(false);
+      expect(unmatched.record).toBe('');
+      expect(unmatched.left).toEqual([]);
+    });
+
+    it('exits 2 with one line when -t is given beside --by, which names a command of its own', () => {
+      expect(filterWithBy.code).toBe(2);
+      expect(filterWithBy.lines).toHaveLength(1);
+      expect(filterWithBy.lines[0]).toContain('-t goes with the tests');
     });
   });
 
