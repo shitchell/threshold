@@ -1,0 +1,21 @@
+# The Check lines of M1-16, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold do --as ada "enter poke" poke poke` → two `score` lines; the last line starts `commands:`; 15 lines or fewer
+  tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > do --as ada "enter poke" poke poke: two score lines, the last line starts commands:, 15 lines or fewer
+  modules/text/reply.test.ts > do with several commands: each is sent in order, and one reply says what they did > enter poke, poke, poke: two score lines, the last line is the command list, and 15 lines or fewer
+
+after `threshold do --as bo "enter <code>"` and `threshold do --as ada poke`: `threshold do --as bo look` → begins `since you last looked:` and contains `ada: score 2 → 3`
+  tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > after bo entered the Room and ada poked: do --as bo look begins since you last looked: and contains ada: score 2 → 3
+  modules/text/reply.test.ts > the backlog: what a traveler was not connected for is printed first by their next command > bo is in the Room when ada pokes: bo’s next do begins since you last looked: and names ada’s score 2 → 3
+
+`threshold do --as ada pkoe; echo $?` → `did you mean poke?`; `1`. `threshold wait --as bo --for change --timeout 1s; echo $?` → `3`
+  tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > do --as ada pkoe: did you mean poke?, exit code 1
+  tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > wait --as bo --for change --timeout 1s, while nothing happens: exit code 3
+  modules/text/reply.test.ts > a typed line is matched through shared/commands, and a refusal names the nearest valid word > pkoe: did you mean poke?, in one line that ends with the commands, exit code 1, and nothing happened
+  modules/text/reply.test.ts > wait holds the socket until what it waits for happens, or its timeout runs out > nothing happens: exit code 3 once the timeout is over, and the last line says what is possible
+
+`threshold do --as ada --json poke` → one wire message per line; `threshold do --as ada -v poke` → the whole view as well
+  tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > do --as ada --json poke: one wire message per line, the event of the poke among them and the done last
+  tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > do --as ada -v poke: the event, and the whole view as well — the hall, which did not change
+  modules/text/reply.test.ts > --json prints the wire messages, one per line > a poke: every line is one message with its type — the event, the view, the commands, and last the done
+  modules/text/reply.test.ts > do prints the blocks that differ from what its profile last printed, and no others > -v adds the whole view: the hall is printed though it did not change

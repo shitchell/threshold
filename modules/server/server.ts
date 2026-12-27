@@ -3,11 +3,11 @@ import { PROTOCOL, decode, encode, type ClientMessage, type Message, type Server
 import type { Catalogue } from './boot';
 import type { Clock } from './clock';
 import { setting, type Config } from './config';
-import { events } from './dispatch';
+import { events, type Unit } from './dispatch';
 import { node, type Node } from './node';
 import { seeded } from './random';
-import { Rooms, type Refusal } from './rooms';
-import { Sessions, type Session, type Traveler } from './sessions';
+import { Rooms, type Refusal, type Room } from './rooms';
+import { Sessions, type Session } from './sessions';
 import type { Store } from './store';
 
 export interface ServerOptions {
@@ -63,7 +63,7 @@ export class Server {
         } catch (error) {
           return bye((error as Error).message);
         }
-        if (session !== undefined) return this.answer(message, session.traveler, send, bye);
+        if (session !== undefined) return this.answer(message, session, socket, send, bye);
         if (message.type !== 'hello') return bye('a connection starts with hello');
 
         const joined = this.join(message, socket);
@@ -77,6 +77,7 @@ export class Server {
           realm: { name: setting(this.realm, 'realmName') },
           diagnostics: this.diagnostics.entries().length,
         });
+        this.sessions.open(session, socket, send);
         send(this.rooms.view(session.traveler));
         send(this.rooms.commands(session.traveler));
       },
@@ -97,8 +98,29 @@ export class Server {
     return { session: attached.session, role: this.sessions.role(attached.session, connection, hello.surface.role) };
   }
 
-  /** Answers one request of a welcomed traveler: for an act an event for each effect they are told of; where it is accepted, their view and their commands as they now are; and then `done`. */
-  private answer(message: Message, traveler: Traveler, send: (message: ServerMessage) => void, bye: (reason: string) => void): void {
+  /**
+   * Tells everyone in a Room what a unit did there: each traveler's session an event for each effect they may see, and
+   * every connection that is open, but for the one that asked, the view and the commands as they now are. Of a refused
+   * unit nobody is told: nothing applied.
+   */
+  private tell(room: Room, unit: Unit, asked: object): void {
+    if (!unit.accepted) return;
+    const kept = setting(this.realm, 'backlogSize');
+    for (const traveler of room.present.keys()) {
+      this.sessions.tell(traveler, events(unit, traveler.name).map((event) => ({ type: 'event' as const, ...event })), kept);
+      for (const [connection, send] of this.sessions.of(traveler)?.connections ?? []) {
+        if (connection === asked) continue;
+        send(this.rooms.view(traveler));
+        send(this.rooms.commands(traveler));
+      }
+    }
+  }
+
+  /**
+   * Answers one request of a welcomed session on one of its connections: for an act, what it did is told to everyone
+   * in its Room; where the request is accepted, the view and the commands as they now are; and then `done`.
+   */
+  private answer(message: Message, { traveler }: Session, connection: object, send: (message: ServerMessage) => void, bye: (reason: string) => void): void {
     const done = (re: number, refusal?: Refusal) => {
       if (refusal !== undefined) return send({ type: 'done', re, accepted: false, reason: refusal });
       send(this.rooms.view(traveler));
@@ -109,11 +131,13 @@ export class Server {
     switch (message.type) {
       case 'ping':
         return send({ type: 'done', re: message.seq, accepted: true });
-      case 'act':
+      case 'act': {
+        const room = this.rooms.of(traveler);
         return this.rooms.act(traveler, message, (unit) => {
-          for (const event of events(unit, traveler.name)) send({ type: 'event', ...event });
+          this.tell(room, unit, connection);
           done(message.seq, unit.refusal);
         });
+      }
       case 'enter':
         return done(message.seq, this.rooms.enter(traveler, message.to, message.as));
       case 'leave':

@@ -58,3 +58,61 @@ describe('sessions', () => {
     expect(sessions.role(session, second, 'primary')).toBe('primary');
   });
 });
+
+describe('what a session is told of what happened', () => {
+  const event = (rev: number) => ({ type: 'event' as const, rev, kind: 'add', data: {}, audience: 'room' as const });
+  const revs = (sent: { rev: number }[]) => sent.map(({ rev }) => rev);
+
+  it('with no connection open, events are kept; the next connection is handed them in order, and the one after it nothing', () => {
+    const sessions = new Sessions();
+    const { session } = joined(sessions, { name: 'ada' });
+    sessions.tell(session.traveler, [event(3), event(4)], 200);
+
+    const first: { rev: number }[] = [];
+    const second: { rev: number }[] = [];
+    sessions.open(session, first, (message) => first.push(message as { rev: number }));
+    sessions.release(session, first);
+    sessions.open(session, second, (message) => second.push(message as { rev: number }));
+    expect(revs(first)).toEqual([3, 4]);
+    expect(second).toEqual([]);
+  });
+
+  it('with a connection open, an event is sent on it and is not kept', () => {
+    const sessions = new Sessions();
+    const { session } = joined(sessions, { name: 'ada' });
+    const open: { rev: number }[] = [];
+    sessions.open(session, open, (message) => open.push(message as { rev: number }));
+    sessions.tell(session.traveler, [event(5)], 200);
+    sessions.release(session, open);
+
+    const later: { rev: number }[] = [];
+    sessions.open(session, later, (message) => later.push(message as { rev: number }));
+    expect(revs(open)).toEqual([5]);
+    expect(later).toEqual([]);
+  });
+
+  it('keeps the latest only: with room for two, the first of three is dropped', () => {
+    const sessions = new Sessions();
+    const { session } = joined(sessions, { name: 'ada' });
+    sessions.tell(session.traveler, [event(1)], 2);
+    sessions.tell(session.traveler, [event(2), event(3)], 2);
+    const sent: { rev: number }[] = [];
+    sessions.open(session, sent, (message) => sent.push(message as { rev: number }));
+    expect(revs(sent)).toEqual([2, 3]);
+  });
+
+  it('delivered is the rev of the last event it was sent: it does not move while events are only kept', () => {
+    const sessions = new Sessions();
+    const { session } = joined(sessions, { name: 'ada' });
+    sessions.tell(session.traveler, [event(7)], 200);
+    expect(session.delivered).toBe(0);
+    sessions.open(session, sessions, () => {});
+    expect(session.delivered).toBe(7);
+    sessions.tell(session.traveler, [event(9)], 200);
+    expect(session.delivered).toBe(9);
+  });
+
+  it('a traveler of no session here is told nothing, and nothing breaks', () => {
+    expect(() => new Sessions().tell({ name: 'nobody' }, [event(1)], 200)).not.toThrow();
+  });
+});

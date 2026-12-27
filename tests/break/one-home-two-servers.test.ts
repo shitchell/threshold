@@ -18,7 +18,7 @@ describe('one home, two servers', () => {
     expect(away.code).toBe(0);
     expect(hall(away)).toContain('ada (you)');
 
-    const back = await first.threshold('do', '--as', 'ada', 'look');
+    const back = await first.threshold('look', '--as', 'ada');
     expect(back.lines.at(-1)).toMatch(/^commands: /);
     expect(back.code).toBe(0);
     expect(hall(back).split('ada')).toHaveLength(2);

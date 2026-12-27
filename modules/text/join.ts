@@ -1,13 +1,27 @@
 import { userInfo } from 'node:os';
 import { ConnectionError, connect, type Session } from '../shared/client';
+import type { ServerMessage } from '../shared/wire';
+import type { Viewer } from '../shared/words';
 import { readProfile, readStarted, writeProfile } from './files';
 import type { Io } from './io';
 
+/** A name joined to a server: its session there, and what its profile is kept under. */
+export interface Joined {
+  session: Session;
+  /** The name of the profile: what `--as` said. */
+  name: string;
+  /** The address the server is reached at. */
+  url: string;
+  /** Who the lines are worded for: this traveler, by name. */
+  viewer: Viewer;
+}
+
 /**
  * Joins as the traveler `--as` names: the first use of a name on a server is first contact there, and later uses
- * present the session its profile kept for that server. The session it gives already holds the view and the commands.
+ * present the session its profile kept for that server. The session it gives already holds the view and the commands,
+ * and its stream holds, unheard, what the server kept for it while it was away.
  */
-export async function join(io: Io, options: { '--as'?: string; '--url'?: string }): Promise<Session> {
+export async function join(io: Io, options: { '--as'?: string; '--url'?: string }): Promise<Joined> {
   const name = options['--as'] ?? userInfo().username;
   const profile = readProfile(io.home, name);
   const url = options['--url'] ?? io.url ?? readStarted(io.home)?.url;
@@ -22,8 +36,22 @@ export async function join(io: Io, options: { '--as'?: string; '--url'?: string 
   const session = await connect(await io.open(url), { session: kept, name, surface: { kind: 'text', role: 'primary' } });
   const given = session.welcome.session;
   if (given !== undefined && (given.id !== kept?.id || given.secret !== kept.secret)) {
-    writeProfile(io.home, name, { servers: { ...profile.servers, [url]: { session: { id: given.id, secret: given.secret } } } });
+    writeProfile(io.home, name, { servers: { ...profile.servers, [url]: { session: { id: given.id, secret: given.secret }, printed: {} } } });
   }
   await session.request((seq) => ({ type: 'ping', seq }));
-  return session;
+  return { session, name, url, viewer: { units: 'metric', name: session.welcome.traveler?.name } };
+}
+
+/**
+ * What the server sent a session before its first command, in order: the events among it are its backlog. It is the
+ * first thing to ask of a session that has just joined, and it is asked once: it reads the session's stream.
+ */
+export function missed(session: Session): ServerMessage[] {
+  const heard: ServerMessage[] = [];
+  let before = true;
+  session.listen((message) => {
+    if (before) heard.push(message);
+  });
+  before = false;
+  return heard;
 }

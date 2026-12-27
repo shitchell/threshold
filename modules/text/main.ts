@@ -10,4 +10,6 @@ process.exitCode = await call(name, args, {
   home: homeOf(process.env),
   url: process.env.THRESHOLD_URL,
   open,
+  input: process.stdin,
+  screen: process.stdin.isTTY && process.stdout.isTTY ? process.stdout : undefined,
 });

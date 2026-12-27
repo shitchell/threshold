@@ -1,6 +1,11 @@
-import type { Reply, Session } from '../shared/client';
+import { createHash } from 'node:crypto';
+import type { Session } from '../shared/client';
 import { list } from '../shared/commands';
+import type { ServerMessage } from '../shared/wire';
 import { say, type Viewer } from '../shared/words';
+import { readProfile, writeProfile } from './files';
+import type { Io } from './io';
+import type { Joined } from './join';
 
 type View = NonNullable<ReturnType<Session['view']>>;
 type Commands = NonNullable<ReturnType<Session['commands']>>;
@@ -18,18 +23,45 @@ const layouts: Record<string, (block: Block, you: string | undefined) => string[
 };
 
 /** The one line that counts the server's load diagnostics, where it holds any. */
-export function noticeLines(diagnostics: number): string[] {
+function noticeLines(diagnostics: number): string[] {
   return diagnostics === 0 ? [] : [`${diagnostics} server notice${diagnostics === 1 ? '' : 's'}`];
 }
 
-/** A whole reply: the count of diagnostics, the view, and last the commands possible now. */
-export function replyLines(session: Session): string[] {
-  return [...noticeLines(session.welcome.diagnostics), ...viewLines(session.view(), session.welcome.traveler?.name), commandsLine(session.commands())];
+/** One piece of what a session is shown: what its profile knows it by, a hash of what it holds, and its lines. */
+interface Piece {
+  key: string;
+  hash: string;
+  lines: string[];
 }
 
-/** The whole view, as lines. */
-export function viewLines(view: View | undefined, you: string | undefined): string[] {
-  return (view?.blocks ?? []).flatMap((block) => layouts[block.kind]?.(block, you) ?? [`(a ${block.kind} block, which this client cannot print)`]);
+const hash = (held: unknown) => createHash('sha256').update(JSON.stringify(held)).digest('hex').slice(0, 16);
+
+/** What a session is shown, piece by piece, in order: the count of diagnostics, then each block of its view — a block is known by its kind, and by its place among the blocks of that kind. */
+function pieces({ session, viewer }: Joined): Piece[] {
+  const counted = new Map<string, number>();
+  const blocks = (session.view()?.blocks ?? []).map((block) => {
+    const nth = (counted.get(block.kind) ?? 0) + 1;
+    counted.set(block.kind, nth);
+    return { key: `${block.kind}#${nth}`, hash: hash(block), lines: layouts[block.kind]?.(block, viewer.name) ?? [`(a ${block.kind} block, which this client cannot print)`] };
+  });
+  const diagnostics = session.welcome.diagnostics;
+  return [...(diagnostics === 0 ? [] : [{ key: 'notice', hash: hash(diagnostics), lines: noticeLines(diagnostics) }]), ...blocks];
+}
+
+/**
+ * The view, as the lines to print now: every block where it is asked for `whole`, and otherwise only the blocks that
+ * differ from what this name's profile last printed. What it gives is then what the profile last printed.
+ */
+export function viewLines(io: Io, joined: Joined, whole: boolean): string[] {
+  const shown = pieces(joined);
+  const profile = readProfile(io.home, joined.name);
+  const kept = profile.servers[joined.url];
+  const last = kept?.printed ?? {};
+  const now = Object.fromEntries(shown.map((piece) => [piece.key, piece.hash]));
+  if (kept !== undefined && JSON.stringify(now) !== JSON.stringify(last)) {
+    writeProfile(io.home, joined.name, { servers: { ...profile.servers, [joined.url]: { ...kept, printed: now } } });
+  }
+  return shown.filter((piece) => whole || last[piece.key] !== piece.hash).flatMap((piece) => piece.lines);
 }
 
 /** The command list, as the one line that ends a reply. */
@@ -37,13 +69,8 @@ export function commandsLine(commands: Commands | undefined): string {
   return `commands: ${list(commands?.commands ?? []) || '—'}`;
 }
 
-/** Who a session's lines are worded for: its traveler, by name. */
-export function viewerOf(session: Session): Viewer {
-  return { units: 'metric', name: session.welcome.traveler?.name };
-}
-
 /** One line for each event a request caused that has a line, in the words of its effect: what the Game worded itself, as it worded it. */
-export async function eventLines(received: Reply['received'], viewer: Viewer): Promise<string[]> {
+export async function eventLines(received: ServerMessage[], viewer: Viewer): Promise<string[]> {
   const lines: string[] = [];
   for (const message of received) {
     if (message.type === 'event') lines.push(...(message.words === undefined ? await say('effect', message.kind, message.data, viewer) : [message.words]));
@@ -69,4 +96,33 @@ export async function refusalWords(reason: ({ kind: string; words?: string | und
   if (reason.words !== undefined) return reason.words;
   if (reason.kind === 'effect') return (await say('effect', String(reason.effect), reason.data, viewer)).join(' ');
   return refusals[reason.kind]?.(reason) ?? `refused: ${reason.kind}`;
+}
+
+/** What one reply says, besides the view and the commands. */
+export interface Said {
+  /** What the server sent before the first command: the events among it are the backlog. */
+  missed: ServerMessage[];
+  /** What it sent since: the events among it are what the commands caused, or what was waited for. */
+  since: ServerMessage[];
+  /** Why the reply ends without the view: a command was refused, or a wait ran out. */
+  refusal?: string | undefined;
+  /** The whole view, and not only what changed. */
+  whole: boolean;
+}
+
+/**
+ * Prints one reply, in order: the backlog under its heading; a line for each event since; then the blocks of the
+ * view, or in their place why it was refused; and the commands possible now, which end the last line.
+ */
+export async function printReply(io: Io, joined: Joined, said: Said): Promise<void> {
+  const backlog = await say('reply', 'backlog', { events: await eventLines(said.missed, joined.viewer) }, joined.viewer);
+  const events = await eventLines(said.since, joined.viewer);
+  const commands = commandsLine(joined.session.commands());
+  const ending = said.refusal === undefined ? [...viewLines(io, joined, said.whole), commands] : [`${said.refusal} · ${commands}`];
+  for (const line of [...backlog, ...events, ...ending]) io.out(line);
+}
+
+/** Prints wire messages as they are, one per line. */
+export function printJson(io: Io, messages: ServerMessage[]): void {
+  for (const message of messages) io.out(JSON.stringify(message));
 }

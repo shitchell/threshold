@@ -9,6 +9,7 @@ export const settings = {
   realmName: { default: 'LAN', meaning: 'the name of the Realm this server makes, as every surface that joins is told it' },
   store: { default: 'memory', meaning: 'where committed units are kept; memory forgets everything at a restart', oneOf: ['memory'] },
   hub: { default: '', meaning: 'the id of the Game a traveler lands in; left empty, the only Game that is not listed' },
+  backlogSize: { default: 200, meaning: 'how many events are kept for a session between its commands, the latest last' },
   ...loaderSettings,
   ...dispatchSettings,
 } satisfies Record<string, { default: string | boolean | number; meaning: string; oneOf?: string[] }>;

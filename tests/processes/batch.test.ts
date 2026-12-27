@@ -26,7 +26,7 @@ describe('one act is one batch, through real processes and a real socket', () =>
     call(home, ['do', '--as', 'ada', 'enter poke']);
     got.poked = call(home, ['do', '--as', 'ada', 'poke']);
     got.overspent = call(home, ['do', '--as', 'ada', 'overspend']);
-    got.looked = call(home, ['do', '--as', 'ada', 'look']);
+    got.looked = call(home, ['look', '--as', 'ada']);
   }, 180_000);
 
   afterAll(() => {
