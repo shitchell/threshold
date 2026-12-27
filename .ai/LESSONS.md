@@ -52,3 +52,28 @@ L-05 · 2026-12-26 · M1-02, M1-03, M1-04 · scope: any-project
 observed: a Check line that no unit test can prove (a `pnpm install`, a `gate` run) still needs a test id for C5, so two chunks cited stand-in tests that stay green where the Check fails (review 1 of M1-02 and of M1-04, both low, both "preventable by plan"); three implementers asked which test goes there.
 cost: none yet; 2 calls each to three workers
 therefore: PLAN section 2 rule 2: "A Check line that is itself a `gate` run is proven by that run: it is not copied into `<chunk id>.list` and takes no test id"
+
+L-06 · 2026-12-27 · M1-P1 (M1-07, 09, 10, 11) · scope: any-project
+observed: every breaker of the phase's four Open chunks left failing files — M1-07 three, M1-09 one, M1-10 two, M1-11 three (8 red of 10 tests) — each on behaviour its entry names nowhere (what a client sends, what a rule throws or returns, a name that is also a word); the 14 review files hold 1 high. From M1-09 on the count rose 1, 2, 3.
+cost: 4 counted re-dispatches (M1-07b, 09b, 10b, 11b) and 4 second review rounds: every Open chunk took two implementer dispatches
+therefore: PLAN: an Open chunk's estimate holds a fix and a second round; or its entry gives one Check line of hostile input for each seam it opens, so that the first dispatch tests it. For `.ai/routing.md` section 4 ("highs rising") the count is in `.ai/reports/M1-P1.md`, for the PM
+
+L-07 · 2026-12-27 · M1-07, M1-11 · scope: any-project
+observed: one frame (a `hello` whose secret is longer in bytes than in characters) and later a Game's rule, in three ways (a throw with no words, a rejected promise, bytes in its state), each ended the server's process for every traveler; after the fix one way is open (`M1-11.review2.md`: a promise made and not handed over, `batch.ts:39`). `M1-07.review1.md` marked its finding `any-project`.
+cost: part of M1-11b and its second review round; one medium open
+therefore: the plan or the contract, once: "nothing a client sends and nothing a Game's function does ends the server's process", with a Check line in each chunk that opens such a seam (guardrail G-03 holds the move until then)
+
+L-08 · 2026-12-27 · M1-P1 · scope: any-project
+observed: the phase had four tool changes and one `[cannot]` fix against PLAN's cap of two; the two above the cap each took a `needs-pm` question (2 of the 3 a phase may ask), and both were for a run that outlived the harness's 180 s foreground limit once tests drove real processes (`gate chunk` 233 s in M1-09's worktree; C2 115 s for 601 tests). `bite --breaks` outliving a call is open after two changes: nine reports, 40 wait calls. A member's bite through `gate chunk` took 3 m 44 s.
+cost: two manager relaunches (managers 2 and 3); 58 wait calls reported by workers (40 on `bite`, 18 on `gate`)
+therefore: PLAN section 2 rule 9: a tool whose run outlives one foreground call is fixed at once and outside the cap, as a `[cannot]` is; and the cap of a phase that brings the first real processes is more than two
+
+L-09 · 2026-12-27 · M1-P1 · scope: this-project
+observed: 25 of the 79 findings in the phase's 14 review files say "preventable by plan" (none 41, testing 8, contract 5, brief 0); most say that an entry leaves unsaid what a neighbouring chunk needs — the shape of a subcommand file, the one file that declares settings, which chunk builds a block's schema and words. The text client's own tables (`modules/text/print.ts`) grew in three chunks running (M1-07, 10, 11), found by three reviews.
+cost: no re-dispatch; 3 findings open at `modules/text/print.ts` (1 low, 2 medium)
+therefore: PLAN: an entry built beside or before another names the shape or the file they share; the `status` block of ARCH 6.1 gets a chunk (guardrail G-02 holds the move until then)
+
+L-10 · 2026-12-27 · M1-12 · scope: this-project
+observed: since M1-P1-T4 the gate prints a line as each member ends, and `bite "C4 load" … --by 'gate chunk M1-11 | awk …'` took its red line from one of them: the record of 2026-12-27 first read `broken → red: ended: C5 proof  pass`. With `2>/dev/null` after `gate chunk M1-11` the same cycle recorded `C4 load  FAIL  5 of 7 accepted`. The verdict was right both times (the exit code); the first record's words were not.
+cost: one bite cycle made again (3 m 44 s, 2 calls); one record line annotated by hand
+therefore: `bite`: the red line of a `--by` cycle is the last line of the command's stdout; and a "done when" that changes what `gate` prints names `bite --by` over the gate as one of its cases (T4's did not)
