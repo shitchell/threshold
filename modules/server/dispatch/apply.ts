@@ -16,12 +16,14 @@ export interface Ground {
   readonly here: ReadonlySet<string>;
   /** The names that fill `{who}` and `{target}`. */
   readonly names: { who: string; target: string };
+  /** The ids of the things the action is about. */
+  readonly about: { who: string; target: string };
 }
 
-/** What one effect is applied on: the ground of its batch, and where in its rule the effect stands. */
+/** What one effect is applied on: the ground of its batch, and the rule that returned the effect. */
 export interface Applying extends Ground {
-  /** The rule and the place in its list: what `once` remembers. */
-  readonly at: string;
+  /** What `once` remembers a group by; `each` is the thing the group is for, where it is for one. */
+  mark(effects: unknown, each?: string): string;
   /** The thing of this id, where it is in the Room now. */
   thing(id: unknown): Row | undefined;
   /** Applies a group in order, up to the first effect that fails. */
@@ -41,7 +43,20 @@ for (const file of readdirSync(folder).filter((name) => name.endsWith('.ts')).so
   types.set(file.slice(0, -'.ts'.length), ((await import(new URL(file, folder).href)) as { default: EffectType }).default);
 }
 
-function one(given: unknown, on: Ground, at: string): Recorded {
+/**
+ * What a group is known by: the rule that returned it and what it holds, wherever it stands in the list, for a rule
+ * makes its list anew for every act. In what it holds, a thing the action is about is read as its part in the action,
+ * and so is the thing the group is for: it is the same group whoever it is about.
+ */
+function mark(effects: unknown, on: Ground, rule: string, each: string | undefined): string {
+  const parts = new Map<string, string>();
+  for (const [part, id] of [['{target}', on.about.target], ['{who}', on.about.who], ['{each}', each]] as const) {
+    if (id !== undefined && on.here.has(id)) parts.set(id, part);
+  }
+  return JSON.stringify(rule) + JSON.stringify(effects, (_, value: unknown) => (typeof value === 'string' ? (parts.get(value) ?? value) : value));
+}
+
+function one(given: unknown, on: Ground, rule: string): Recorded {
   const name: unknown = (given as { effect?: unknown } | null)?.effect;
   if (typeof given !== 'object' || typeof name !== 'string') return { effect: '', outcome: 'failed', reason: 'not-an-effect', data: {} };
   const type = types.get(name);
@@ -51,12 +66,12 @@ function one(given: unknown, on: Ground, at: string): Recorded {
     effect: name,
     ...type(given as Given, {
       ...on,
-      at,
+      mark: (effects, each) => mark(effects, on, rule, each),
       thing: (id) => (typeof id === 'string' && on.here.has(id) ? on.held.things.get(id) : undefined),
-      group: (effects) => applied(effects, on, at),
+      group: (effects) => applied(effects, on, rule),
       apart: (effects) => {
         const copy = structuredClone(on.held);
-        const records = applied(effects, { ...on, held: copy }, at);
+        const records = applied(effects, { ...on, held: copy }, rule);
         if (!records.some(failed)) Object.assign(on.held, copy);
         return records;
       },
@@ -65,15 +80,15 @@ function one(given: unknown, on: Ground, at: string): Recorded {
 }
 
 /**
- * Applies a list of effects in order, as the rule at `at` returned it, and gives how each ended. It stops at the
- * first that failed. What a rule wrote in place of an effect to mean nothing is passed over, and keeps its place.
+ * Applies a list of effects in order, as `rule` returned it, and gives how each ended. It stops at the first that
+ * failed. What a rule wrote in place of an effect to mean nothing is passed over.
  */
-export function applied(effects: unknown, on: Ground, at: string): Recorded[] {
+export function applied(effects: unknown, on: Ground, rule: string): Recorded[] {
   if (!Array.isArray(effects)) return [{ effect: '', outcome: 'failed', reason: 'not-a-list', data: {} }];
   const records: Recorded[] = [];
-  for (const [index, given] of effects.entries()) {
+  for (const given of effects) {
     if (!given) continue;
-    const record = one(given, on, `${at}.${index}`);
+    const record = one(given, on, rule);
     records.push(record);
     if (failed(record)) break;
   }

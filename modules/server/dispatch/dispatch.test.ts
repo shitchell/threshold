@@ -14,7 +14,9 @@ import { events, intake, type Unit } from './index';
 
 /** A Game with one action for each way an effect and a rule can end; each enter by its id opens a Room. */
 const batch = fileURLToPath(new URL('../../../tests/fixtures/paths/batch', import.meta.url));
-const served = await catalogue({ games: ['hub'], fixtures: [batch] }, defaults);
+/** A Game whose state holds bytes. */
+const bytes = fileURLToPath(new URL('../../../tests/fixtures/paths/bytes', import.meta.url));
+const served = await catalogue({ games: ['hub'], fixtures: [batch, bytes] }, defaults);
 
 /** A Realm that serves the hub and `batch`, with the dispatcher's own way in: an act, and the unit it ended as. */
 function realm(set: Record<string, unknown> = {}) {
@@ -92,6 +94,23 @@ describe('each effect ends applied, not applicable or failed, and is recorded wi
     expect(unit.accepted).toBe(false);
     expect(unit.refusal).toEqual({ kind: 'effect-not-built', effect: 'hurt' });
     expect(act(ada, 'gain').records).toMatchObject([{ data: { from: 0, to: 2 } }]);
+
+    const within = act(ada, 'maim');
+    expect(within.accepted).toBe(false);
+    expect(within.refusal).toEqual({ kind: 'effect-not-built', effect: 'hurt' });
+    expect(act(ada, 'gain').records).toMatchObject([{ data: { from: 2, to: 4 } }]);
+    expect(act(ada, 'greet').records).toMatchObject([{ effect: 'once' }, { effect: 'onceEach', group: [{ data: { metric: 'keys', from: 0, to: 1 } }] }]);
+  });
+
+  it('through the text client, inside an attempt too: refused by the name of the effect, exit code 1, and nothing of the batch stays', async () => {
+    const { threshold } = world({ games: ['hub'], fixtures: await loaded(batch) });
+    await threshold('do', '--as', 'ada', 'enter batch');
+    const refused = await threshold('do', '--as', 'ada', 'maim');
+    expect(refused.code).toBe(1);
+    expect(refused.lines.join('\n')).toContain('the effect hurt');
+    expect(refused.lines.at(-1)).toContain('commands:');
+    const after = await threshold('do', '--as', 'ada', 'gain');
+    expect(after.lines).toContain('score 0 → 2');
   });
 });
 
@@ -132,6 +151,32 @@ describe('once and onceEach', () => {
     ]);
   });
 
+  it('a once that holds an effect on whoever acted is one once, whoever acts: the second to come is not the first', () => {
+    const { rooms, enter, act } = realm();
+    const ada = enter('ada');
+    const bo = enter('bo', rooms.of(ada).code);
+
+    expect(act(ada, 'claim').records).toMatchObject([{ effect: 'once', outcome: 'applied', group: [{ effect: 'add', data: { who: 'ada', from: 0, to: 1 } }, { effect: 'say', data: { text: 'ada is the first to claim' } }] }]);
+    expect(act(bo, 'claim').records).toMatchObject([{ effect: 'once', outcome: 'not-applicable', reason: 'already-applied' }]);
+  });
+
+  it('a once behind a list that grows with the Room is the same once: it does not apply again when a second traveler has entered', () => {
+    const { rooms, enter, act } = realm();
+    const ada = enter('ada');
+    expect(act(ada, 'rally').records).toMatchObject([{ effect: 'add' }, { effect: 'once', outcome: 'applied' }]);
+    enter('bo', rooms.of(ada).code);
+    expect(act(ada, 'rally').records).toMatchObject([{ effect: 'add' }, { effect: 'add' }, { effect: 'once', outcome: 'not-applicable', reason: 'already-applied' }]);
+  });
+
+  it('an onceEach for each traveler of the Room is the same for each of them, whoever acts: nobody is handed a second key', () => {
+    const { rooms, enter, act } = realm();
+    const ada = enter('ada');
+    const bo = enter('bo', rooms.of(ada).code);
+
+    expect(act(ada, 'hand').records).toMatchObject([{ effect: 'onceEach', outcome: 'applied', group: [{ data: { who: 'ada', from: 0, to: 1 } }] }, { effect: 'onceEach', outcome: 'applied', group: [{ data: { who: 'bo', from: 0, to: 1 } }] }]);
+    expect(act(bo, 'hand').records).toMatchObject([{ effect: 'onceEach', outcome: 'not-applicable', reason: 'already-applied' }, { effect: 'onceEach', outcome: 'not-applicable', reason: 'already-applied' }]);
+  });
+
   it('once is per Room: another Room of the same Game applies it again', () => {
     const { rooms, enter, act } = realm();
     const ada = enter('ada');
@@ -157,6 +202,16 @@ describe('patch, set and refuse', () => {
     const unit = act(enter('ada'), 'retitle');
     expect(unit.accepted).toBe(false);
     expect(unit.records).toMatchObject([{ effect: 'patch', outcome: 'failed', reason: 'wrong-type', data: { key: 'title', expected: 'string', got: 'number' } }]);
+  });
+
+  it('a patch that puts a set where the declared state keeps a plain object fails as a value of another type, and the state is as it was', () => {
+    const { enter, act } = realm();
+    const ada = enter('ada');
+    const unit = act(ada, 'shelve');
+    expect(unit.accepted).toBe(false);
+    expect(unit.records).toMatchObject([{ effect: 'patch', outcome: 'failed', reason: 'wrong-type', data: { key: 'notes', expected: 'object', got: 'set' } }]);
+    act(ada, 'note');
+    expect(said(act(ada, 'count'))).toBe('pokes 1 · notes ada · here ada');
   });
 
   it('an action is listed and taken only while its `when` holds; sent anyway it is refused in the Game’s wording', () => {
@@ -204,6 +259,13 @@ describe('a rule that throws', () => {
     const ada = enter('ada');
     expect(act(ada, 'scribble')).toMatchObject({ accepted: false, refusal: { kind: 'rule-broke', action: 'scribble' } });
     expect(said(act(ada, 'count'))).toBe('pokes 0 · notes  · here ada');
+  });
+
+  it('a rule that writes into bytes of its context writes into a copy of its own: the bytes of the Room are as they were', () => {
+    const { enter, act } = realm();
+    const ada = enter('ada', 'bytes');
+    expect(said(act(ada, 'smudge'))).toBe('smudged to 9');
+    expect(said(act(ada, 'read'))).toBe('cell 0');
   });
 
   it('a rule that answers with a promise has given no list of effects: its batch is refused, and what the promise comes to ends nothing', async () => {

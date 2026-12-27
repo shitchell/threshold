@@ -20,6 +20,8 @@
   modules/server/dispatch/dispatch.test.ts > must > turns not applicable into failed: the batch is undone, the effect before it included
   modules/server/dispatch/dispatch.test.ts > once and onceEach > once applies the first time in the Room, whoever it is about, and onceEach the first time for each traveler
   modules/server/dispatch/dispatch.test.ts > once and onceEach > once is per Room: another Room of the same Game applies it again
+  modules/server/dispatch/dispatch.test.ts > once and onceEach > a once behind a list that grows with the Room is the same once: it does not apply again when a second traveler has entered
+  modules/server/dispatch/dispatch.test.ts > once and onceEach > a once that holds an effect on whoever acted is one once, whoever acts: the second to come is not the first
 
 `gate phase M1-P1` → P2 `pass`: every line of `tests/acceptance/M1-P1.list` has a test that ran and passed (rule 2)
   tests/acceptance.test.ts > the acceptance list of M1-P1 > holds the five lines the plan prints under the phase

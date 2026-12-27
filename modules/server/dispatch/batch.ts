@@ -24,14 +24,31 @@ function contextOf(room: Room, about: About): Context {
   return context(room, here(room).flatMap((id) => room.things.get(id) ?? []), about);
 }
 
+/** Takes what every promise in an answer comes to, so that a rejection is left to nobody: the answer itself, or a place of a list or of an effect in it. */
+function dropped(given: unknown, seen = new Set<unknown>()): void {
+  if (typeof given !== 'object' || given === null || ArrayBuffer.isView(given) || seen.has(given)) return;
+  seen.add(given);
+  if (given instanceof Promise) given.catch(() => undefined);
+  else Object.values(given).forEach((each) => dropped(each, seen));
+}
+
 /**
- * What a rule answers, at once. A rule that answers with a promise has answered nothing a batch can use, and what
- * that promise comes to is dropped here, so that its rejection ends nothing.
+ * What a rule answers, at once. A promise has answered nothing a batch can use, as the whole answer or anywhere in
+ * it, and what it comes to is dropped here, so that its rejection ends nothing.
  */
 function answer(rule: Rule, c: Context): unknown {
   const given = rule(c);
-  if (given instanceof Promise) given.catch(() => undefined);
+  dropped(given);
   return given;
+}
+
+/** What a rule threw, as a text. It is the Game's and may be anything, a thing that no text can be made of too. */
+function worded(thrown: unknown): string {
+  try {
+    return String(thrown instanceof Error ? thrown.message : thrown);
+  } catch {
+    return 'it threw a thing that has no words';
+  }
 }
 
 /** Whether a `when` holds. One that throws does not. */
@@ -86,7 +103,7 @@ export function batch(room: Room, action: Raised, rule: Rule | undefined): Batch
     const ruled = rule === undefined ? undefined : answer(rule, c);
 
     const held = structuredClone({ state: room.state, things: room.things, once: room.once });
-    const ground = { held, metrics: roomMetrics(room.game.def?.metrics), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name } };
+    const ground = { held, metrics: roomMetrics(room.game.def?.metrics), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id } };
     const records = applied(own, ground, `own.${action.name}`);
     if (rule !== undefined && !records.some(failed)) records.push(...applied(ruled, ground, `actions.${action.name}`));
 
@@ -97,7 +114,7 @@ export function batch(room: Room, action: Raised, rule: Rule | undefined): Batch
     room.once = held.once;
     return { records };
   } catch (thrown) {
-    return { refusal: { kind: 'rule-broke', action: action.name, message: String(thrown instanceof Error ? thrown.message : thrown) }, records: [] };
+    return { refusal: { kind: 'rule-broke', action: action.name, message: worded(thrown) }, records: [] };
   }
 }
 

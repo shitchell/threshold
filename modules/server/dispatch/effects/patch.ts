@@ -2,10 +2,11 @@ import type { EffectType } from '../apply';
 
 type Tree = Record<string, unknown>;
 
-const isTree = (value: unknown): value is Tree => typeof value === 'object' && value !== null && !Array.isArray(value);
+/** The type of a value, as a patch is checked: `object` is a plain object alone, and a list, a set, bytes and null are each a type of their own. */
+const typeOf = (value: unknown): string => Object.prototype.toString.call(value).slice('[object '.length, -1).toLowerCase();
 
-/** The type of a value, as a patch is checked: a list is not an object, and null is a type of its own. */
-const typeOf = (value: unknown): string => (value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value);
+/** Whether a value is merged key by key: a plain object. Anything else is one value, and replaces. */
+const isTree = (value: unknown): value is Tree => typeOf(value) === 'object';
 
 /**
  * Why this change cannot be made to state that was declared so, or nothing. An object that is empty in the declared
@@ -25,7 +26,7 @@ function fault(change: Tree, declared: unknown, path: string[]): { reason: strin
   return undefined;
 }
 
-/** The state with the change merged in: objects by key; a scalar or a list replaces; undefined deletes the key. */
+/** The state with the change merged in: plain objects by key; anything else — a scalar, a list, a set — replaces; undefined deletes the key. */
 function merged(state: unknown, change: Tree): Tree {
   const next: Tree = isTree(state) ? { ...state } : {};
   for (const [name, value] of Object.entries(change)) {

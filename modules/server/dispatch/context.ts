@@ -18,8 +18,12 @@ export interface About {
   amount?: number | undefined;
 }
 
+/**
+ * A value and all it holds by a key, frozen. Bytes are passed over, for bytes that hold anything cannot be frozen:
+ * what a rule reads is a copy made for it, so what it writes into them changes nothing of the Room.
+ */
 function frozen<Value>(value: Value): Value {
-  if (typeof value === 'object' && value !== null && !Object.isFrozen(value)) {
+  if (typeof value === 'object' && value !== null && !ArrayBuffer.isView(value) && !Object.isFrozen(value)) {
     Object.freeze(value);
     Object.values(value).forEach(frozen);
   }
@@ -28,13 +32,15 @@ function frozen<Value>(value: Value): Value {
 
 /**
  * Everything a rule may read, frozen: the Room's state as a copy, its things in seat order, and whom the action is
- * about. What the action does not carry reads as the thing `nothing`, as 0 or as ''.
+ * about. What the action does not carry reads as the thing `nothing`, as 0 or as ''. The id of `nothing` is the empty
+ * text, the one id no thing of a Room has — a traveler's is their name, and no name is empty — so that an effect on
+ * it finds nobody.
  */
 export function context(room: Room, rows: Row[], about: About) {
   const lacking = Object.fromEntries(Object.entries(room.game.def?.metrics ?? {}).map(([name, { kind }]) => [name, unwritten(kind)]));
   const basics = { ...lacking, health: 0, height: 0, score: 0, contents: frozen([]), is: () => false };
 
-  const nothing: Thing = Object.freeze({ ...basics, id: 'nothing', kind: 'nothing', name: 'nothing', get opponent() { return nothing; } });
+  const nothing: Thing = Object.freeze({ ...basics, id: '', kind: 'nothing', name: 'nothing', get opponent() { return nothing; } });
   const things: Thing[] = rows.map((row, seat) =>
     Object.freeze({ ...basics, ...row.values, id: row.id, kind: row.kind, name: row.name, get opponent() { return rows.length < 2 ? nothing : (things[(seat + 1) % rows.length] as Thing); } }),
   );
