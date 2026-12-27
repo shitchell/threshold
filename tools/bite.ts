@@ -15,7 +15,7 @@ import { at, root, vitest } from './gate/tree';
 
 function misuse(why: string): never {
   const replace = "--in <file> --replace '<text>' '<its replacement>'";
-  console.error(`usage: bite "<test name>" ${replace} [--by '<command>'] · or, in a copy, for every test the break turns red: bite [--uncommitted] ${replace} [--by '<command>' | -- <test files or folders>] · or, for several breaks in that one copy, --breaks <file> in place of --in and --replace: a JSON list of { "in", "replace", "with" } · ${why}`);
+  console.error(`usage: bite "<test name>" ${replace} [--by '<command>'] · or, in a copy, for every test the break turns red: bite [--uncommitted] ${replace} [--by '<command>' | -- <test files or folders>] · or, for several breaks in that one copy, --breaks <file> [--never-red] in place of --in and --replace: a JSON list of { "in", "replace", "with" }, and with --never-red each test that no break turned red is named · ${why}`);
   process.exit(2);
 }
 
