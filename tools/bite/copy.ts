@@ -11,8 +11,10 @@ import { noReport, root, vitest, type Ran } from '../gate/tree';
  * code is the verdict. What is red in the copy without the break is named apart and not counted. With `--breaks` the
  * one copy takes each break of a JSON list in turn, alone, after one run with no break: a first line says what each
  * runs, each break's lines are written as its run ends, and the tests that no break turned red are counted at the end,
- * and named there with `--never-red`. A process that a run leaves alive in the copy is stopped as the run ends, and
- * named. No file of the tree is written, nothing is recorded, and the copy is removed.
+ * and named there with `--never-red`. With `-t` only the tests whose name holds its text run, in every run, as
+ * `gate test` has it; the first run is then made with no break in the one-break form as well, and when it takes in no
+ * test, one line says so, no break is made and the call fails. A process that a run leaves alive in the copy is stopped
+ * as the run ends, and named. No file of the tree is written, nothing is recorded, and the copy is removed.
  */
 
 interface Break {
@@ -124,11 +126,12 @@ function stop(folder: string): string[] {
 }
 
 /**
- * The exit code: 0 when the break — with `--breaks`, every break — turned something red, 1 when one turned nothing red.
- * `misuse` ends the call with 2.
+ * The exit code: 0 when the break — with `--breaks`, every break — turned something red, 1 when one turned nothing red
+ * or the text of `-t` is in the name of no test. `misuse` ends the call with 2.
  */
 export function biteInCopy(args: string[], misuse: (why: string) => never): number {
-  const said: { file?: string; from?: string; to?: string; by?: string; breaks?: string } = {};
+  const said: { file?: string; from?: string; to?: string; by?: string; breaks?: string; named?: string } = {};
+  const part = '-t needs a part of a test name';
   const given = new Set<string>();
   let only: string[] = [];
   let working = false;
@@ -140,16 +143,20 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
     else if (word === '--breaks') said.breaks = words.shift() ?? misuse('--breaks needs a file');
     else if (word === '--uncommitted') working = true;
     else if (word === '--by') said.by = words.shift() ?? misuse('--by needs a command');
+    else if (word === '-t') said.named = words.shift() ?? misuse(part);
     else if (word === '--') only = words.splice(0);
     else if (word !== '--never-red') misuse(`with no test name, ${word} means nothing`);
   }
-  const { by } = said;
+  const among = only.indexOf('-t');
+  if (among !== -1) said.named = only.splice(among, 2)[1] ?? misuse(part);
+  const { by, named } = said;
   const both = '--in and --replace are both needed';
   const many = said.breaks !== undefined;
   if (many && (given.has('--in') || given.has('--replace'))) misuse('neither --in nor --replace goes with --breaks: its file holds every break');
   const breaks = said.breaks === undefined ? [{ in: said.file ?? misuse(both), replace: said.from ?? misuse(both), with: said.to ?? misuse(both) }] : listed(said.breaks, misuse);
   if (given.has('--never-red') && (!many || by !== undefined)) misuse('--never-red goes with --breaks and its tests: it names each test that no break turned red');
   if (by !== undefined && only.length > 0) misuse('--by runs its command in place of the tests, so no test files go after --');
+  if (by !== undefined && named !== undefined) misuse('-t goes with the tests, and --by runs its command in place of them');
   const copied = working ? 'working files' : 'committed tree';
   const made = `made in a copy${working ? ' of the working files' : ''} · nothing recorded`;
 
@@ -199,7 +206,7 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
       ended();
       return { ran: [by], red: new Map(status === 0 || status === 3 ? [] : [[by, `red: ${by} · exit ${status ?? signal}`]]), none: undefined, exit: 0 };
     }
-    const run = vitest(undefined, files, copy) ?? misuse('node_modules/.bin/vitest did not start · pnpm install --frozen-lockfile');
+    const run = vitest(named, files, copy) ?? misuse('node_modules/.bin/vitest did not start · pnpm install --frozen-lockfile');
     ended();
     const ran = run.tests.filter((test) => test.status !== 'skipped').map((test) => test.id);
     return { ran, red: reds(run), none: run.broken.find((entry) => entry.startsWith(noReport)), exit: run.exit };
@@ -207,13 +214,21 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
   /** The run, if it ran anything: a call whose tests are none at all is a misuse. */
   const some = (run: Checked): Checked =>
     run.none === undefined && run.ran.length + run.red.size > 0 ? run : misuse(`no test ran${only.length === 0 ? '' : ` for ${only.join(' ')}`}${run.none === undefined ? '' : ` · ${run.none}`}`);
+  /** With `-t`, whether a run made with no break shows that its text is in the name of no test: nothing was asserted, and one line says so. */
+  const unmatched = (run: Checked): boolean => {
+    if (named === undefined || run.none !== undefined || run.ran.length > 0) return false;
+    console.log(`no test matched '${named}'${only.length === 0 ? '' : ` in ${only.join(' ')}`} · no break was applied · nothing recorded`);
+    return true;
+  };
 
   if (many) {
     /** What a run shows red: what it names — or, when it names nothing and Vitest still exited other than 0, the run itself. */
     const shown = ({ red, exit }: Checked): Map<string, string> =>
       red.size > 0 || exit === 0 ? red : new Map([['the run', `the run ended in an error: Vitest exited ${exit ?? 'on a signal'}, and its report names no red test`]]);
-    console.log(`${sound.length} breaks · each runs ${by ?? (only.length > 0 ? only.join(' ') : 'every test')}`);
-    const whole = some(check());
+    console.log(`${sound.length} breaks · each runs ${by ?? (only.length > 0 ? only.join(' ') : 'every test')}${named === undefined ? '' : ` -t '${named}'`}`);
+    const unbroken = check();
+    if (unmatched(unbroken)) return 1;
+    const whole = some(unbroken);
     const before = shown(whole);
     for (const key of before.keys()) console.log(`red without the break: ${key}`);
     const bitten = new Set<string>();
@@ -238,11 +253,13 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
   }
 
   const { target, text, replace, with: broken } = sound[0] ?? misuse(both);
+  const unbroken = named === undefined ? undefined : check();
+  if (unbroken !== undefined && unmatched(unbroken)) return 1;
   writeFileSync(target, text.replace(replace, () => broken));
   const { ran, red } = some(check());
 
-  let whole = new Map<string, string>();
-  if (red.size > 0) {
+  let whole = unbroken?.red ?? new Map<string, string>();
+  if (unbroken === undefined && red.size > 0) {
     writeFileSync(target, text);
     whole = check([...new Set([...red.keys()].map((key) => key.split(' > ')[0] ?? key))]).red;
   }

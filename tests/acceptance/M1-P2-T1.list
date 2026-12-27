@@ -1,0 +1,49 @@
+# The Check lines of M1-P2-T1: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+
+(1) in each form of `bite` that makes a copy and runs Vitest there — one break or `--breaks`, with `--uncommitted` as well, with or without `-- <test files or folders>` — `-t '<part of a test name>'` is handed to Vitest as `gate test` hands it, so that only the tests whose name matches run, in the run with no break and under every break
+  tools/bite/copy.test.ts > bite, given no test name > given -t and a part of a test name > runs only the tests whose name holds that text as it is written, without the break and under it, and counts only those: here before the break, in a copy of the working files
+  tools/bite/copy.test.ts > bite, given no test name > given -t and a part of a test name > exits 1 with one line, which says that no test matched, when the text is in the name of no test: here after the test files that follow --
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > runs only the tests whose name holds that text as it is written when it runs with no break: a test that is red there and that the filter leaves out is not named
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > prints under each break a red line for the tests the filter takes in and for no other, and counts only those as run
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > exits 1 with one line under its first, which says that no test matched, when the text is in the name of no test: here in a copy of the working files
+
+(2) the first line of a `--breaks` call names the filter (`<k> breaks · each runs <what> -t '<part>'`), and every `red:` line, count line, `never red` count and `never red:` line counts the matching tests only
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > names the filter in its first line, after what each break runs, and takes -t after the test files that follow -- as no file of theirs
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > prints under each break a red line for the tests the filter takes in and for no other, and counts only those as run
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > names and counts as never red only the tests the filter takes in
+
+(3) a filter that matches no test is never a pass: one line saying that no test matched `<part>`, no break applied, exit 1 (nothing was asserted: `.ai/gates.md` section 1, and the C2 bite of M1-06)
+  tools/bite/copy.test.ts > bite, given no test name > given -t and a part of a test name > exits 1 with one line, which says that no test matched, when the text is in the name of no test: here after the test files that follow --
+  tools/bite/copy.test.ts > bite, given no test name > given -t and a part of a test name > makes no break when no test matched: its one run finds the file as committed, and it leaves no copy behind
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > exits 1 with one line under its first, which says that no test matched, when the text is in the name of no test: here in a copy of the working files
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > makes no break when no test matched: its one run finds the file as it stands, and it leaves no copy behind
+
+(4) `-t` beside `--by` is a usage error, one line and exit 2, since `--by` names a command of its own
+  tools/bite/copy.test.ts > bite, given no test name > given -t and a part of a test name > exits 2 with one line when -t is given beside --by, which names a command of its own
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > exits 2 with one line when -t is given beside --by, which names a command of its own
+
+(5) the usage line names `-t`; a call without `-t` prints, exits and records exactly as before; the form with a test's name first (`bite "<test name>" …`, the one that records in `.ai/bites.md`) is not changed; the findings already logged on `bite` stay as logged
+  tools/bite/copy.test.ts > bite, given no test name > given -t and a part of a test name > names -t in its usage line
+  tools/bite/copy.test.ts > bite, given no test name > given -t and a part of a test name > exits 2 when -t has no text after it, before -- or after the test files
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > prints broken → red with what the test said, then restored → green, file identical
+  tools/bite.test.ts > bite > against a test that cannot fail > prints DID NOT BITE
+  tools/bite.test.ts > bite > with --by, where a command gives the verdict in place of a test > records the cycle when the command fails on the broken file and passes on the restored one
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > ends with the count line
+  tools/bite/copy.test.ts > bite, given no test name > with a test that is red in the copy without the break > names it as red without the break, and does not count it
+  tools/bite/copy.test.ts > bite, given no test name > given test files or folders after -- > runs only those
+  tools/bite/copy.test.ts > bite, given no test name > given test files or folders after -- > exits 2 when they hold no test, and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > ends with a count line that says the copy was of the working files
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > names --uncommitted and --by in its usage line
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > ends with how many breaks there were, how many turned something red, and how many tests were never red
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > writes no file of the tree, records nothing and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with test files after --, called from a folder below the root > reads each break's file from the current directory, and runs only those tests for every break
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with test files after --, called from a folder below the root > exits 2 when they hold no test, as the one-break form does
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > before its first run, and as each break ends > writes one line first: how many breaks there are, and what each runs — the test files or folders, the command, or every test
+
+# What the two calls print in this tree is in the result file; the tests below prove the shape in the fixture's tree.
+example: with a file `$THRESHOLD_HOME/b.json` holding `[{"in":"modules/shared/units/index.ts","replace":"size: 60 }","with":"size: 61 }"},{"in":"modules/shared/units/index.ts","replace":"size: 60 }","with":"size: 60  }"}]`, `bite --breaks "$THRESHOLD_HOME/b.json" -- modules/shared/units -t '600 seconds'; echo $?` → first line `2 breaks · each runs modules/shared/units -t '600 seconds'`, then `break 1: modules/shared/units/index.ts · size: 60 } → size: 61 }`, one `red:` line and no other, `red: modules/shared/units/units.test.ts > '10min' is 600 seconds`, `1 red of 1 run`, `break 2: modules/shared/units/index.ts · size: 60 } → size: 60  }`, `0 red of 1 run`, last line `2 breaks · 1 turned something red · 0 tests never red · made in a copy · nothing recorded`, then `1`; and the same call with `-t 'no such test name'` → one line saying that no test matched, no `break` line, then `1`
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > names the filter in its first line, after what each break runs, and takes -t after the test files that follow -- as no file of theirs
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > prints under each break a red line for the tests the filter takes in and for no other, and counts only those as run
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > names and counts as never red only the tests the filter takes in
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > exits 1 with one line under its first, which says that no test matched, when the text is in the name of no test: here in a copy of the working files
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > given -t and a part of a test name > makes no break when no test matched: its one run finds the file as it stands, and it leaves no copy behind
