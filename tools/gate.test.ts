@@ -1,11 +1,14 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, emptyFolder, removeFolders, scratchTree, type Reply } from './gate/scratch';
+import { call, committedTree, emptyFolder, git, removeFolders, scratchTree, type Reply } from './gate/scratch';
+
+const repository = fileURLToPath(new URL('..', import.meta.url));
 
 const block = '## FRICTION M1-02\nused: none\nraw: 0\n- none';
 const later = '## FRICTION M1-03\nused: none\nraw: 2\n- [docs] 1 call · tool: PLAN · did: read the entry twice · wanted: the folder named';
-const misuses = [[], ['chunk'], ['chunk', '../M1-02'], ['chunk', 'held', '--cold'], ['phase', 'M1-02'], ['friction', 'nope'], ['nope', 'M1-02']];
+const misuses = [[], ['chunk'], ['chunk', '../M1-02'], ['chunk', 'held', '--cold'], ['phase', 'M1-02'], ['friction', 'nope'], ['nope', 'M1-02'], ['test'], ['test', '-t', 'double'], ['test', 'src', '-t'], ['test', 'src', '--watch'], ['test', '']];
 
 const memberLine = (reply: Reply, id: string): string => reply.lines.find((line) => line.startsWith(`${id} `)) ?? '';
 const baseline = (root: string): unknown => JSON.parse(readFileSync(join(root, '.ai/gate-baseline.json'), 'utf8'));
@@ -34,6 +37,63 @@ it.each([3, 1])('is two', (n) => {
 });
 `;
 
+const five = `import { expect, it } from 'vitest';
+import { double } from './double';
+
+it('is five', () => {
+  expect(double(2)).toBe(5);
+});
+
+it('is four', () => {
+  expect(double(2)).toBe(4);
+});
+`;
+const unloaded = `import { expect, it } from 'vitest';
+import { triple } from './triple';
+
+it('is six', () => {
+  expect(triple(2)).toBe(6);
+});
+`;
+/** Starts the text client twice — naming no home, then a home of its own — and notes the home it was given. */
+const starts = `import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { expect, it } from 'vitest';
+
+it('starts a client and names no home', () => {
+  writeFileSync('home.note', process.env.THRESHOLD_HOME ?? 'none');
+  expect(spawnSync('bin/threshold', ['help'], { stdio: 'ignore' }).status).toBe(0);
+});
+
+it('starts a client with a home of its own', () => {
+  const env = { ...process.env, THRESHOLD_HOME: join(process.cwd(), 'kept') };
+  expect(spawnSync('bin/threshold', ['help'], { stdio: 'ignore', env }).status).toBe(0);
+});
+`;
+
+/**
+ * A tree whose C4 has a subject — one fixture to refuse — and whose tests start the text client. Its `bin/threshold`
+ * is this repository's.
+ */
+function treeWithClient(): string {
+  const fixture = 'tests/fixtures/refused/no-spine/bare/game.ts';
+  const root = committedTree({
+    'tools/gate.subjects.json': '{ "C3": false, "C4": true, "P3": false }',
+    'bin/threshold': `#!/bin/sh\nexec "${join(repository, 'bin/threshold')}" "$@"\n`,
+    [fixture]: readFileSync(join(repository, fixture), 'utf8'),
+    'src/starts.spec.ts': starts,
+  });
+  chmodSync(join(root, 'bin/threshold'), 0o755);
+  return root;
+}
+
+/** What makes a tree a package, as this repository is one: Vitest then keeps its own cache under `node_modules`, which is no file of the tree. */
+const packaged = { 'package.json': '{ "private": true, "type": "module" }\n' };
+
+/** The names of what a folder holds. */
+const held = (folder: string): string[] => readdirSync(folder);
+
 /** A copy of the fixture tree with one more test file, and a list `<name>.list` whose one line names the test in it. */
 function treeWith(name: string, spec: string, test: string): string {
   const root = scratchTree();
@@ -45,6 +105,25 @@ function treeWith(name: string, spec: string, test: string): string {
 /** Every real call of `gate` these tests read, made once and side by side: most run `tsc` and Vitest over a tree. */
 async function everyCall() {
   const trees = { plain: scratchTree(), held: scratchTree(), ghost: scratchTree(), refusing: emptyFolder(), filing: emptyFolder() };
+  const reported = { green: committedTree(packaged), mixed: committedTree({ ...packaged, 'src/five.spec.ts': five, 'src/unloaded.spec.ts': unloaded, 'src/stray.spec.ts': stray }) };
+  const clients = { homed: treeWithClient(), unhomed: treeWithClient(), tested: treeWithClient() };
+  const caller = { home: emptyFolder(), temporary: emptyFolder(), state: emptyFolder(), homeOfTest: emptyFolder() };
+  const test = (root: string, ...args: string[]): Promise<Reply> => call('gate', ['test', ...args], { root });
+  const tested = Promise.all([
+    test(reported.green, 'src/double.spec.ts'),
+    test(reported.green, 'src', '-t', 'keeps zero'),
+    test(reported.green, 'src', '-t', 'no test has this name'),
+    test(reported.green, 'lib'),
+    test(reported.mixed, 'src/five.spec.ts', 'src/double.spec.ts'),
+    test(reported.mixed, 'src/unloaded.spec.ts'),
+    test(reported.mixed, 'src/stray.spec.ts'),
+    test(bareTree(), 'src'),
+  ]);
+  const started = Promise.all([
+    call('gate', ['chunk', 'held'], { root: clients.homed, env: { THRESHOLD_HOME: caller.home, TMPDIR: caller.temporary } }),
+    call('gate', ['chunk', 'held'], { root: clients.unhomed, env: { THRESHOLD_HOME: undefined, XDG_STATE_HOME: caller.state } }),
+    call('gate', ['test', 'src/starts.spec.ts'], { root: clients.tested, env: { THRESHOLD_HOME: caller.homeOfTest } }),
+  ]);
   const filed = async (): Promise<Reply> => {
     const first = await call('gate', ['friction', 'M1-P0'], { root: trees.filing, input: `## RESULT M1-02 · implementer\nstatus: done\n\n${block}\n` });
     await call('gate', ['friction', 'M1-P0'], { root: trees.filing, input: `${later}\n` });
@@ -63,7 +142,13 @@ async function everyCall() {
     filed(),
     ...misuses.map((args) => call('gate', args, { root: emptyFolder() })),
   ]);
-  return { trees, held, heldAccepted, ghost, bare, strayed, twinned, phase, unlisted, refused, filedFirst, misused };
+  const [green, named, unnamed, nowhere, red, notLoaded, ended, unstarted] = await tested;
+  const [homed, unhomed, homedTest] = await started;
+  return {
+    ...{ trees, held, heldAccepted, ghost, bare, strayed, twinned, phase, unlisted, refused, filedFirst, misused },
+    report: { trees: reported, green, named, unnamed, nowhere, red, notLoaded, ended, unstarted },
+    client: { trees: clients, caller, homed, unhomed, homedTest },
+  };
 }
 
 let ran: Awaited<ReturnType<typeof everyCall>>;
@@ -214,6 +299,131 @@ describe('gate friction', () => {
 
     it('appends each block, unedited, to the file of the phase', () => {
       expect(readFileSync(join(ran.trees.filing, '.ai/friction/M1-P0.md'), 'utf8')).toBe(`${block}\n\n${later}\n\n`);
+    });
+  });
+});
+
+describe('gate test', () => {
+  const count = (reply: Reply): string => reply.lines.at(-1) ?? '';
+
+  describe('over a file whose tests pass', () => {
+    it('prints one line, the count and the seconds, and exits 0', () => {
+      expect(ran.report.green.lines).toHaveLength(1);
+      expect(count(ran.report.green)).toMatch(/^0 red of 3 run · \d+\.\d s$/);
+      expect(ran.report.green.code).toBe(0);
+    });
+  });
+
+  describe('given -t and part of a test name', () => {
+    it('runs only the tests whose name holds it', () => {
+      expect(count(ran.report.named)).toContain('0 red of 1 run · ');
+      expect(ran.report.named.code).toBe(0);
+    });
+
+    it('exits 1 when no test has that name: none ran', () => {
+      expect(count(ran.report.unnamed)).toContain('0 red of 0 run · ');
+      expect(ran.report.unnamed.code).toBe(1);
+    });
+  });
+
+  describe('over a folder that holds no test file', () => {
+    it('counts 0 run, and exits 1', () => {
+      expect(count(ran.report.nowhere)).toContain('0 red of 0 run · ');
+      expect(ran.report.nowhere.code).toBe(1);
+    });
+  });
+
+  describe('over files of which one test is red', () => {
+    it('prints one red line, the test id and the first line of its failure, then the count', () => {
+      expect(ran.report.red.lines).toHaveLength(2);
+      expect(ran.report.red.lines[0]).toBe('red: src/five.spec.ts > is five · expected 4 to be 5');
+      expect(count(ran.report.red)).toContain('1 red of 5 run · ');
+    });
+
+    it('exits 1', () => {
+      expect(ran.report.red.code).toBe(1);
+    });
+  });
+
+  describe('over a file that does not load', () => {
+    it('names it as gate chunk does, counts no red test, and exits 1', () => {
+      expect(ran.report.notLoaded.lines).toHaveLength(2);
+      expect(ran.report.notLoaded.lines[0]).toContain('not loaded: src/unloaded.spec.ts: ');
+      expect(count(ran.report.notLoaded)).toContain('0 red of 0 run · ');
+      expect(ran.report.notLoaded.code).toBe(1);
+    });
+  });
+
+  describe('over a file whose test passes and which leaves a rejection nobody handles', () => {
+    it('says how Vitest exited, counts no red test, and exits 1', () => {
+      expect(ran.report.ended.lines[0]).toBe('Vitest exited 1, and its report names no failed test');
+      expect(count(ran.report.ended)).toContain('0 red of 1 run · ');
+      expect(ran.report.ended.code).toBe(1);
+    });
+  });
+
+  describe('in a tree where no package is installed', () => {
+    it('says that Vitest did not start, counts 0 run, and exits 1', () => {
+      expect(ran.report.unstarted.lines[0]).toContain('node_modules/.bin/vitest did not start');
+      expect(count(ran.report.unstarted)).toContain('0 red of 0 run · ');
+      expect(ran.report.unstarted.code).toBe(1);
+    });
+  });
+
+  describe('given nothing to run', () => {
+    it('prints the usage line, which names gate test, and exits 2', () => {
+      const reply = ran.misused[misuses.findIndex((args) => args.join(' ') === 'test')];
+      expect(reply?.lines).toHaveLength(1);
+      expect(reply?.lines[0]).toContain("gate test <file or folder…> [-t '<part of a test name>']");
+      expect(reply?.code).toBe(2);
+    });
+  });
+
+  describe('as a report and not a member', () => {
+    it('writes no file of the tree, whether its run is green or red', () => {
+      expect([ran.report.green.code, ran.report.red.code]).toEqual([0, 1]);
+      expect(git(ran.report.trees.green, 'status', '--porcelain')).toEqual([]);
+      expect(git(ran.report.trees.mixed, 'status', '--porcelain')).toEqual([]);
+    });
+
+    it('raises no baseline, though more tests ran and passed than the baseline holds', () => {
+      expect(ran.report.green.code).toBe(0);
+      expect(baseline(ran.report.trees.green)).toEqual({ C2: { run: 1 } });
+    });
+  });
+});
+
+describe('gate, when a member and a test it runs start the text client', () => {
+  describe('called with a home of the caller\'s', () => {
+    it('runs C4 and the tests that start a client, adds no line to the usage.log of the caller\'s home, and writes nothing else there', () => {
+      expect(memberLine(ran.client.homed, 'C4')).toContain('C4 load  pass  0 of 0 accepted · 1 of 1 fixtures refused as expected');
+      expect(memberLine(ran.client.homed, 'C2')).toContain('C2 unit  pass  5 run');
+      expect(held(ran.client.caller.home)).toEqual([]);
+    });
+
+    it('gives the clients a new folder of the temporary folder as their home, and removes it afterwards', () => {
+      const home = readFileSync(join(ran.client.trees.homed, 'home.note'), 'utf8');
+      expect(dirname(home)).toBe(ran.client.caller.temporary);
+      expect(existsSync(home)).toBe(false);
+    });
+
+    it('leaves a test the home it names itself', () => {
+      expect(readFileSync(join(ran.client.trees.homed, 'kept/usage.log'), 'utf8')).toMatch(/^help 0 \d+\n$/);
+    });
+  });
+
+  describe('called with no THRESHOLD_HOME', () => {
+    it('runs C4 and the tests that start a client, and writes nothing under the state folder', () => {
+      expect(memberLine(ran.client.unhomed, 'C4')).toContain('1 of 1 fixtures refused');
+      expect(memberLine(ran.client.unhomed, 'C2')).toContain('C2 unit  pass  5 run');
+      expect(held(ran.client.caller.state)).toEqual([]);
+    });
+  });
+
+  describe('called as gate test over a test that starts a client', () => {
+    it('runs the test, and adds no line to the usage.log of the caller\'s home', () => {
+      expect(ran.client.homedTest.lines.at(-1)).toContain('0 red of 2 run · ');
+      expect(held(ran.client.caller.homeOfTest)).toEqual([]);
     });
   });
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { excepted, proof, readList, report, subject, unit, verdict, whole, type Result, type Status, type TestRun } from './checks';
+import { excepted, proof, readList, report, subject, tested, unit, verdict, whole, type Result, type Status, type TestRun } from './checks';
 
 const ran = (tests: Record<string, Status | Status[]>, broken: string[] = [], exit: number | null = 0): TestRun => ({
   tests: Object.entries(tests).flatMap(([id, statuses]) => [statuses].flat().map((status) => ({ id, status }))),
@@ -208,5 +208,44 @@ describe('report', () => {
     expect(lines[1]).toContain('failure 1');
     expect(lines[1]).toContain('rerun: rerun 1');
     expect(lines.join('\n')).not.toContain('failure 4');
+  });
+});
+
+describe('tested', () => {
+  const said = new Map([['a.test.ts > two', 'expected 1 to be 2']]);
+
+  it('prints one red line for each failed test with what it said, then the count and the seconds', () => {
+    const run = ran({ 'a.test.ts > one': 'passed', 'a.test.ts > two': 'failed' }, [], 1);
+    expect(tested(run, said, 1.26).lines).toEqual(['red: a.test.ts > two · expected 1 to be 2', '1 red of 2 run · 1.3 s']);
+  });
+
+  it('counts as run the tests that were not skipped', () => {
+    expect(tested(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > idle': 'skipped' }), said, 0.5).lines).toEqual(['0 red of 1 run · 0.5 s']);
+  });
+
+  it('names a file that did not load in the words of C2', () => {
+    const run = ran({ 'a.test.ts > one': 'passed' }, ['b.test.ts: Cannot find module ./gone'], 1);
+    const [first] = tested(run, said, 1).lines;
+    expect(first).toBe('not loaded: b.test.ts: Cannot find module ./gone');
+    expect(unit(run, 0, []).failures.map((failure) => failure.what)).toContain(first);
+  });
+
+  it('says how Vitest exited when it ended in an error and its report names nothing red, in the words of C2', () => {
+    const run = ran({ 'a.test.ts > one': 'passed' }, [], 1);
+    const [first, last] = tested(run, said, 1).lines;
+    expect(first).toBe('Vitest exited 1, and its report names no failed test');
+    expect(last).toBe('0 red of 1 run · 1.0 s');
+    expect(unit(run, 0, []).failures.map((failure) => failure.what)).toContain(first);
+  });
+
+  it.each([
+    ['a test ran, none is red and Vitest exited 0', ran({ 'a.test.ts > one': 'passed' }), 0],
+    ['a test is red', ran({ 'a.test.ts > one': 'passed', 'a.test.ts > two': 'failed' }, [], 1), 1],
+    ['no test ran', ran({ 'a.test.ts > idle': 'skipped' }), 1],
+    ['a file did not load', ran({ 'a.test.ts > one': 'passed' }, ['b.test.ts: Cannot find module ./gone'], 1), 1],
+    ['every test passed and Vitest exited 1', ran({ 'a.test.ts > one': 'passed' }, [], 1), 1],
+    ['every test passed and a signal ended Vitest', ran({ 'a.test.ts > one': 'passed' }, [], null), 1],
+  ])('gives the exit code when %s', (_, run, exit) => {
+    expect(tested(run, said, 1).exit).toBe(exit);
   });
 });

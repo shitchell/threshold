@@ -1,12 +1,15 @@
 import { appendFileSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
-import { report, subject, verdict, whole, type Result } from './gate/checks';
+import { report, subject, tested, verdict, whole, type Result } from './gate/checks';
 import { frictionBlock } from './gate/friction';
-import { at, listed, read, tests } from './gate/tree';
+import { at, listed, noVitest, ownHome, read, tests, vitest } from './gate/tree';
 
 /**
  * `gate`: every mechanical check in one call. One line per member, then the aggregate.
  * It exits 0 when all passed, 1 when something failed, 2 on a misuse, 3 when something was skipped and nothing failed.
+ * `gate test` is beside the members: what is red in the test files it is given, for a worker who is building.
  */
+
+const USAGE = "usage: gate chunk <id> [--accept] · gate phase <phase> [--cold <home>] · gate friction <phase> · gate test <file or folder…> [-t '<part of a test name>']";
 
 /** A member is one file, `gate/members/<id>.ts`: its default export looks at the tree and gives the member's result. */
 type Member = (ask: Ask) => Result | Promise<Result>;
@@ -64,14 +67,35 @@ function friction(phase: string): number {
   return 0;
 }
 
-async function main([command, id = '', ...flags]: string[]): Promise<number> {
+/**
+ * `gate test`: one Vitest run over the test files and folders that were named — only the tests whose name holds the
+ * text after `-t`, when it is given. It is a report: no member reads it, and it writes nothing in the tree.
+ */
+function test(words: string[]): number {
+  const flag = words.indexOf('-t');
+  const named = flag === -1 ? undefined : words[flag + 1];
+  const files = flag === -1 ? words : [...words.slice(0, flag), ...words.slice(flag + 2)];
+  if (files.length === 0 || (flag !== -1 && named === undefined) || files.some((file) => file === '' || file.startsWith('-'))) {
+    console.error(USAGE);
+    return 2;
+  }
+  const started = Date.now();
+  const run = vitest(named, files) ?? { tests: [], broken: [noVitest.detail], exit: null, said: new Map<string, string>() };
+  const { lines, exit } = tested(run, run.said, (Date.now() - started) / 1000);
+  console.log(lines.join('\n'));
+  return exit;
+}
+
+async function main([command, ...words]: string[]): Promise<number> {
+  if (command === 'test') return test(words);
+  const [id = '', ...flags] = words;
   const isPhase = /^M\d+-P\d+$/.test(id);
   const accepting = command === 'chunk' && flags.length === 1 && flags[0] === '--accept';
   const cold = command === 'phase' && flags.length === 2 && flags[0] === '--cold' ? flags[1] : undefined;
   const known =
     (command === 'chunk' && /^[A-Za-z0-9][A-Za-z0-9-]*$/.test(id)) || ((command === 'phase' || command === 'friction') && isPhase);
   if (!known || (flags.length > 0 && !accepting && cold === undefined)) {
-    console.error('usage: gate chunk <id> [--accept] · gate phase <phase> [--cold <home>] · gate friction <phase>');
+    console.error(USAGE);
     return 2;
   }
   if (command === 'friction') return friction(id);
@@ -100,4 +124,9 @@ async function main([command, id = '', ...flags]: string[]): Promise<number> {
   return exit;
 }
 
-process.exitCode = await main(process.argv.slice(2));
+const removeHome = ownHome();
+try {
+  process.exitCode = await main(process.argv.slice(2));
+} finally {
+  removeHome();
+}

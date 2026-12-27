@@ -88,16 +88,24 @@ export function excepted(text: string, member: string): string[] {
   });
 }
 
+/** How a file that could not be loaded is named. */
+const notLoaded = (file: string): string => `not loaded: ${file}`;
+
+/** What a run that ended in an error says when its report names nothing red: a run is red whenever Vitest did not exit 0. */
+const unexplained = (run: TestRun): string[] =>
+  run.exit !== 0 && run.broken.length === 0 && !run.tests.some((test) => test.status === 'failed')
+    ? [`Vitest exited ${run.exit ?? 'on a signal'}, and its report names no failed test`]
+    : [];
+
 /** C2: Vitest exited 0, none failed, some ran, no fewer ran than the baseline, and the skipped tests are exactly the excepted ones. */
 export function unit(run: TestRun, baseline: number, exceptions: string[]): Result {
   const ids = (status: Status): string[] => run.tests.filter((test) => test.status === status).map((test) => test.id);
   const [failed, skipped] = [ids('failed'), ids('skipped')];
   const ranCount = run.tests.length - skipped.length;
-  const unexplained = run.exit !== 0 && failed.length + run.broken.length === 0;
   const failures: Failure[] = [
-    ...(unexplained ? [{ what: `Vitest exited ${run.exit ?? 'on a signal'}, and its report names no failed test`, rerun: 'pnpm test' }] : []),
+    ...unexplained(run).map((what) => ({ what, rerun: 'pnpm test' })),
     ...failed.map((id) => ({ what: id, rerun: rerunTest(id) })),
-    ...run.broken.map((file) => ({ what: `not loaded: ${file}`, rerun: `pnpm vitest run ${file.split(':')[0]}` })),
+    ...run.broken.map((file) => ({ what: notLoaded(file), rerun: `pnpm vitest run ${file.split(':')[0]}` })),
     ...skipped.filter((id) => !exceptions.includes(id)).map((id) => ({ what: `skipped, and no exception names it: ${id}`, rerun: rerunTest(id) })),
     ...exceptions.filter((id) => !skipped.includes(id)).map((id) => ({ what: `an exception names it, and it was not skipped: ${id}`, rerun: 'remove its entry from .ai/gate-exceptions.md' })),
   ];
@@ -107,6 +115,21 @@ export function unit(run: TestRun, baseline: number, exceptions: string[]): Resu
     state: failures.length === 0 ? 'pass' : 'fail',
     detail: `${ranCount} run (baseline ${baseline}) · ${failed.length + run.broken.length} failed · ${skipped.length} skipped`,
     failures,
+  };
+}
+
+/**
+ * `gate test`, a report that no member reads: one line for each red test with what it said, one for each file that
+ * was not loaded, one when Vitest ended in an error its report does not name, and then the count. It exits 0 when a
+ * test ran, nothing is red and Vitest exited 0, and 1 otherwise.
+ */
+export function tested(run: TestRun, said: ReadonlyMap<string, string>, seconds: number): { lines: string[]; exit: 0 | 1 } {
+  const red = run.tests.filter((test) => test.status === 'failed');
+  const ranCount = count(run.tests, (test) => test.status !== 'skipped');
+  const lines = [...red.map(({ id }) => `red: ${id} · ${said.get(id) ?? ''}`), ...run.broken.map(notLoaded), ...unexplained(run)];
+  return {
+    lines: [...lines, `${red.length} red of ${ranCount} run · ${seconds.toFixed(1)} s`],
+    exit: ranCount > 0 && lines.length === 0 && run.exit === 0 ? 0 : 1,
   };
 }
 

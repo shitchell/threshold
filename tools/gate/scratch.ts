@@ -60,11 +60,14 @@ export function committedTree(files: Record<string, string> = {}): string {
   return root;
 }
 
-/** Runs `bin/gate` or `bin/bite` against the tree at `root`, and gives its exit code and every line it printed. */
+/**
+ * Runs `bin/gate` or `bin/bite` against the tree at `root`, and gives its exit code and every line it printed. The
+ * tool gets this process's environment with `env` over it; a name whose value is `undefined` is one it does not get.
+ */
 export function call(
   tool: 'gate' | 'bite',
   args: string[],
-  options: { root: string; input?: string; env?: Record<string, string> },
+  options: { root: string; input?: string; env?: Record<string, string | undefined> },
 ): Promise<Reply> {
   return new Promise((resolve, reject) => {
     const child = spawn(join(repository, 'bin', tool), args, {
