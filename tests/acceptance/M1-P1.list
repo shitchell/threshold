@@ -11,6 +11,10 @@ a typed line is matched to a command by id, name, letter or unique prefix, and a
   modules/shared/commands/commands.test.ts > a typed line that matches nothing is refused, and the refusal teaches > a word that is no option names the nearest one
 
 `threshold check` accepts the seven Games with six core answers each, and refuses each fixture with the code of its folder · M1-09
+  modules/text/subcommands/check.test.ts > threshold check, with no Game named > prints one line for each of the seven Games, each accepted
+  modules/server/loader/catalogue.test.ts > the seven Games > are each accepted, with six answers and none left to write
+  modules/server/loader/catalogue.test.ts > the seven Games > each print the six answers in their table
+  modules/text/subcommands/check.test.ts > threshold check, given every refused fixture > refuses each with the code of its folder
 
 a traveler enters a Game, shares its Room by code and leaves to the hall · M1-10
 

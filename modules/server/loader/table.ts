@@ -1,0 +1,67 @@
+import { moments, type Moment } from '../spines/answers';
+import type { Answer, Loaded, Reason } from './judge';
+
+/** Step 8 of the loader: the table it prints for a Game, the same whether the Game loaded or was refused. */
+
+const said = ({ message, hint }: Reason): string => `${message} — ${hint}`;
+
+const spaced = (word: string): string => word.replaceAll('-', ' ');
+
+/** A test on a metric, in words. */
+function tested(test: { metric: string; atMost?: number; atLeast?: number; is?: boolean }): string {
+  const bounds = [test.atLeast !== undefined && `at least ${test.atLeast}`, test.atMost !== undefined && `at most ${test.atMost}`, test.is !== undefined && `is ${test.is}`];
+  return [test.metric, ...bounds.filter((bound) => bound !== false)].join(' ');
+}
+
+/** One answer in words: a word of `core` or of a spine, or what `core` wrote in its place. */
+function worded(moment: Moment, answer: unknown): string {
+  if (typeof answer === 'string') return spaced(answer);
+  if (typeof answer === 'function') return 'by a function';
+  const written = answer as Record<string, unknown>;
+  if (moment === 'acquire') return `inventory, limit ${String(written.limit)}`;
+  if (moment === 'vitality') return [written.ceiling === undefined ? 'health' : `ceiling ${String(written.ceiling)}`, ...(written.mode === undefined ? [] : [String(written.mode)])].join(' ');
+  const when = written.when as { everyone?: Parameters<typeof tested>[0]; anyone?: Parameters<typeof tested>[0]; everyoneAt?: string };
+  if (when.everyoneAt !== undefined) return `when everyone is at ${when.everyoneAt}`;
+  return when.everyone === undefined ? `when anyone's ${tested(when.anyone ?? { metric: '' })}` : `when everyone's ${tested(when.everyone)}`;
+}
+
+/** Where the six came from: `all six from rounds`, or each group by name with the largest as `the rest`, `core` first. */
+function sources(answers: Record<Moment, Answer>): string {
+  const groups = new Map<string, Moment[]>();
+  for (const moment of moments) groups.set(answers[moment].from, [...(groups.get(answers[moment].from) ?? []), moment]);
+  const [first, ...others] = [...groups].sort(([a, mine], [b, theirs]) => Number(b === 'core') - Number(a === 'core') || mine.length - theirs.length);
+  if (first === undefined) return '';
+  if (others.length === 0) return `all six from ${first[0]}`;
+  const rest = others.at(-1);
+  return [first, ...others.slice(0, -1)].map(([from, held]) => `${held.join(', ')} from ${from}`).concat(`the rest from ${rest?.[0]}`).join(' · ');
+}
+
+/** A Game's first line: its id, the verdict, and either its spine, seats and Room, or the first reason it is refused. */
+export function head(loaded: Loaded): string {
+  if (!loaded.accepted) return `${loaded.id} · REFUSED ${loaded.code} · ${loaded.reasons[0] === undefined ? '' : said(loaded.reasons[0])}`;
+  const [min, max] = loaded.players ?? [];
+  return [
+    loaded.id,
+    'ACCEPTED',
+    `spine ${loaded.spine}`,
+    `players ${min === max ? min : `${min}–${max}`}`,
+    `Room kept ${spaced(loaded.keep ?? '')}`,
+  ].join(' · ');
+}
+
+/** The one line a Game gets where several are checked at once: its first line, and how much more there is to read. */
+export function brief(loaded: Loaded): string {
+  const more = loaded.accepted ? loaded.warnings.length : loaded.reasons.length - 1;
+  const of = loaded.accepted ? 'warning' : 'more reason';
+  return more === 0 ? head(loaded) : `${head(loaded)} · ${loaded.accepted ? '' : '+'}${more} ${of}${more === 1 ? '' : 's'}`;
+}
+
+/** The whole table: the first line, every further reason, every warning, then the six answers and where each came from. */
+export function table(loaded: Loaded): string[] {
+  const lines = [head(loaded)];
+  for (const reason of loaded.reasons.slice(1)) lines.push(`  also ${reason.code} · ${said(reason)}`);
+  for (const warning of loaded.warnings) lines.push(`  warning ${warning.code} · ${said(warning)}`);
+  const answers = loaded.answers;
+  if (answers !== undefined) lines.push(`  ${moments.map((moment) => `${moment} ${worded(moment, answers[moment].answer)}`).join(' · ')}        (${sources(answers)})`);
+  return lines;
+}
