@@ -1,11 +1,10 @@
-import { spawnSync } from 'node:child_process';
 import type { Result } from '../checks';
-import { at, root } from '../tree';
+import { at, ran, root } from '../tree';
 
 /** C1 types: `tsc --noEmit` over the tree's `tsconfig.json` exits 0, and it checked at least one file. */
-export default function types(): Result {
-  const tsc = spawnSync(at('node_modules/.bin/tsc'), ['-p', at('tsconfig.json'), '--noEmit', '--listFiles', '--pretty', 'false'], { cwd: root, encoding: 'utf8' });
-  if (tsc.error !== undefined) return { state: 'skipped-no-tsc', detail: 'node_modules/.bin/tsc did not start · pnpm install --frozen-lockfile', failures: [] };
+export default async function types(): Promise<Result> {
+  const tsc = await ran('node_modules/.bin/tsc', ['-p', at('tsconfig.json'), '--noEmit', '--listFiles', '--pretty', 'false']);
+  if (tsc === undefined) return { state: 'skipped-no-tsc', detail: 'node_modules/.bin/tsc did not start · pnpm install --frozen-lockfile', failures: [] };
   const lines = `${tsc.stdout}${tsc.stderr}`.split('\n');
   const errors = lines.filter((line) => /error TS\d+:/.test(line));
   const files = lines.filter((line) => line.startsWith(`${root}/`) && !line.includes('/node_modules/')).length;

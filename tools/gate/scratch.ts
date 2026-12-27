@@ -13,6 +13,11 @@ export interface Reply {
   lines: string[];
 }
 
+/** A reply, and the lines among its lines that the tool printed: its output, without what it wrote as an error. */
+export interface Printed extends Reply {
+  out: string[];
+}
+
 const made: string[] = [];
 
 /** A folder of the test's own, with nothing in it. */
@@ -68,17 +73,21 @@ export function call(
   tool: 'gate' | 'bite',
   args: string[],
   options: { root: string; input?: string; env?: Record<string, string | undefined> },
-): Promise<Reply> {
+): Promise<Printed> {
   return new Promise((resolve, reject) => {
     const child = spawn(join(repository, 'bin', tool), args, {
       cwd: options.root,
       env: { ...process.env, GATE_ROOT: options.root, ...options.env },
     });
-    let printed = '';
-    child.stdout.on('data', (chunk: Buffer) => (printed += chunk.toString()));
-    child.stderr.on('data', (chunk: Buffer) => (printed += chunk.toString()));
+    const lines = (text: string): string[] => text.split('\n').filter((line) => line !== '');
+    let [all, printed] = ['', ''];
+    child.stdout.on('data', (chunk: Buffer) => {
+      all += chunk.toString();
+      printed += chunk.toString();
+    });
+    child.stderr.on('data', (chunk: Buffer) => (all += chunk.toString()));
     child.on('error', reject);
-    child.on('close', (code) => resolve({ code, lines: printed.split('\n').filter((line) => line !== '') }));
+    child.on('close', (code) => resolve({ code, lines: lines(all), out: lines(printed) }));
     child.stdin.end(options.input ?? '');
   });
 }
