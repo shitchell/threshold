@@ -10,6 +10,17 @@ export const root = realpathSync(process.env.GATE_ROOT ?? fileURLToPath(new URL(
 
 export const at = (...path: string[]): string => join(root, ...path);
 
+/**
+ * Names a new folder as `THRESHOLD_HOME` for this process, and so for every process it starts from here on: a text
+ * client, a server, a Vitest run and the clients its tests start. None of them then keeps its profiles or its usage
+ * log in the home of whoever called the tool. It gives what removes the folder again.
+ */
+export function ownHome(): () => void {
+  const home = mkdtempSync(join(tmpdir(), 'gate-home-'));
+  process.env.THRESHOLD_HOME = home;
+  return () => rmSync(home, { recursive: true, force: true });
+}
+
 /** A file of the tree, or nothing when it is not there. */
 export const read = (path: string): string | undefined => (existsSync(at(path)) ? readFileSync(at(path), 'utf8') : undefined);
 

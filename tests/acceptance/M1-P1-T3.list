@@ -1,0 +1,59 @@
+# The Check lines of M1-P1-T3: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+
+(1) `gate test <file or folder…> [-t '<part of a test name>']` runs Vitest over what is named and prints one line `red: <test id> · <the first line of its failure>` for each red test (a file that did not load is named as `gate chunk` names it), then one last line `<n> red of <m> run · <s> s`; it exits 0 when at least one test ran, none is red and Vitest itself exited 0 (G-01 of `.ai/guardrails.md`), 1 when a test is red, when none ran or when Vitest ended in an error, and 2 when nothing is named
+  tools/gate.test.ts > gate test > over a file whose tests pass > prints one line, the count and the seconds, and exits 0
+  tools/gate.test.ts > gate test > given -t and part of a test name > runs only the tests whose name holds it
+  tools/gate.test.ts > gate test > given -t and part of a test name > exits 1 when no test has that name: none ran
+  tools/gate.test.ts > gate test > over a folder that holds no test file > counts 0 run, and exits 1
+  tools/gate.test.ts > gate test > over files of which one test is red > prints one red line, the test id and the first line of its failure, then the count
+  tools/gate.test.ts > gate test > over files of which one test is red > exits 1
+  tools/gate.test.ts > gate test > over a file that does not load > names it as gate chunk does, counts no red test, and exits 1
+  tools/gate.test.ts > gate test > over a file whose test passes and which leaves a rejection nobody handles > says how Vitest exited, counts no red test, and exits 1
+  tools/gate.test.ts > gate test > in a tree where no package is installed > says that Vitest did not start, counts 0 run, and exits 1
+  tools/gate.test.ts > gate test > given nothing to run > prints the usage line, which names gate test, and exits 2
+  tools/gate/checks.test.ts > tested > prints one red line for each failed test with what it said, then the count and the seconds
+  tools/gate/checks.test.ts > tested > counts as run the tests that were not skipped
+  tools/gate/checks.test.ts > tested > names a file that did not load in the words of C2
+  tools/gate/checks.test.ts > tested > says how Vitest exited when it ended in an error and its report names nothing red, in the words of C2
+  tools/gate/checks.test.ts > tested > gives the exit code when a test ran, none is red and Vitest exited 0
+  tools/gate/checks.test.ts > tested > gives the exit code when a test is red
+  tools/gate/checks.test.ts > tested > gives the exit code when no test ran
+  tools/gate/checks.test.ts > tested > gives the exit code when a file did not load
+  tools/gate/checks.test.ts > tested > gives the exit code when every test passed and Vitest exited 1
+  tools/gate/checks.test.ts > tested > gives the exit code when every test passed and a signal ended Vitest
+
+# "no Check line and no line of an acceptance list is met by a `gate test` run" is a rule for whoever reads its output, and no test proves it: `gate test` reads no list, and C5 and P2 read only the run `gate chunk` and `gate phase` make themselves. That the two print and decide as before is shown by their own tests, which this change left as they were; the first three below are of them.
+(2) `gate test` is a report and never a member: `gate chunk` and `gate phase` print and decide exactly as before, no Check line and no line of an acceptance list is met by a `gate test` run, it writes no file of the tree and raises no baseline, and `gate`'s usage line names it
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > prints one line for each of C1 to C5, then the aggregate
+  tools/gate.test.ts > gate chunk > when every test passes and Vitest still exits 1, for a rejection nobody handled > reports C2 as FAIL with no failed test, and says how Vitest exited
+  tools/gate.test.ts > gate phase > prints one line for each of P1 to P3, then the aggregate
+  tools/gate.test.ts > gate test > as a report and not a member > writes no file of the tree, whether its run is green or red
+  tools/gate.test.ts > gate test > as a report and not a member > raises no baseline, though more tests ran and passed than the baseline holds
+  tools/gate.test.ts > gate test > given nothing to run > prints the usage line, which names gate test, and exits 2
+
+(3) every client that a test or a gate member starts as a process (`bin/threshold`, or the server `threshold up` starts) gets a `THRESHOLD_HOME` that is not the caller's: a new temporary folder, removed afterwards — unless the test passes a home of its own on purpose, which it keeps. This must hold for a test file that does not exist yet, without its author thinking of it; how is the worker's choice (for instance a home set once for the whole Vitest run and by each gate member that starts the client, or one helper that every spawn goes through and a test that fails on a spawn made beside it), and the result says in one line why a test file written later is covered. Sites today, at least: `modules/text/subcommands/check.test.ts`, the three `tests/break/M1-09.*.test.ts`, `tools/gate/members/C4.ts`; look also at `modules/text/main.test.ts` and `tests/processes/first-join.test.ts`. What `threshold` itself does when `THRESHOLD_HOME` is unset is product behaviour and does not change
+  tests/support/home.test.ts > a test file that starts the text client > names no home, and finds the one usage line in a new folder under the temporary folder
+  tests/support/home.test.ts > a test file that starts the text client > names a home of its own, and finds the usage line there and not in the folder it was given
+  tests/support/home.test.ts > a Vitest run over this tree > gives a test file that names no home a new folder under the temporary folder, whatever home the caller has
+  tests/support/home.test.ts > a Vitest run over this tree > writes nothing in the caller's home: a client the test file started added no line to its usage.log
+  tests/support/home.test.ts > a Vitest run over this tree > removes the home of the test file when the run is over: no usage.log is left under the temporary folder
+  tests/support/home.test.ts > a Vitest run over this tree > leaves nothing in the temporary folder when -t left out every test of the file: the home it was given is removed all the same
+  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with a home of the caller's > gives the clients a new folder of the temporary folder as their home, and removes it afterwards
+  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with a home of the caller's > leaves a test the home it names itself
+  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called as gate test over a test that starts a client > runs the test, and adds no line to the usage.log of the caller's home
+
+# No test can prove what a diff does not hold: this change leaves the three files as they were (`git diff build/v0...HEAD -- tests/break` prints nothing), because the home now comes from the environment their spawn already takes. The tests below are one of each file: they ran and passed, unchanged.
+(4) in the three `tests/break/M1-09.*.test.ts` files nothing changes but the environment the spawn passes — no assertion, no fixture: they are the breaker's evidence for M1-09's closed high finding, and the reviewer reads the diff of those three files for this
+  tests/break/M1-09.however-called.test.ts > threshold check with no Game named, called in a folder outside the tree > exits 0
+  tests/break/M1-09.no-way-round.test.ts > a text Game does not get round writing vitality > by a variant that takes back the answer its base wrote
+  tests/break/M1-09.path-not-id.test.ts > threshold check ./trivia, called in a folder that holds its own trivia > exits 1
+
+(5) a test asserts that a gate run (the members that start the client) adds no line to the caller's `usage.log`, and that with `THRESHOLD_HOME` unset in the caller nothing is written under the state folder — the test points `XDG_STATE_HOME` at a temporary folder and never writes under the real `~/.local/state`
+  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with a home of the caller's > runs C4 and the tests that start a client, adds no line to the usage.log of the caller's home, and writes nothing else there
+  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with no THRESHOLD_HOME > runs C4 and the tests that start a client, and writes nothing under the state folder
+  tests/support/home.test.ts > a Vitest run over this tree > writes nothing under the state folder when the caller has no THRESHOLD_HOME
+
+# The tests below prove the shape in the fixture's tree; what the two calls print in this tree is in the result file.
+example: `gate test modules/shared/units -t '10min'; echo $?` → `0 red of 1 run · <s> s`, then `0` (the manager saw `pnpm exec vitest run modules/shared/units -t '10min'` run 1 test of 11 and pass it, at the tip bc75eb0). And `gate test; echo $?` → the usage line, then `2`
+  tools/gate.test.ts > gate test > given -t and part of a test name > runs only the tests whose name holds it
+  tools/gate.test.ts > gate test > given nothing to run > prints the usage line, which names gate test, and exits 2
