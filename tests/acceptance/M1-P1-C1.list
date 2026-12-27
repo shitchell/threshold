@@ -1,0 +1,40 @@
+# The Check lines of M1-P1-C1: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+
+(1) a traveler enters a Room as a watcher in one `threshold do` call. The form is the one ARCH 6.2 (or 4.2) gives for it, if it gives one; if it gives none, `enter <target> watch`, where `<target>` is a Game's id or a Room's code as today — the result says on a `residue:` line which it was
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > by a Room’s code, with seats free: named under watching and not under here, the last line is the command list, and the exit code is 0
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > by a Game’s id, into a Room nobody is in: nobody is named under here
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > the word is watch whatever its case
+  modules/shared/commands/commands.test.ts > a typed line is matched to a command > a slot that may be left out takes its option when it is typed
+
+(2) the reply is the Room's view with the traveler under `watching:` and not under `here:`, its last line starts `commands:`, exit 0; the server is sent `as: 'watch'` and seats nobody
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > by a Room’s code, with seats free: named under watching and not under here, the last line is the command list, and the exit code is 0
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > by a Game’s id, into a Room nobody is in: nobody is named under here
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > the watcher takes no seat: of a Game with two seats, the two who come after both play
+
+(3) `enter <target>` with no such word is as before: `as: 'play'`, a free seat or else watching
+  modules/server/rooms/rooms.test.ts > presence > who enters a Room with a seat free is playing: named under here
+  modules/server/rooms/rooms.test.ts > presence > who enters a Room whose seats are taken is watching: named under watching, and not under here
+  modules/shared/commands/commands.test.ts > a typed line is matched to a command > a slot that may be left out: where the line ends before it, the act carries nothing for it
+
+(4) a word after the target that is not the watcher's word is refused in one line that names the valid form, exit 1, and the traveler stays where they were
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > another word there is refused in one line that names the word, the word it could be and the form, the exit code is 1, and the traveler is still in the hub
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > a word after watch is one too many: refused, the exit code is 1, and the traveler is still in the hub
+  tests/processes/watcher.test.ts > a traveler enters a Room as a watcher, through real processes and a real socket > bo types another word there: refused in one line that names the form, exit code 1, and he is still in the hub
+  modules/text/match.test.ts > a typed line against the commands possible now > a choice that its slot lists is taken by its id, whatever the case, and one it does not list is refused
+  modules/shared/commands/commands.test.ts > a typed line that matches nothing is refused, and the refusal teaches > a word for a slot that may be left out, which is none of its options, is refused with the nearest: it is not passed over
+  modules/shared/commands/commands.test.ts > a typed line that matches nothing is refused, and the refusal teaches > a slot that may be left out does not excuse the slot before it
+
+(5) wherever `enter` is listed, the command line shows the form in the way `shared/commands` formats a command (no second stock command unless ARCH names one), and `threshold help` is still at most 40 lines
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > the hub lists enter once, with what can be entered and the word watch as one that may be left out
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > a Room that is open is listed among what can be entered, by its code
+  modules/text/client.test.ts > the text client, one command a call, against a server in the same process > the hub offers two commands: look, and enter with what to enter
+  modules/shared/commands/commands.test.ts > a command list is printed > a slot that may be left out shows between square brackets
+  modules/text/help.test.ts > threshold help, the tool card > is at most 40 lines, and its exit code is 0
+
+# That the raw-session test of the watcher is gone from `modules/server/rooms/rooms.test.ts` is a fact of the diff, and no test proves it: the two below are what took its place.
+(6) it is proven through the seam: one test asserts on the printed line (`watching: cy (you)`) through the in-process text client and one through real `threshold do` processes; the raw-session test of the watcher in `rooms.test.ts` goes, or stays only for what the text client cannot show (brief rule 1)
+  modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > by a Room’s code, with seats free: named under watching and not under here, the last line is the command list, and the exit code is 0
+  tests/processes/watcher.test.ts > a traveler enters a Room as a watcher, through real processes and a real socket > cy enters the code of ada’s Room with the word watch: the Room line names ada under here and cy under watching, the last line is the command list, exit code 0
+
+example: `threshold up --seed 7 --fixtures poke; threshold do --as ada "enter poke"; threshold do --as cy "enter ZKKD watch"; echo $?` → a block whose Room line reads `… poke ZKKD · here: ada · watching: cy (you)` and whose last line starts `commands:`, then `0`
+  tests/processes/watcher.test.ts > a traveler enters a Room as a watcher, through real processes and a real socket > cy enters the code of ada’s Room with the word watch: the Room line names ada under here and cy under watching, the last line is the command list, exit code 0

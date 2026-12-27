@@ -6,9 +6,9 @@ import { commandsLine, refusalWords, replyLines } from '../print';
 
 export const card = 'do [--as NAME] "<command>"    send one command as NAME (the first use of a name joins the hub); print the view and the commands now';
 
-/** The stock commands that are a message of their own on the wire. Every other command is an `act`. */
+/** The stock commands that are a message of their own on the wire. Every other command is an `act`. Who enters asks to play, or with the word `watch` to watch. */
 const messages: Record<string, (seq: number, chosen: Chosen) => ClientMessage> = {
-  enter: (seq, { target = '' }) => ({ type: 'enter', seq, to: target, as: 'play' }),
+  enter: (seq, { target = '', choice }) => ({ type: 'enter', seq, to: target, as: choice === 'watch' ? 'watch' : 'play' }),
   leave: (seq) => ({ type: 'leave', seq }),
 };
 

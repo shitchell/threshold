@@ -221,18 +221,74 @@ describe('presence', () => {
   });
 });
 
+describe('a traveler enters to watch: the word watch after what they enter', () => {
+  it('by a Room’s code, with seats free: named under watching and not under here, the last line is the command list, and the exit code is 0', async () => {
+    const { threshold } = world({ fixtures });
+    const code = codeOf(await threshold('do', '--as', 'ada', 'enter poke'));
+    const reply = await threshold('do', '--as', 'cy', `enter ${code} watch`);
+    expect(reply.code).toBe(0);
+    expect(hall(reply)).toContain(`poke ${code} · here: ada · watching: cy (you)`);
+    expect(reply.lines.at(-1)).toMatch(/^commands: /);
+  });
+
+  it('by a Game’s id, into a Room nobody is in: nobody is named under here', async () => {
+    const { threshold } = world({ fixtures });
+    const reply = await threshold('do', '--as', 'cy', 'enter poke watch');
+    expect(reply.code).toBe(0);
+    expect(hall(reply)).toMatch(/poke [A-Z]{4} · here: +· watching: cy \(you\)/);
+  });
+
+  it('the watcher takes no seat: of a Game with two seats, the two who come after both play', async () => {
+    const { threshold } = world({ fixtures });
+    await threshold('do', '--as', 'cy', 'enter two-seats watch');
+    await threshold('do', '--as', 'ada', 'enter two-seats');
+    const reply = await threshold('do', '--as', 'bo', 'enter two-seats');
+    expect(hall(reply)).toContain('here: ada · bo (you) · watching: cy');
+  });
+
+  it('the word is watch whatever its case', async () => {
+    const { threshold } = world({ fixtures });
+    const reply = await threshold('do', '--as', 'cy', 'enter poke WATCH');
+    expect(reply.code).toBe(0);
+    expect(hall(reply)).toContain('watching: cy (you)');
+  });
+
+  it('another word there is refused in one line that names the word, the word it could be and the form, the exit code is 1, and the traveler is still in the hub', async () => {
+    const { threshold } = world({ fixtures });
+    const reply = await threshold('do', '--as', 'cy', 'enter poke extra');
+    const [refusal = '', commands = ''] = reply.lines[0]?.split(' · commands: ') ?? [];
+    expect(reply.code).toBe(1);
+    expect(reply.lines).toHaveLength(1);
+    expect(refusal).toContain('"extra"');
+    expect(refusal).toContain('only watch');
+    expect(commands).toMatch(/enter <.+> \[watch\]$/);
+    expect(hall(await threshold('look', '--as', 'cy'))).toMatch(/hub [A-Z]{4} · here: cy \(you\)/);
+  });
+
+  it('a word after watch is one too many: refused, the exit code is 1, and the traveler is still in the hub', async () => {
+    const { threshold } = world({ fixtures });
+    const reply = await threshold('do', '--as', 'cy', 'enter poke watch closely');
+    expect(reply.code).toBe(1);
+    expect(reply.lines[0]).toContain('"closely"');
+    expect(hall(await threshold('look', '--as', 'cy'))).toContain('hub');
+  });
+
+  it('the hub lists enter once, with what can be entered and the word watch as one that may be left out', async () => {
+    const { threshold } = world({ games: [], fixtures: ['plain-hub', 'poke', 'tables'], settings: { hub: 'plain-hub' } });
+    const reply = await threshold('look', '--as', 'ada');
+    expect(reply.lines.at(-1)).toBe('commands: look · enter <poke|tables> [watch]');
+  });
+
+  it('a Room that is open is listed among what can be entered, by its code', async () => {
+    const { threshold } = world({ games: [], fixtures: ['plain-hub', 'poke', 'tables'], settings: { hub: 'plain-hub' } });
+    const code = codeOf(await threshold('do', '--as', 'ada', 'enter poke'));
+    const reply = await threshold('look', '--as', 'bo');
+    expect(reply.lines.at(-1)).toBe(`commands: look · enter <poke|tables|${code}> [watch]`);
+  });
+});
+
 describe('a request that cannot be met where the traveler is', () => {
   const text = { kind: 'text', role: 'primary' } as const;
-  type Shown = { here: { name: string }[]; watching: { name: string }[] };
-
-  it('a surface that asks to watch is watching, with seats free', async () => {
-    const session = await connect(world({ fixtures }).connect(), { name: 'ada', surface: text });
-    const { done } = await session.request((seq) => ({ type: 'enter', seq, to: 'poke', as: 'watch' }));
-    const [block] = (session.view()?.blocks ?? []) as unknown as Shown[];
-    expect(done.accepted).toBe(true);
-    expect(block?.watching).toEqual([{ name: 'ada' }]);
-    expect(block?.here).toEqual([]);
-  });
 
   it('enter sent from a Room, and leave sent from the hub, are refused as no command there', async () => {
     const session = await connect(world({ fixtures }).connect(), { name: 'ada', surface: text });

@@ -114,12 +114,19 @@ export class Rooms {
     return { type: 'view' as const, rev: room.rev, blocks: room.spines.view(room, traveler) };
   }
 
-  /** The spines' commands, then the stock ones: `enter` in the hub, `leave` anywhere else. */
+  /** The spines' commands, then the stock ones: in the hub `enter`, with `watch` after it to enter as a watcher; `leave` anywhere else. */
   commands(traveler: Traveler) {
     const room = this.of(traveler);
     const doors = [...this.doors().filter((game) => game.accepted).map((game) => game.id), ...[...this.live.keys()].filter((code) => code !== this.hub.code)];
-    const stock: Command[] =
-      room === this.hub ? [{ name: 'enter', label: 'enter', slots: [{ slot: 'target', options: doors.map((id) => ({ id })) }] }] : [{ name: 'leave', label: 'leave', slots: [] }];
+    const enter: Command = {
+      name: 'enter',
+      label: 'enter',
+      slots: [
+        { slot: 'target', options: doors.map((id) => ({ id })) },
+        { slot: 'choice', options: [{ id: 'watch' }], optional: true },
+      ],
+    };
+    const stock: Command[] = room === this.hub ? [enter] : [{ name: 'leave', label: 'leave', slots: [] }];
     return { type: 'commands' as const, rev: room.rev, commands: [...room.spines.commands(room, traveler), ...stock] };
   }
 

@@ -1,8 +1,8 @@
 /** One thing a slot can be filled with. Its id is what an act carries; its name and its letter are other ways to type it. */
 export type Option = { id: string; name?: string; letter?: string };
 
-/** One slot of a command: its options, or only how many there are; a text slot has neither. */
-export type Slot = { slot: 'item' | 'target' | 'choice' | 'text'; options?: Option[]; count?: number };
+/** One slot of a command: its options, or only how many there are; a text slot has neither. One that is `optional` may be left out. */
+export type Slot = { slot: 'item' | 'target' | 'choice' | 'text'; options?: Option[]; count?: number; optional?: true };
 
 /** A command possible now. Its label is what is shown and typed; its name is what an act carries. */
 export type Command = { name: string; label: string; slots: Slot[] };
@@ -79,8 +79,9 @@ type Filled = { act: Act } | Refused;
 /**
  * A typed line against the commands possible now: the longest label that starts the line, then that command's slots in
  * order. A slot takes the longest run of words that names any of its options — by id, by name, by letter, then by
- * prefix. Several commands may carry one label (a verb, once per item): the first that the whole line fits is the
- * match, and otherwise the refusal is that of the one whose slots took the most words.
+ * prefix. A slot that may be left out is passed over where the line ends before it. Several commands may carry one
+ * label (a verb, once per item): the first that the whole line fits is the match, and otherwise the refusal is that of
+ * the one whose slots took the most words.
  */
 export function match(line: string, commands: Command[]): Match {
   const words = [...line.matchAll(/\S+/g)].map((found) => ({ text: found[0], at: found.index }));
@@ -103,6 +104,7 @@ export function match(line: string, commands: Command[]): Match {
     const slot = command.slots[index];
     const word = words[position];
     if (slot === undefined) return word === undefined ? { act } : { refusal: { kind: 'extra', command, words: rest(position) }, reached: position };
+    if (slot.optional && word === undefined) return fill(command, index + 1, position, act);
     const missing: Refused = { refusal: { kind: 'missing', command, slot: slot.slot }, reached: position };
     if (slot.slot === 'text') return word === undefined ? missing : fill(command, index + 1, words.length, { ...act, text: rest(position) });
     if (slot.options === undefined) return word === undefined ? missing : fill(command, index + 1, position + 1, { ...act, [slot.slot]: word.text });
@@ -157,9 +159,9 @@ function place(slot: Slot, shown: number): string {
   return runsOn ? `<${letters[0]}-${letters[letters.length - 1]}>` : `<${letters.join('|')}>`;
 }
 
-/** One command as it is typed, with its slots: `shoot pistol <A-D>`. */
+/** One command as it is typed, with its slots: `shoot pistol <A-D>`. A slot that may be left out is between square brackets: `enter <A-D> [watch]`. */
 export function usage(command: Command, shown: number = optionsShown): string {
-  return [command.label, ...command.slots.map((slot) => place(slot, shown))].join(' ');
+  return [command.label, ...command.slots.map((slot) => (slot.optional ? `[${place(slot, shown)}]` : place(slot, shown)))].join(' ');
 }
 
 /** The command list in one line: `guess <A-D> · consume apple · inventory · leave`. */
