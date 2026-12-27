@@ -1,4 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { chmodSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer, type AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { freshHome, hall, world } from '../../tests/support/in-process';
@@ -87,7 +89,7 @@ describe('the text client, one command a call, against a server in the same proc
   it('a server that has forgotten a session takes its holder as a new traveler', async () => {
     const before = world();
     await before.threshold('do', '--as', 'ada', 'look');
-    const after = world({ home: before.home });
+    const after = world({ home: before.home, url: before.url });
     const reply = await after.threshold('do', '--as', 'ada', 'look');
     expect(reply.code).toBe(0);
     expect(hall(reply)).toContain('ada');
@@ -97,11 +99,89 @@ describe('the text client, one command a call, against a server in the same proc
     const { threshold, home } = world();
     await threshold('do', '--as', 'ada', 'look');
     const file = join(home, 'ada.json');
-    const profile = JSON.parse(readFileSync(file, 'utf8')) as { session: { id: string; secret: string } };
-    writeFileSync(file, JSON.stringify({ session: { id: profile.session.id, secret: 'guessed' } }));
+    writeFileSync(file, readFileSync(file, 'utf8').replace(/"secret":"[^"]*"/, '"secret":"guessed"'));
     const reply = await threshold('do', '--as', 'ada', 'look');
     expect(reply.code).toBe(2);
     expect(reply.lines).toHaveLength(1);
+  });
+});
+
+describe('a call that fails inside the text client: one line, exit code 2, and nobody joined', () => {
+  it('a name as long as a file name can hold joins, and one letter longer is a usage error', async () => {
+    const { threshold } = world();
+    expect((await threshold('do', '--as', 'a'.repeat(250), 'look')).code).toBe(0);
+
+    const longer = await threshold('do', '--as', 'a'.repeat(251), 'look');
+    expect(longer.code).toBe(2);
+    expect(longer.lines).toHaveLength(1);
+    expect(longer.lines[0]).toMatch(/^usage: /);
+  });
+
+  it('a profile that holds something other than a profile is named by its file, and its name joins nobody', async () => {
+    const { threshold, home } = world();
+    writeFileSync(join(home, 'ada.json'), '{}');
+
+    const reply = await threshold('do', '--as', 'ada', 'look');
+    expect(reply.code).toBe(2);
+    expect(reply.lines).toHaveLength(1);
+    expect(reply.lines[0]).toContain(join(home, 'ada.json'));
+    expect(hall(await threshold('look', '--as', 'bo'))).not.toContain('ada');
+  });
+
+  it('a name whose profile cannot be written joins nobody: the profile is written before the server is asked for a session', async () => {
+    const { threshold, home } = world();
+    symlinkSync(join(home, 'no-such-folder', 'cy.json'), join(home, 'cy.json'));
+
+    const reply = await threshold('do', '--as', 'cy', 'look');
+    expect(reply.code).toBe(2);
+    expect(reply.lines).toHaveLength(1);
+    expect(hall(await threshold('look', '--as', 'bo'))).not.toContain('cy');
+  });
+
+  it('an address in server.addr that is not one is named by its file', async () => {
+    const { threshold, home } = world();
+    writeFileSync(join(home, 'server.addr'), 'ws://127.0.0.1:1');
+
+    const reply = await threshold('down');
+    expect(reply.code).toBe(2);
+    expect(reply.lines).toHaveLength(1);
+    expect(reply.lines[0]).toContain(join(home, 'server.addr'));
+  });
+
+  it('is counted by usage like any other call', async () => {
+    const { threshold, home } = world();
+    writeFileSync(join(home, 'ada.json'), '');
+    await threshold('do', '--as', 'ada', 'look');
+    expect((await threshold('usage')).lines[0]).toContain('do×1');
+  });
+
+  it('a later call of a name on the same server writes nothing: it is that traveler from a profile that cannot be written', async () => {
+    const { threshold, home } = world();
+    await threshold('do', '--as', 'ada', 'look');
+    chmodSync(join(home, 'ada.json'), 0o400);
+
+    const again = await threshold('do', '--as', 'ada', 'look');
+    expect(again.code).toBe(0);
+    expect(hall(again).split('ada')).toHaveLength(2);
+  });
+});
+
+describe('down, where the address of a home is taken by something else and its pid is no process', () => {
+  it('says that its server was already gone, with exit code 2, and signals nothing', async () => {
+    const { threshold, home } = world();
+    const other = createServer().listen(0, '127.0.0.1');
+    await new Promise((listening) => other.once('listening', listening));
+    const gone = spawnSync(process.execPath, ['-e', '']).pid;
+    writeFileSync(join(home, 'server.addr'), JSON.stringify({ url: `ws://127.0.0.1:${(other.address() as AddressInfo).port}`, pid: gone }));
+
+    try {
+      const reply = await threshold('down');
+      expect(reply.code).toBe(2);
+      expect(reply.lines).toHaveLength(1);
+      expect(reply.lines[0]).toContain(`pid ${gone}`);
+    } finally {
+      other.close();
+    }
   });
 });
 

@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { forgetStarted, readStarted, writeStarted } from '../files';
 import { UsageError, count, parse, type Io } from '../io';
-import { alive } from '../process';
+import { running } from '../process';
 
 export const card = 'up [--seed N] [--clock manual]   start a server for this home in the background, on a free port; print its address';
 
@@ -15,9 +15,9 @@ export default async function (args: string[], io: Io): Promise<number> {
   if (rest.length > 0) throw new UsageError(`threshold ${card.split('   ')[0]}`);
   if (options['--seed'] !== undefined) count('--seed', options['--seed']);
 
-  const running = readStarted(io.home);
-  if (running !== undefined && alive(running.pid)) {
-    throw new UsageError(`a server is already up for this home: ${running.url} · pid ${running.pid}. Stop it with threshold down, or use another THRESHOLD_HOME.`);
+  const up = readStarted(io.home);
+  if (up !== undefined && (await running(up))) {
+    throw new UsageError(`a server is already up for this home: ${up.url} · pid ${up.pid}. Stop it with threshold down, or use another THRESHOLD_HOME.`);
   }
   forgetStarted(io.home);
   mkdirSync(io.home, { recursive: true });

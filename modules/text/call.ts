@@ -1,7 +1,7 @@
 import { existsSync } from 'node:fs';
 import { ConnectionError } from '../shared/client';
 import { logUse } from './files';
-import { UsageError, type Io, type SubcommandFile } from './io';
+import { HomeError, UsageError, type Io, type SubcommandFile } from './io';
 
 const USAGE = 'usage: threshold <command> [arguments] · threshold help lists the commands';
 
@@ -25,7 +25,7 @@ export async function call(name: string | undefined, args: string[], io: Io): Pr
     const found = (await import(file.href)) as SubcommandFile;
     code = await found.default(args, counting);
   } catch (error) {
-    if (!(error instanceof UsageError || error instanceof ConnectionError)) throw error;
+    if (!(error instanceof UsageError || error instanceof ConnectionError || error instanceof HomeError)) throw error;
     counting.err(error instanceof UsageError ? `usage: ${error.message}` : error.message);
     code = 2;
   }

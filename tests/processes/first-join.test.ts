@@ -1,5 +1,5 @@
-import { spawnSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -119,6 +119,58 @@ describe('first join, through real processes and a real socket', () => {
     expect(reply.lines).toHaveLength(1);
     expect(reply.lines[0]).toContain('no server');
   });
+});
+
+describe('a home whose server is up, or died without down', () => {
+  const killed = async (pid: number) => {
+    process.kill(pid, 'SIGKILL');
+    while (alive(pid)) await new Promise((step) => setTimeout(step, 20));
+  };
+
+  it('a second up in a home whose server is up is refused in one line that names it, with exit code 2, and that server still answers', () => {
+    const home = folder();
+    try {
+      const up = call(home, ['up']);
+      const again = call(home, ['up']);
+      expect(again.code).toBe(2);
+      expect(again.lines).toHaveLength(1);
+      expect(again.lines[0]).toContain(`pid ${pidOf(up)}`);
+      expect(call(home, ['look', '--as', 'ada']).code).toBe(0);
+    } finally {
+      call(home, ['down']);
+    }
+  }, 60_000);
+
+  it('down, after its server was killed, says in one line that it was already gone, with exit code 2, and forgets its address', async () => {
+    const home = folder();
+    await killed(pidOf(call(home, ['up'])));
+
+    const down = call(home, ['down']);
+    expect(down.code).toBe(2);
+    expect(down.lines).toHaveLength(1);
+    expect(down.lines[0]).toContain('already gone');
+    expect(call(home, ['do', '--as', 'ada', 'look']).lines[0]).toContain('no server is up');
+  }, 60_000);
+
+  it('up, where the address is of a server that is gone and its pid is another process now, starts a server and leaves that process alone', async () => {
+    const home = folder();
+    const bystander = Number(spawnSync('sh', ['-c', 'sleep 60 >/dev/null 2>&1 & echo $!'], { encoding: 'utf8' }).stdout);
+    try {
+      await killed(pidOf(call(home, ['up'])));
+      const file = join(home, 'server.addr');
+      writeFileSync(file, JSON.stringify({ ...(JSON.parse(readFileSync(file, 'utf8')) as object), pid: bystander }));
+
+      const up = call(home, ['up']);
+      expect(up.code).toBe(0);
+      expect(up.lines[0]).toMatch(/^up ws:/);
+      expect(pidOf(up)).not.toBe(bystander);
+      expect(call(home, ['down']).code).toBe(0);
+      expect(alive(bystander)).toBe(true);
+    } finally {
+      call(home, ['down']);
+      if (alive(bystander)) process.kill(bystander, 'SIGKILL');
+    }
+  }, 60_000);
 });
 
 describe('threshold.config.ts in the folder a server is started from', () => {

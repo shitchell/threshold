@@ -28,6 +28,9 @@ export interface SubcommandFile {
 /** The call was not one this program can make. Its message says what to write. Exit code 2. */
 export class UsageError extends Error {}
 
+/** A file of the home folder could not be read or written, so the call could not be made. Its message names the file. Exit code 2. */
+export class HomeError extends Error {}
+
 /** `THRESHOLD_HOME`, or else `$XDG_STATE_HOME/threshold`. */
 export function homeOf(env: Record<string, string | undefined>): string {
   return env.THRESHOLD_HOME ?? join(env.XDG_STATE_HOME ?? join(homedir(), '.local', 'state'), 'threshold');
