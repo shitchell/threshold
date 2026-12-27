@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, readdirSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { call, committedTree, emptyFolder, git, removeFolders, scratchTree, type Reply } from '../gate/scratch';
@@ -120,6 +120,46 @@ const between = (lines: string[], from: string, to: string): string[] =>
     lines.findIndex((line) => line.startsWith(from)),
     lines.findIndex((line) => line.startsWith(to)),
   );
+
+/** A command that is `says`, and that in its run number `nth` kills the `bite` that runs it, which then writes nothing more. */
+const killedIn = (nth: number): string => `echo run >> runs; test "$(grep -c run runs)" -lt ${nth} || kill -9 $PPID; ${says}`;
+
+/** A process that a run leaves behind: its command line is longer than the 80 characters a `stopped:` line gives of it. */
+const stray = `sleep 300${' 0'.repeat(40)}`;
+/**
+ * A command that leaves `stray` running, detached and in a session of its own, in the folder the command ran in. It
+ * exits 9 when the stray of the run before is still alive, and is otherwise `says`.
+ */
+const leaving = `P=$(cat stray 2>/dev/null); (setsid sh -c 'echo $$ > stray.new; mv stray.new stray; exec ${stray}' &); until test "$(cat stray 2>/dev/null)" != "$P" && test "$(cat /proc/$(cat stray)/comm 2>/dev/null)" = sleep; do sleep 0.05; done; test -e "/proc/$P/cwd" && exit 9; ${says}`;
+/** What a process does that writes `up` into `notes` when it runs, writes `term` there at each SIGTERM, and stays. */
+const deaf = (notes: string): string =>
+  `const fs = require("fs"); process.on("SIGTERM", () => fs.appendFileSync(${JSON.stringify(notes)}, "term\\n")); setTimeout(() => {}, 300000); fs.appendFileSync(${JSON.stringify(notes)}, "up\\n");`;
+/** A command that leaves such a process running, detached, once it is up, and exits 1. */
+const leavingDeaf = (notes: string): string =>
+  `n=$(grep -c up ${notes} 2>/dev/null); (setsid ${process.execPath} -e '${deaf(notes)}' &); until test "$(grep -c up ${notes} 2>/dev/null)" -gt "\${n:-0}"; do sleep 0.05; done; exit 1`;
+/** A test that leaves two processes behind, each in a session of its own: one whose working directory is the tree it ran in, one elsewhere whose command line names that tree. */
+const leavingSpec = {
+  'src/stray.spec.ts': spec(
+    "import { spawn } from 'node:child_process';\nit('leaves two processes behind', () => {\n  spawn('sleep', ['300'], { detached: true, stdio: 'ignore' }).unref();\n  spawn('tail', ['-f', `${process.cwd()}/package.json`], { cwd: '/', detached: true, stdio: 'ignore' }).unref();\n});",
+  ),
+};
+/** The `stopped:` lines of a reply, each as its process id and the command line it gives. */
+const stopped = (reply: Reply): { pid: number; command: string }[] =>
+  reply.lines.flatMap((line) => {
+    const [, pid, command] = /^stopped: pid (\d+) · (.*)$/.exec(line) ?? [];
+    return pid === undefined || command === undefined ? [] : [{ pid: Number(pid), command }];
+  });
+/** Whether a process is still alive: one that has ended, and waits only to be collected, has no working directory. */
+const alive = ({ pid }: { pid: number }): boolean => {
+  try {
+    readlinkSync(`/proc/${pid}/cwd`);
+    return true;
+  } catch {
+    return false;
+  }
+};
+/** The lines of a reply, each process id written as N. */
+const unnumbered = (reply: Reply): string[] => reply.lines.map((line) => line.replace(/^stopped: pid \d+/, 'stopped: pid N'));
 
 describe('bite, given no test name', () => {
   let caught = blank;
@@ -432,16 +472,22 @@ describe('bite, given --breaks and no test name', () => {
   let withReplace = blank;
   let withName = blank;
   let noFile = blank;
+  let killedFirst = blank;
+  let killedThird = blank;
+  let namingOne = blank;
+  let namingBy = blank;
 
   beforeAll(async () => {
-    [mixed, narrowed, byCommand, working, late] = await Promise.all([
-      bite(['--breaks', breaksFile([triple, third, swap])], { committed: alwaysRed }),
+    [mixed, narrowed, byCommand, working, late, killedFirst, killedThird] = await Promise.all([
+      bite(['--breaks', breaksFile([triple, third, swap]), '--never-red'], { committed: alwaysRed }),
       bite(['--breaks', breaksFile([{ ...triple, in: 'double.ts' }]), '--', 'src/twice'], { from: 'src' }),
       bite(['--breaks', breaksFile([triple, third]), '--by', says]),
       bite(['--uncommitted', '--breaks', breaksFile([{ ...triple, replace: 'n + n' }, { ...triple, replace: 'n + n', with: 'n + * n' }])], { uncommitted: summed }),
       bite(['--breaks', breaksFile([triple]), '--', 'src/late'], { committed: lateError }),
+      bite(['--breaks', breaksFile([triple, third]), '--by', killedIn(1)]),
+      bite(['--breaks', breaksFile([triple, third]), '--by', killedIn(3)]),
     ]);
-    [nowhere, notJson, notList, empty, malformed, faulty, withIn, withReplace, withName, noFile] = await Promise.all([
+    [nowhere, notJson, notList, empty, malformed, faulty, withIn, withReplace, withName, noFile, namingOne, namingBy] = await Promise.all([
       bite(['--breaks', breaksFile([triple]), '--', 'src/nothing']),
       bite(['--breaks', breaksFile('[{ "in": ')]),
       bite(['--breaks', breaksFile(triple)]),
@@ -454,6 +500,8 @@ describe('bite, given --breaks and no test name', () => {
       bite(['--breaks', breaksFile([triple]), '--replace', 'n * 2', 'n * 3']),
       bite(['doubles a number', '--breaks', breaksFile([triple])]),
       bite(['--breaks']),
+      bite([...tripled, '--never-red']),
+      bite(['--breaks', breaksFile([triple]), '--never-red', '--by', says]),
     ]);
   }, 300_000);
 
@@ -461,7 +509,7 @@ describe('bite, given --breaks and no test name', () => {
 
   describe('with a list of three breaks, the last of which no test catches', () => {
     it('names what is red without a break once, before the first break, and counts it for no break', () => {
-      expect(mixed.reply.lines[0]).toBe('red without the break: src/always.spec.ts > is red with no break');
+      expect(mixed.reply.lines[1]).toBe('red without the break: src/always.spec.ts > is red with no break');
       expect(mixed.reply.lines.filter((line) => line.includes('always'))).toHaveLength(1);
     });
 
@@ -481,7 +529,7 @@ describe('bite, given --breaks and no test name', () => {
     });
 
     it('names, after the last break, each test that ran and that no break turned red', () => {
-      expect(between(mixed.reply.lines, 'never red: ', '3 breaks · ').sort()).toEqual([
+      expect(between(mixed.reply.lines, 'never red: ', '3 breaks · 2 turned').sort()).toEqual([
         'never red: src/double.spec.ts > cannot fail when double is broken',
         'never red: src/double.spec.ts > double > keeps zero at zero',
         'never red: src/place.spec.ts > runs as the copy',
@@ -509,6 +557,7 @@ describe('bite, given --breaks and no test name', () => {
   describe('with test files after --, called from a folder below the root', () => {
     it("reads each break's file from the current directory, and runs only those tests for every break", () => {
       expect(narrowed.reply.lines).toEqual([
+        '1 breaks · each runs src/twice',
         'break 1: double.ts · n * 2 → n * 3',
         'red: src/twice.spec.ts > doubles twice',
         '1 red of 1 run',
@@ -523,13 +572,41 @@ describe('bite, given --breaks and no test name', () => {
     it('exits 2 when they hold no test, as the one-break form does', () => {
       expect(nowhere.reply.code).toBe(2);
       expect(nowhere.reply.lines.join('\n')).toContain('no test ran for src/nothing');
-      expect(nowhere.reply.lines).toHaveLength(1);
+      expect(nowhere.reply.lines.slice(0, -1)).toEqual(['1 breaks · each runs src/nothing']);
+    });
+  });
+
+  describe('before its first run, and as each break ends', () => {
+    it('writes one line first: how many breaks there are, and what each runs — the test files or folders, the command, or every test', () => {
+      expect([mixed.reply.lines[0], narrowed.reply.lines[0], byCommand.reply.lines[0]]).toEqual(['3 breaks · each runs every test', '1 breaks · each runs src/twice', `2 breaks · each runs ${says}`]);
+    });
+
+    it('has written that line, and no other, when it is killed in its first run', () => {
+      expect(killedFirst.reply.lines).toEqual([`2 breaks · each runs ${killedIn(1)}`]);
+    });
+
+    it("has written the first break's line, red lines and count when it is killed in the second break's run", () => {
+      expect(killedThird.reply.lines).toEqual([`2 breaks · each runs ${killedIn(3)}`, madeTriple, `red: ${killedIn(3)} · exit 1`, '1 red of 1 run']);
+    });
+  });
+
+  describe('without --never-red', () => {
+    it('prints no never red line, and keeps their count in its last line', () => {
+      expect(working.reply.lines.filter((line) => line.startsWith('never red'))).toEqual([]);
+      expect(working.reply.lines.at(-1)).toContain('· 4 tests never red ·');
+    });
+
+    it('exits 2 when --never-red is given without --breaks, or with --by: there is no test to name', () => {
+      expect([namingOne.reply.code, namingBy.reply.code]).toEqual([2, 2]);
+      expect(namingOne.reply.lines.join('\n')).toContain('--never-red goes with --breaks');
+      expect(namingBy.reply.lines.join('\n')).toContain('--never-red goes with --breaks');
+      expect([namingOne.left, namingBy.left]).toEqual([[], []]);
     });
   });
 
   describe('given --by', () => {
     it('runs the command for every break, prints its red line as the one-break form does, and no never red line', () => {
-      expect(byCommand.reply.lines).toEqual([madeTriple, `red: ${says} · exit 1`, '1 red of 1 run', madeThird, '0 red of 1 run', `2 breaks · 1 turned something red ${made}`]);
+      expect(byCommand.reply.lines).toEqual([`2 breaks · each runs ${says}`, madeTriple, `red: ${says} · exit 1`, '1 red of 1 run', madeThird, '0 red of 1 run', `2 breaks · 1 turned something red ${made}`]);
     });
 
     it('exits 1 when the command stays green under one of the breaks', () => {
@@ -539,7 +616,7 @@ describe('bite, given --breaks and no test name', () => {
 
   describe('given --uncommitted', () => {
     it('makes its one copy from the working files, and says so in its last line', () => {
-      expect(working.reply.lines[0]).toBe('break 1: src/double.ts · n + n → n * 3');
+      expect(working.reply.lines[1]).toBe('break 1: src/double.ts · n + n → n * 3');
       expect(working.reply.lines.at(-1)).toBe(`2 breaks · 2 turned something red · 4 tests never red ${madeOfWorking}`);
       expect(working.reply.code).toBe(0);
       expect(working.status).toEqual([' M src/double.ts']);
@@ -550,7 +627,7 @@ describe('bite, given --breaks and no test name', () => {
 
   describe('with a break that keeps test files from loading', () => {
     it('names each file as one that did not load, as the one-break form does, and counts it apart from the tests', () => {
-      const second = between(working.reply.lines, 'break 2: ', 'never red: ');
+      const second = between(working.reply.lines, 'break 2: ', '2 breaks · 2 turned');
       expect(second[0]).toBe('break 2: src/double.ts · n + n → n + * n');
       expect(second.slice(1, -1).map((line) => line.split(': ').slice(0, 2).join(': ')).sort()).toEqual(['did not load: src/double.spec.ts', 'did not load: src/twice.spec.ts']);
       expect(second.at(-1)).toBe('0 red of 2 run, 2 did not load');
@@ -560,10 +637,10 @@ describe('bite, given --breaks and no test name', () => {
   describe('with a break whose only effect is an error after its test has passed', () => {
     it('counts the break as one that turned something red, and says how Vitest exited', () => {
       expect(late.reply.lines).toEqual([
+        '1 breaks · each runs src/late',
         madeTriple,
         'the run ended in an error: Vitest exited 1, and its report names no red test',
         '0 red of 1 run',
-        'never red: src/late.spec.ts > passes, and leaves a rejection when double is broken',
         `1 breaks · 1 turned something red · 1 tests never red ${made}`,
       ]);
       expect(late.reply.code).toBe(0);
@@ -617,6 +694,104 @@ describe('bite, given --breaks and no test name', () => {
 
     it('names --breaks in its usage line', () => {
       expect(noFile.reply.lines.join('\n')).toContain('--breaks <file>');
+    });
+
+    it('names --never-red in its usage line', () => {
+      expect(noFile.reply.lines.join('\n')).toContain('[--never-red]');
+    });
+  });
+});
+
+describe('bite, given no test name, when a run in its copy leaves a process behind', () => {
+  let byBreaks = blank;
+  let byTests = blank;
+  let byBreaksOfTests = blank;
+  let byDeaf = blank;
+  let notes = '';
+
+  beforeAll(async () => {
+    notes = join(emptyFolder(), 'notes');
+    [byBreaks, byTests, byBreaksOfTests, byDeaf] = await Promise.all([
+      bite(['--breaks', breaksFile([triple, third]), '--by', leaving]),
+      bite([...tripled, '--', 'src/stray', 'src/twice'], { committed: leavingSpec }),
+      bite(['--breaks', breaksFile([triple]), '--', 'src/stray', 'src/twice'], { committed: leavingSpec }),
+      bite([...tripled, '--by', leavingDeaf(notes)]),
+    ]);
+  }, 300_000);
+
+  afterAll(removeFolders);
+
+  describe('with --breaks and a command that leaves one in every run', () => {
+    it('stops it before the next run starts — the run with no break as well — and names it under the run that left it, its command line cut to 80 characters', () => {
+      const was = `stopped: pid N · ${stray.slice(0, 80)}`;
+      expect(unnumbered(byBreaks.reply)).toEqual([
+        `2 breaks · each runs ${leaving}`,
+        was,
+        madeTriple,
+        was,
+        `red: ${leaving} · exit 1`,
+        '1 red of 1 run',
+        madeThird,
+        was,
+        '0 red of 1 run',
+        `2 breaks · 1 turned something red ${made}`,
+      ]);
+    });
+
+    it('leaves none of them alive, though each was detached and in a session of its own, and leaves no copy behind', () => {
+      expect(stopped(byBreaks.reply)).toHaveLength(3);
+      expect(stopped(byBreaks.reply).filter(alive)).toEqual([]);
+      expect(byBreaks.left).toEqual([]);
+    });
+  });
+
+  describe('with one break and a test that leaves two', () => {
+    it('stops the one whose working directory is the copy and the one whose command line names it, and prints the red line and the count as before', () => {
+      const commands = stopped(byTests.reply).map(({ command }) => command).sort();
+      expect(commands[0]).toBe('sleep 300');
+      expect(commands[1]).toMatch(/^tail -f \/.*bite-/);
+      expect(commands).toHaveLength(2);
+      expect(byTests.reply.lines.slice(2)).toEqual(['red: src/twice.spec.ts > doubles twice', `1 red of 2 run ${made}`]);
+      expect(byTests.reply.code).toBe(0);
+    });
+
+    it('leaves neither alive, and no copy behind', () => {
+      expect(stopped(byTests.reply)).toHaveLength(2);
+      expect(stopped(byTests.reply).filter(alive)).toEqual([]);
+      expect(byTests.left).toEqual([]);
+    });
+  });
+
+  describe('with --breaks and a test that leaves two', () => {
+    it('stops both after the run with no break and after the run of the break, and names each pair under its run', () => {
+      expect(byBreaksOfTests.reply.lines.map((line) => (line.startsWith('stopped: pid ') ? 'stopped' : line))).toEqual([
+        '1 breaks · each runs src/stray src/twice',
+        'stopped',
+        'stopped',
+        madeTriple,
+        'stopped',
+        'stopped',
+        'red: src/twice.spec.ts > doubles twice',
+        '1 red of 2 run',
+        `1 breaks · 1 turned something red · 1 tests never red ${made}`,
+      ]);
+      expect(stopped(byBreaksOfTests.reply).filter(alive)).toEqual([]);
+      expect(byBreaksOfTests.left).toEqual([]);
+    });
+  });
+
+  describe('with one break and a command that leaves one that stays at SIGTERM', () => {
+    it('names one for the run with the break and one for the run without, then what is red without the break, as before', () => {
+      const was = `stopped: pid N · ${`${process.execPath} -e ${deaf(notes)}`.slice(0, 80)}`;
+      expect(unnumbered(byDeaf.reply)).toEqual([was, was, `red without the break: ${leavingDeaf(notes)}`, `0 red of 1 run, 1 red without the break ${made}`]);
+      expect(byDeaf.reply.code).toBe(1);
+    });
+
+    it('sends each SIGTERM first, and then stops it all the same', () => {
+      expect(readFileSync(notes, 'utf8')).toBe('up\nterm\nup\nterm\n');
+      expect(stopped(byDeaf.reply)).toHaveLength(2);
+      expect(stopped(byDeaf.reply).filter(alive)).toEqual([]);
+      expect(byDeaf.left).toEqual([]);
     });
   });
 });

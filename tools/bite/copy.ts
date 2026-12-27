@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { delimiter, join, relative, resolve, sep } from 'node:path';
 import { noReport, root, vitest, type Ran } from '../gate/tree';
@@ -9,8 +9,10 @@ import { noReport, root, vitest, type Ran } from '../gate/tree';
  * temporary folder, with the tree's packages linked: a copy of HEAD, or with `--uncommitted` of the working files as
  * they stand. The tests run there, as the copy's own, or with `--by` one command runs there in their place and its exit
  * code is the verdict. What is red in the copy without the break is named apart and not counted. With `--breaks` the
- * one copy takes each break of a JSON list in turn, alone, after one run with no break, and the tests that no break
- * turned red are named at the end. No file of the tree is written, nothing is recorded, and the copy is removed.
+ * one copy takes each break of a JSON list in turn, alone, after one run with no break: a first line says what each
+ * runs, each break's lines are written as its run ends, and the tests that no break turned red are counted at the end,
+ * and named there with `--never-red`. A process that a run leaves alive in the copy is stopped as the run ends, and
+ * named. No file of the tree is written, nothing is recorded, and the copy is removed.
  */
 
 interface Break {
@@ -83,6 +85,44 @@ function reds(run: Ran): Map<string, string> {
   return lines;
 }
 
+/** The processes still alive that name `folder`, in their command line or as their working directory or a folder above it: each with its command line. */
+function naming(folder: string): Map<number, string> {
+  const found = new Map<number, string>();
+  for (const pid of readdirSync('/proc').map(Number)) {
+    if (!Number.isInteger(pid) || pid === process.pid) continue;
+    try {
+      const command = readFileSync(`/proc/${pid}/cmdline`, 'utf8').replaceAll('\0', ' ').trim();
+      if (command.includes(folder) || `${readlinkSync(`/proc/${pid}/cwd`)}${sep}`.startsWith(`${folder}${sep}`)) found.set(pid, command);
+    } catch {
+      continue;
+    }
+  }
+  return found;
+}
+
+/**
+ * Stops every process that names `folder`, looking every 50 ms until none is left: SIGTERM when it is first seen,
+ * SIGKILL once a second has gone by. Gives one line for each. One that is still there two seconds after that ends the call.
+ */
+function stop(folder: string): string[] {
+  const lines = new Map<number, string>();
+  for (let round = 0; ; round += 1) {
+    const left = naming(folder);
+    if (left.size === 0) return [...lines.values()];
+    if (round === 60) throw new Error(`still alive after SIGKILL, in ${folder}: pid ${[...left.keys()].join(', ')}`);
+    for (const [pid, command] of left) {
+      const signal = !lines.has(pid) ? 'SIGTERM' : round >= 20 ? 'SIGKILL' : 0;
+      if (!lines.has(pid)) lines.set(pid, `stopped: pid ${pid} · ${command.slice(0, 80)}`);
+      try {
+        process.kill(pid, signal);
+      } catch {
+        continue;
+      }
+    }
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
+  }
+}
+
 /**
  * The exit code: 0 when the break — with `--breaks`, every break — turned something red, 1 when one turned nothing red.
  * `misuse` ends the call with 2.
@@ -101,13 +141,14 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
     else if (word === '--uncommitted') working = true;
     else if (word === '--by') said.by = words.shift() ?? misuse('--by needs a command');
     else if (word === '--') only = words.splice(0);
-    else misuse(`with no test name, ${word} means nothing`);
+    else if (word !== '--never-red') misuse(`with no test name, ${word} means nothing`);
   }
   const { by } = said;
   const both = '--in and --replace are both needed';
   const many = said.breaks !== undefined;
   if (many && (given.has('--in') || given.has('--replace'))) misuse('neither --in nor --replace goes with --breaks: its file holds every break');
   const breaks = said.breaks === undefined ? [{ in: said.file ?? misuse(both), replace: said.from ?? misuse(both), with: said.to ?? misuse(both) }] : listed(said.breaks, misuse);
+  if (given.has('--never-red') && (!many || by !== undefined)) misuse('--never-red goes with --breaks and its tests: it names each test that no break turned red');
   if (by !== undefined && only.length > 0) misuse('--by runs its command in place of the tests, so no test files go after --');
   const copied = working ? 'working files' : 'committed tree';
   const made = `made in a copy${working ? ' of the working files' : ''} · nothing recorded`;
@@ -147,13 +188,19 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
   }
   process.env.GATE_ROOT = copy;
   process.env.PATH = `${join(copy, 'bin')}${delimiter}${process.env.PATH ?? ''}`;
-  /** One run of the check in the copy: the command, whose exit code `red` has read already, or the tests of `files`. */
-  const check = (files = only): Checked => {
+  /**
+   * One run of the check in the copy: the command, whose exit code `red` has read already, or the tests of `files`.
+   * As it ends, `first` is written, and under it one line for each process the run left alive, which is stopped.
+   */
+  const check = (files = only, first: string[] = []): Checked => {
+    const ended = (): void => [...first, ...stop(folder)].forEach((line) => console.log(line));
     if (by !== undefined) {
       const { status, signal } = spawnSync(by, { shell: true, cwd: copy, stdio: 'ignore' });
+      ended();
       return { ran: [by], red: new Map(status === 0 || status === 3 ? [] : [[by, `red: ${by} · exit ${status ?? signal}`]]), none: undefined, exit: 0 };
     }
     const run = vitest(undefined, files, copy) ?? misuse('node_modules/.bin/vitest did not start · pnpm install --frozen-lockfile');
+    ended();
     const ran = run.tests.filter((test) => test.status !== 'skipped').map((test) => test.id);
     return { ran, red: reds(run), none: run.broken.find((entry) => entry.startsWith(noReport)), exit: run.exit };
   };
@@ -165,6 +212,7 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
     /** What a run shows red: what it names — or, when it names nothing and Vitest still exited other than 0, the run itself. */
     const shown = ({ red, exit }: Checked): Map<string, string> =>
       red.size > 0 || exit === 0 ? red : new Map([['the run', `the run ended in an error: Vitest exited ${exit ?? 'on a signal'}, and its report names no red test`]]);
+    console.log(`${sound.length} breaks · each runs ${by ?? (only.length > 0 ? only.join(' ') : 'every test')}`);
     const whole = some(check());
     const before = shown(whole);
     for (const key of before.keys()) console.log(`red without the break: ${key}`);
@@ -172,11 +220,10 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
     let caught = 0;
     sound.forEach((one, index) => {
       writeFileSync(one.target, one.text.replace(one.replace, () => one.with));
-      const run = check();
+      const run = check(only, [`break ${index + 1}: ${one.in} · ${firstLine(one.replace)} → ${firstLine(one.with)}`]);
       writeFileSync(one.target, one.text);
       const turned = [...shown(run)].filter(([key]) => !before.has(key));
       const count = (start: string): number => turned.filter(([, line]) => line.startsWith(start)).length;
-      console.log(`break ${index + 1}: ${one.in} · ${firstLine(one.replace)} → ${firstLine(one.with)}`);
       for (const [key, line] of turned) {
         bitten.add(key);
         console.log(line);
@@ -185,7 +232,7 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
       if (turned.length > 0) caught += 1;
     });
     const never = by === undefined ? whole.ran.filter((id) => !before.has(id) && !bitten.has(id)) : undefined;
-    for (const id of never ?? []) console.log(`never red: ${id}`);
+    if (given.has('--never-red')) for (const id of never ?? []) console.log(`never red: ${id}`);
     console.log(`${sound.length} breaks · ${caught} turned something red${never === undefined ? '' : ` · ${never.length} tests never red`} · ${made}`);
     return caught === sound.length ? 0 : 1;
   }
