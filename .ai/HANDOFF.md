@@ -12,13 +12,19 @@ agents: a **PM** runs one **phase manager** per phase, which dispatches **worker
 launch the PM, relay to it, talk to the owner, and do the few things only the top session may do. You do not build.
 
 Milestone 1 is seven phases, M1-P0 to M1-P6 (`docs/v0/PLAN.md`, section 1). When this was written: M1-P0 and M1-P1 were
-proven; M1-P2 was under way (chunk M1-13 merged, M1-16 in review); and **the owner had just set the pause flag
-(2026-12-27 12:56) because he was leaving on a flight** and moving the work to another machine.
+proven and **the build was paused, cleanly, in the middle of M1-P2** — the owner set the pause flag on 2026-12-27 at
+12:56 because he was leaving on a flight and moving the work to another machine. At the pause: `build/v0` @ the commit
+that added this paragraph; M1-13 and two tool changes merged; **M1-16 is reviewed but its merge conflicted (in
+`modules/server/server.ts`) and was aborted, so the fix chunk M1-16b is owed**; its worktree is kept on branch
+`chunk/M1-16`, which is pushed. Spend so far about 406M tokens (an upper bound). `.ai/progress/M1-P2.md` has the detail.
 
 ## 2. To resume the build
 
 1. In the repository root, on branch `build/v0`: `git status --porcelain` prints nothing; `git pull` if you are on a
    new machine. Read the last three lines of `.ai/progress/M1.md`.
+   **On a new machine, put back the kept worktree first**, or the manager will not find the chunk it has to finish:
+   `git fetch origin && git worktree add ~/.cache/threshold-build/wt/M1-16 chunk/M1-16` (the phase's state file names
+   every worktree it kept; make each one the same way).
 2. Remove the pause flag — both spellings, the owner made both: `rm -f ~/.cache/threshold-build/PAUSE ~/.cache/threshold-build/PAUSE.`
 3. Launch the PM as one background subagent (Agent tool, general-purpose) with this prompt, and keep its agent id:
 

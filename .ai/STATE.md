@@ -1,5 +1,8 @@
 # STATE — threshold
 
+**A fresh top session starts at `.ai/HANDOFF.md`** (how to resume, your duties, the owner's preferences); this file
+and the PM's ledger hold the live state.
+
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
