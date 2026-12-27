@@ -10,6 +10,26 @@ const rule = z.custom<(...given: never[]) => unknown>((value) => typeof value ==
 const duration = z.string().regex(/^\d+(\.\d+)?(s|min|h|d)$/, "expected a length of time such as '20s'");
 const once = z.enum(['step', 'round', 'room']).optional();
 
+/** The keys that lead to the first thing in `value` that `structuredClone` cannot copy; nothing where it copies all of it. */
+function uncopied(value: unknown, at: string[] = []): string[] | undefined {
+  try {
+    structuredClone(value);
+    return undefined;
+  } catch {
+    for (const [key, each] of typeof value === 'object' && value !== null ? Object.entries(value) : []) {
+      const found = uncopied(each, [...at, key]);
+      if (found !== undefined) return found;
+    }
+    return at;
+  }
+}
+
+/** A Room starts from a copy of the Game's state, made with `structuredClone`: state that it cannot copy is refused, by where the first such value is. */
+const state = z.unknown().superRefine((value, issues) => {
+  const path = uncopied(value);
+  if (path !== undefined) issues.addIssue({ code: 'custom', path, message: "cannot be copied, and every Room starts from a copy of the Game's state" });
+});
+
 const test = z.strictObject({ metric: z.string(), atMost: z.number().optional(), atLeast: z.number().optional(), is: z.boolean().optional() });
 const when = z.union([z.strictObject({ everyone: test }), z.strictObject({ anyone: test }), z.strictObject({ everyoneAt: z.string() })]);
 
@@ -166,7 +186,7 @@ const definition = z.strictObject({
   rounds: rounds.optional(),
   turns: z.union([z.literal('alternate'), turns]).optional(),
 
-  state: z.unknown().optional(),
+  state: state.optional(),
   metrics: z.record(z.string(), metric).optional(),
 
   actions: z.record(z.string(), action).optional(),

@@ -1,0 +1,16 @@
+# The Check lines of M1-10, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold up --seed 7 --fixtures poke` → the ready line ends `8 games, 0 refused`
+  tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > up with the fixture poke: the ready line ends with 8 games, 0 refused
+
+`threshold do --as ada "enter poke"; echo $?` → a block that shows the Room's four-letter code; `0`. `threshold do --as bo "enter <code>"` → bo's view names ada
+  tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > ada enters poke: a block that shows the four-letter code of the Room, exit code 0
+  tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > bo enters that code from a second process: his view names ada
+  modules/server/rooms/rooms.test.ts > a traveler enters a Game by its id > the reply shows the Game and the four-letter code of its Room, and the exit code is 0
+  modules/server/rooms/rooms.test.ts > a Room is shared by its code > who enters the code is in that Room: their view names who was there
+
+`threshold do --as ada leave` → ada is in the hall again; `threshold do --as ada "enter nowhere"; echo $?` → refused, naming the nearest Game id; `1`
+  tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > ada leaves: she is in the hall again
+  tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > ada enters nowhere: refused, naming the nearest Game id, exit code 1
+  modules/server/rooms/rooms.test.ts > leave > puts the traveler in the hall again, and the exit code is 0
+  modules/server/rooms/rooms.test.ts > entering what is not there > is refused in a line that names the word and the nearest Game id, and the exit code is 1

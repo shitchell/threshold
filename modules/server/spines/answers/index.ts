@@ -17,6 +17,8 @@ export interface SpineAnswers {
   alone: Record<Moment, string>;
   /** How long it keeps a Room, unless the Game's `room.keep` says. */
   keep: 'until-empty' | 'until-resolved' | 'forever';
+  /** Whether it has several Rooms at once, or one that everyone joins, unless the Game's `room.many` says. */
+  many: boolean;
   /** What it answers in place of a world's own answer, when it runs over a world. */
   overWorld?: Partial<Record<Moment, string>>;
   /** What it answers instead, alone, once the Game's vitality is other than `na`. */

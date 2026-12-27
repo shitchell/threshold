@@ -17,5 +17,8 @@ a typed line is matched to a command by id, name, letter or unique prefix, and a
   modules/text/subcommands/check.test.ts > threshold check, given every refused fixture > refuses each with the code of its folder
 
 a traveler enters a Game, shares its Room by code and leaves to the hall · M1-10
+  tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > ada enters poke: a block that shows the four-letter code of the Room, exit code 0
+  tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > bo enters that code from a second process: his view names ada
+  tests/processes/rooms.test.ts > a traveler enters a Game, shares its Room by code and leaves, through real processes and a real socket > ada leaves: she is in the hall again
 
 an act is applied whole and its effect printed; a batch with a failed effect leaves nothing behind · M1-11

@@ -1,12 +1,13 @@
 import type { Socket } from '../shared/client';
-import { joinCode } from '../shared/ids';
 import { PROTOCOL, decode, encode, type ClientMessage, type Message, type ServerMessage } from '../shared/wire';
+import type { Catalogue } from './boot';
 import type { Clock } from './clock';
 import { setting, type Config } from './config';
-import { Hub } from './hub';
 import { node, type Node } from './node';
 import { seeded } from './random';
-import { Sessions, type Session } from './sessions';
+import { Rooms, type Refusal } from './rooms';
+import { Sessions, type Session, type Traveler } from './sessions';
+import type { Store } from './store';
 
 export interface ServerOptions {
   /** The seed of the one generator every random draw comes from. */
@@ -16,26 +17,32 @@ export interface ServerOptions {
   config: Config;
   /** Started for development: the dev channel is open. */
   dev: boolean;
+  /** The Games it serves, as the loader left them. */
+  catalogue: Catalogue;
+  /** Where what it keeps is kept. */
+  store: Store;
 }
 
 type Hello = Extract<ClientMessage, { type: 'hello' }>;
-type Refusal = { kind: string };
 
 /** One authoritative server: it holds the Realm, and every connection is accepted here, whatever carried it. */
 export class Server {
   readonly clock: Clock;
   readonly dev: boolean;
   readonly realm: Node;
-  private readonly hub: Hub;
+  readonly store: Store;
+  private readonly rooms: Rooms;
+  private readonly diagnostics: Catalogue['diagnostics'];
   private readonly sessions = new Sessions();
 
   constructor(options: ServerOptions) {
     this.clock = options.clock;
     this.dev = options.dev;
-    const random = seeded(options.seed);
+    this.store = options.store;
+    this.diagnostics = options.catalogue.diagnostics;
     this.realm = node({ id: 'lan', type: 'realm', tags: ['locked'] });
     for (const [name, value] of Object.entries(options.config)) this.realm.state.set(name, value);
-    this.hub = new Hub(node({ id: 'hub', type: 'game' }, this.realm), joinCode(random, new Set()));
+    this.rooms = new Rooms(this.realm, options.catalogue, seeded(options.seed), options.store);
   }
 
   /** Takes one new connection: it says hello, is welcomed or told why not, and then its requests are answered. */
@@ -55,7 +62,7 @@ export class Server {
         } catch (error) {
           return bye((error as Error).message);
         }
-        if (session !== undefined) return this.answer(message, send, bye);
+        if (session !== undefined) return this.answer(message, session.traveler, send, bye);
         if (message.type !== 'hello') return bye('a connection starts with hello');
 
         const joined = this.join(message, socket);
@@ -66,11 +73,11 @@ export class Server {
           session: { id: session.id, secret: session.secret },
           traveler: { name: session.traveler.name },
           role: joined.role,
-          realm: { name: setting(this.hub.node, 'realmName') },
-          diagnostics: 0,
+          realm: { name: setting(this.realm, 'realmName') },
+          diagnostics: this.diagnostics.entries().length,
         });
-        send(this.hub.view());
-        send(this.hub.commands());
+        send(this.rooms.view(session.traveler));
+        send(this.rooms.commands(session.traveler));
       },
       closed: () => {
         if (session !== undefined) this.sessions.release(session, socket);
@@ -85,27 +92,29 @@ export class Server {
     if (hello.surface.kind === 'stage') return { refused: 'this server has no stage yet' };
     const attached = this.sessions.attach(hello);
     if ('refused' in attached) return attached;
-    if (attached.first) this.hub.arrive(attached.session.traveler);
+    if (attached.first) this.rooms.arrive(attached.session.traveler);
     return { session: attached.session, role: this.sessions.role(attached.session, connection, hello.surface.role) };
   }
 
-  private answer(message: Message, send: (message: ServerMessage) => void, bye: (reason: string) => void): void {
-    const done = (re: number, refusal?: Refusal) =>
-      send(refusal === undefined ? { type: 'done', re, accepted: true } : { type: 'done', re, accepted: false, reason: refusal });
+  /** Answers one request of a welcomed traveler: where it is accepted, their view and their commands as they now are, and then `done`. */
+  private answer(message: Message, traveler: Traveler, send: (message: ServerMessage) => void, bye: (reason: string) => void): void {
+    const done = (re: number, refusal?: Refusal) => {
+      if (refusal !== undefined) return send({ type: 'done', re, accepted: false, reason: refusal });
+      send(this.rooms.view(traveler));
+      send(this.rooms.commands(traveler));
+      send({ type: 'done', re, accepted: true });
+    };
 
     switch (message.type) {
       case 'ping':
-        return done(message.seq);
+        return send({ type: 'done', re: message.seq, accepted: true });
       case 'act':
-        if (!this.hub.commands().commands.some((command) => command.name === message.name)) {
-          return done(message.seq, { kind: 'no-such-command' });
-        }
-        send(this.hub.view());
-        send(this.hub.commands());
-        return done(message.seq);
-      case 'door':
+        return done(message.seq, this.rooms.takes(traveler, message) ? undefined : { kind: 'no-such-command' });
       case 'enter':
+        return done(message.seq, this.rooms.enter(traveler, message.to, message.as));
       case 'leave':
+        return done(message.seq, this.rooms.leave(traveler));
+      case 'door':
       case 'takeover':
       case 'answer':
       case 'setting':

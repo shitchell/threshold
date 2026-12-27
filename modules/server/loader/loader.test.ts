@@ -31,6 +31,17 @@ describe('the loader, step 1: the shape', () => {
   it('goes no further than the shape when the shape is wrong', () => {
     expect(codes(load({ def: { players: 'two' } }))).toEqual(['bad-shape']);
   });
+
+  it('refuses state that a Room could not copy, naming where in the state that is', () => {
+    const loaded = load(game({ world: { kind: 'hall' }, state: { count: 0, rows: [{ bump: () => 1 }] } }));
+    expect(loaded.code).toBe('bad-shape');
+    expect(loaded.reasons).toHaveLength(1);
+    expect(loaded.reasons[0]?.message).toContain('state.rows.0.bump');
+  });
+
+  it('accepts state that is data all the way down', () => {
+    expect(load(game({ world: { kind: 'hall' }, state: { count: 0, rows: [{ words: ['a'], none: null }] } })).accepted).toBe(true);
+  });
 });
 
 describe('the loader, step 2: the spine', () => {

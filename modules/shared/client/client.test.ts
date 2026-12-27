@@ -12,7 +12,7 @@ describe('a session over an injected socket, against the real server', () => {
     const { done } = await session.request((seq) => ({ type: 'ping', seq }));
     expect(done.accepted).toBe(true);
     expect(session.view()?.blocks.map((block) => block.kind)).toEqual(['hall']);
-    expect(session.commands()?.commands.map((command) => command.name)).toEqual(['look']);
+    expect(session.commands()?.commands.map((command) => command.name)).toEqual(['look', 'enter']);
   });
 
   it('numbers its requests, and each is closed by the done that carries its number', async () => {

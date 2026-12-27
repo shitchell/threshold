@@ -4,6 +4,7 @@ import { WRITE_IT, type SpineAnswers } from './index';
 const text: SpineAnswers = {
   alone: { enter: 'anytime', exit: 'leave', eliminate: 'leave', acquire: 'inventory', vitality: WRITE_IT, resolve: 'by-rule' },
   keep: 'until-empty',
+  many: true,
 };
 
 export default text;
