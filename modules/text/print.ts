@@ -1,4 +1,5 @@
 import type { Session } from '../shared/client';
+import { list } from '../shared/commands';
 
 type View = NonNullable<ReturnType<Session['view']>>;
 type Commands = NonNullable<ReturnType<Session['commands']>>;
@@ -31,8 +32,7 @@ export function viewLines(view: View | undefined, you: string | undefined): stri
 
 /** The command list, as the one line that ends a reply. */
 export function commandsLine(commands: Commands | undefined): string {
-  const listed = (commands?.commands ?? []).map((command) => [command.label, ...command.slots.map(({ slot }) => `<${slot}>`)].join(' '));
-  return `commands: ${listed.length === 0 ? '—' : listed.join(' · ')}`;
+  return `commands: ${list(commands?.commands ?? []) || '—'}`;
 }
 
 /** The words of each kind of refusal the server gives, from what it carries. */

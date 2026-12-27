@@ -24,6 +24,15 @@ const shoot = (item: Option, targets: Option[]): Command => ({
     { slot: 'target', options: targets },
   ],
 });
+/** `enter`, as a hub lists it: what to enter, and a word that may be left out. */
+const enter: Command = {
+  name: 'enter',
+  label: 'enter',
+  slots: [
+    { slot: 'target', options: [{ id: 'poke' }, { id: 'ZKKD' }] },
+    { slot: 'choice', options: [{ id: 'watch' }], optional: true },
+  ],
+};
 const pistol: Option = { id: 'pistol-1', name: 'pistol' };
 const sling: Option = { id: 'sling-1', name: 'sling' };
 
@@ -127,6 +136,14 @@ describe('a typed line is matched to a command', () => {
     const take: Command = { name: 'take', label: 'take', slots: [{ slot: 'target', count: 40 }] };
     expect(match('take coin-3', [take])).toEqual({ act: { name: 'take', target: 'coin-3' } });
   });
+
+  it('a slot that may be left out: where the line ends before it, the act carries nothing for it', () => {
+    expect(match('enter poke', [enter])).toEqual({ act: { name: 'enter', target: 'poke' } });
+  });
+
+  it('a slot that may be left out takes its option when it is typed', () => {
+    expect(match('enter zkkd Watch', [enter])).toEqual({ act: { name: 'enter', target: 'ZKKD', choice: 'watch' } });
+  });
 });
 
 describe('a typed line that matches nothing is refused, and the refusal teaches', () => {
@@ -176,6 +193,15 @@ describe('a typed line that matches nothing is refused, and the refusal teaches'
     expect(match('guess b loudly', trivia)).toEqual({ refusal: { kind: 'extra', command: trivia[0], words: 'loudly' } });
   });
 
+  it('a word for a slot that may be left out, which is none of its options, is refused with the nearest: it is not passed over', async () => {
+    expect(match('enter poke extra', [enter])).toEqual({ refusal: { kind: 'unknown', word: 'extra', expected: 'choice', nearest: 'watch' } });
+    expect(await refused('enter poke extra', [enter])).toContain('did you mean watch?');
+  });
+
+  it('a slot that may be left out does not excuse the slot before it', () => {
+    expect(match('enter', [enter])).toEqual({ refusal: { kind: 'missing', command: enter, slot: 'target' } });
+  });
+
   it('an empty line is refused like any other miss, and where nothing is possible there is no nearest word', () => {
     expect(match('   ', trivia)).toEqual({ refusal: { kind: 'unknown', word: '', expected: 'command', nearest: 'guess' } });
     expect(match('guess b', [])).toEqual({ refusal: { kind: 'unknown', word: 'guess', expected: 'command' } });
@@ -218,6 +244,10 @@ describe('a command list is printed', () => {
 
   it('letters that do not run on are listed one by one', () => {
     expect(list([guess([planets[0]!, planets[2]!, planets[3]!])])).toBe('guess <A|C|D>');
+  });
+
+  it('a slot that may be left out shows between square brackets', () => {
+    expect(list([enter])).toBe('enter <poke|ZKKD> [watch]');
   });
 
   it('a text slot shows as an ellipsis', () => {
