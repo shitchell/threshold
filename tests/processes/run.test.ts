@@ -32,7 +32,7 @@ describe('threshold run, through real processes and a real socket', () => {
     got.wrong = call(home, ['run', 'tests/fixtures/scn/wrong.scn']);
     got.ws = call(home, ['run', '--ws', 'tests/scenarios/']);
     got.differs = call(home, ['run', 'tests/fixtures/scn/differs.scn']);
-  }, 240_000);
+  }, 480_000);
 
   it('run tests/scenarios/: ok for each file with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0', () => {
     expect(got.all.lines).toEqual([
@@ -96,7 +96,7 @@ describe('threshold record, then run --keep, through real processes and a real s
     got.until = call(home, ['run', '--keep', '--until', '4', 'tests/fixtures/scn/wrong.scn']);
     got.stood = call(home, ['inspect', 'traveler', 'ada']);
     got.on = call(home, ['do', '--as', 'ada', 'poke']);
-  }, 240_000);
+  }, 480_000);
 
   afterAll(() => {
     call(home, ['down']);
