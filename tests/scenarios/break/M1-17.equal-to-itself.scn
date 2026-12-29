@@ -1,0 +1,8 @@
+# `{ada.coins}` is filled with what `@ ada.coins` reads, so each line below writes of a value that it is what it is.
+seed 7
+games hub poke
+ada> enter poke
+  @ ada.coins = {ada.coins}             # a number
+  @ room.game = {room.game}             # a text
+  @ room.travelers has ada
+  @ room.travelers = {room.travelers}   # a list

@@ -1,4 +1,4 @@
-import { join, missed } from '../join';
+import { arrive, missed } from '../join';
 import { UsageError, parse, type Io } from '../io';
 import { printJson, printReply } from '../print';
 
@@ -8,7 +8,7 @@ export default async function (args: string[], io: Io): Promise<number> {
   const { options, switches, rest } = parse(args, { options: ['--as', '--url'], switches: ['--json'] });
   if (rest.length > 0) throw new UsageError('threshold look [--as NAME] [--json]');
 
-  const joined = await join(io, options);
+  const joined = await arrive(io, options);
   try {
     const before = missed(joined.session);
     if (switches.has('--json')) printJson(io, before);

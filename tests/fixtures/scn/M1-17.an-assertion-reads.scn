@@ -1,0 +1,9 @@
+# An assertion reads and changes nothing. zed sends no command in this file, so the hub holds no zed — before a line
+# reads what zed would be shown next, and after it.
+seed 7
+games hub poke
+bo> look                            # bo stands in the hub: room. is the hub
+  @ room.travelers has bo
+  @ room.travelers lacks zed
+  zed - anything
+  @ room.travelers lacks zed

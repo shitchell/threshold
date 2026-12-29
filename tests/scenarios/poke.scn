@@ -1,0 +1,21 @@
+# Two travelers in one Room of the fixture Game poke: what one does, the other is shown at their next call.
+seed 7
+games hub poke
+ws
+ada> enter poke
+  + here: ada (you)
+  can poke
+  cannot fly
+bo> enter {ada.room}                # the code of ada's Room
+  + here: ada · bo (you)
+ada> poke
+  + score 0 → 1
+  bo + ada: score 0 → 1             # bo was away: it is the first thing bo's next call prints
+  bo - coins
+  @ ada.score = 1
+  @ room.game = poke
+ada! overspend                      # the spend fails, and the point before it is undone with it
+  + No coins left
+  @ ada.score = 1
+advance 20s
+  + advanced 20s

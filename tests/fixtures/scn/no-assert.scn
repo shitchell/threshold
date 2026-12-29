@@ -1,0 +1,4 @@
+# A session with no assertion: a file with none fails.
+games hub poke
+ada> enter poke
+ada> poke

@@ -1,0 +1,214 @@
+import { list, match, type Command } from '../../shared/commands';
+import type { Answered, Question } from '../dev';
+import { compare, holds, members, printedAs } from './judge';
+import type { Assertion, Scenario, Step } from './parse';
+
+/** What one call of the text client gave: its exit code, and every line it printed. */
+export interface Reply {
+  code: number | null;
+  lines: string[];
+}
+
+/** What a scenario is played through: the text client, one call a line; the dev channel; and the server's own start. */
+export interface Driver {
+  /** One call of the text client, `threshold <args>`, run to its end. */
+  client(...args: string[]): Promise<Reply>;
+  /** One question to the dev channel of the server. */
+  ask(question: Question): Promise<Answered>;
+  /** Stops the server and starts it again on the same store: what it says it was started with. */
+  restart(): Promise<string[]>;
+  /** The play is over. */
+  end(): Promise<void>;
+}
+
+/** How a scenario went, as far as it was played. */
+export interface Played {
+  steps: number;
+  asserts: number;
+  /** Each step as it is written, under it what was printed for it, and each assertion with how it ended. */
+  transcript: string[];
+  /** For each line of the transcript, the line of the file it comes of. */
+  from: number[];
+  /** How many lines each command printed. */
+  printed: number[];
+  /** The first line that did not go as written, and what happened in its place. */
+  failure?: { line: number; what: string };
+}
+
+/** A line did not go as it is written. */
+class Failed extends Error {
+  constructor(
+    readonly line: number,
+    what: string,
+  ) {
+    super(what);
+  }
+}
+
+/** The most lines quoted in the one line that says why a file failed: the transcript holds them all. */
+const QUOTED = 4;
+
+const quoted = (lines: string[]): string =>
+  lines.length === 0 ? 'nothing' : `${lines.slice(0, QUOTED).map((line) => JSON.stringify(line)).join(' · ')}${lines.length > QUOTED ? ` … and ${lines.length - QUOTED} more` : ''}`;
+
+/** How a `wait --timeout 0s` ends: 0 where the backlog held an event, 3 where it held none. */
+const WAITED: (number | null)[] = [0, 3];
+
+/** The command list among the wire messages `look --json` printed. */
+function commandsAmong(lines: string[]): Command[] {
+  for (const line of [...lines].reverse()) {
+    try {
+      const message = JSON.parse(line) as { type?: string; commands?: Command[] };
+      if (message.type === 'commands' && message.commands !== undefined) return message.commands;
+    } catch {
+      continue;
+    }
+  }
+  return [];
+}
+
+/** A traveler as the dev channel answers `traveler`. */
+type TravelerTruth = Record<string, unknown> & { room: { code: string }; scopes: { code: string; values: Record<string, unknown> }[] };
+
+/**
+ * Plays a scenario, one line after another, each to its end before the next — every command is one call of the text
+ * client's `do` — as far as the line `until`, and stops at the first line that does not go as it is written.
+ */
+export async function play(scenario: Scenario, driver: Driver, until = Infinity): Promise<Played> {
+  const played: Played = { steps: 0, asserts: 0, transcript: [], from: [], printed: [] };
+  const write = (line: number, lines: string[]) => {
+    played.transcript.push(...lines);
+    played.from.push(...lines.map(() => line));
+  };
+  /** The traveler whose command was sent last: `room.` reads their Room. */
+  let sender: string | undefined;
+
+  const told = async (question: Question): Promise<Record<string, unknown> | undefined> => {
+    const answered = await driver.ask(question);
+    return 'truth' in answered ? answered.truth.data : undefined;
+  };
+
+  /** What the server holds under `ada.score`, `ada.room` (the code of her Room) or `room.game` (of the Room of the last sender). */
+  const truth = async (subject: string): Promise<{ value: unknown } | { missing: string }> => {
+    const [who = '', ...path] = subject.split('.');
+    const key = path.join('.');
+    const name = who === 'room' ? sender : who;
+    if (name === undefined) return { missing: 'no traveler has sent a command yet, so room. names no Room' };
+    const traveler = (await told({ ask: 'traveler', name })) as TravelerTruth | undefined;
+    if (traveler === undefined) return { missing: `the server holds no traveler ${name}` };
+    if (who === 'room') {
+      const room = await told({ ask: 'room', code: traveler.room.code });
+      return room !== undefined && key in room ? { value: room[key] } : { missing: `the server holds no ${key} for the Room of ${name}` };
+    }
+    if (key === 'room') return { value: traveler.room.code };
+    const here = traveler.scopes.find((scope) => scope.code === traveler.room.code)?.values ?? {};
+    if (key in here) return { value: here[key] };
+    return key in traveler ? { value: traveler[key] } : { missing: `the server holds no ${key} for ${name}` };
+  };
+
+  /** A line with each `{ada.room}` in it replaced by what the server holds under that. */
+  const filled = async (text: string, line: number, whole: string): Promise<string> => {
+    let now = text;
+    for (const [braces, subject = ''] of text.matchAll(/\{([A-Za-z0-9][A-Za-z0-9_-]*\.[A-Za-z0-9_.-]+)\}/g)) {
+      const found = await truth(subject);
+      if ('missing' in found) throw new Failed(line, `${whole}   ${braces}: ${found.missing}`);
+      now = now.replace(braces, printedAs(found.value));
+    }
+    return now;
+  };
+
+  /** Does the step: what was printed for it. */
+  const done = async (step: Step): Promise<string[]> => {
+    if (step.kind === 'restart') return driver.restart();
+    if (step.kind === 'advance') {
+      const reply = await driver.client('advance', step.by);
+      write(step.line, reply.lines.map((line) => `  | ${line}`));
+      if (reply.code !== 0) throw new Failed(step.line, `${step.text}   the clock did not move: ${quoted(reply.lines.slice(-1))}`);
+      return reply.lines;
+    }
+    sender = step.name;
+    const reply = await driver.client('do', '--as', step.name, await filled(step.command, step.line, step.text));
+    played.printed.push(reply.lines.length);
+    write(step.line, reply.lines.map((line) => `  | ${line}`));
+    if (reply.code !== (step.accepted ? 0 : 1)) {
+      const ended = reply.code === 0 ? 'was accepted' : reply.code === 1 ? 'was refused' : 'could not be sent';
+      throw new Failed(step.line, `${step.text}   ${ended}: ${quoted(reply.lines.slice(-1))}`);
+    }
+    return reply.lines;
+  };
+
+  try {
+    for (const step of scenario.steps) {
+      if (step.line > until) break;
+      played.steps += 1;
+      write(step.line, [step.text]);
+      const shown = await done(step);
+      if (step.kind === 'restart') write(step.line, shown.map((line) => `  | ${line}`));
+      /** What each other traveler would be shown next, read once a step: reading it consumes their backlog. */
+      const next = new Map<string, string[]>();
+      let offered: Command[] | undefined;
+
+      /**
+       * Reads what `to` would be shown next, or says why it cannot be read: the server holds no such traveler — the
+       * call that reads would make one, who was shown nothing — or the call did not end as a `wait` ends.
+       */
+      const unread = async (to: string, line: number): Promise<string | undefined> => {
+        if (next.has(to)) return undefined;
+        if ((await told({ ask: 'traveler', name: to })) === undefined) {
+          return `but the server holds no traveler ${to}: a line that reads what a traveler would be shown next makes none — ${to} sends a command first`;
+        }
+        const reply = await driver.client('wait', '--as', to, '--timeout', '0s');
+        write(line, reply.lines.map((each) => `  ${to} | ${each}`));
+        if (!WAITED.includes(reply.code)) return `but what ${to} would be shown next could not be read: ${quoted(reply.lines.slice(-1))}`;
+        next.set(to, reply.lines);
+        return undefined;
+      };
+
+      /** Why the assertion does not hold, where it does not. */
+      const broken = async (assertion: Assertion): Promise<string | undefined> => {
+        const { line, text } = assertion;
+        if (assertion.kind === 'shown') {
+          const { to } = assertion;
+          let lines = shown;
+          if (to !== undefined) {
+            const why = await unread(to, line);
+            if (why !== undefined) return why;
+            lines = next.get(to) ?? [];
+          }
+          const words = await filled(assertion.words, line, text);
+          if (holds(lines, assertion.sign, words)) return undefined;
+          const whom = to ?? (step.kind === 'command' ? step.name : 'the caller');
+          return `but ${whom} was shown: ${quoted(assertion.sign === '-' ? lines.filter((each) => each.includes(words)) : lines)}`;
+        }
+        if (assertion.kind === 'truth') {
+          const found = await truth(assertion.subject);
+          if ('missing' in found) return `but ${found.missing}`;
+          if (compare(found.value, assertion.operator, await filled(assertion.expected, line, text))) return undefined;
+          const held = `but the server holds ${assertion.subject} = ${printedAs(found.value)}`;
+          const asked = assertion.operator === 'has' || assertion.operator === 'lacks';
+          return asked && members(found.value) === undefined ? `${held}, which is no list and no record: has and lacks read what one of those has` : held;
+        }
+        const name = step.kind === 'command' ? step.name : '';
+        if (offered === undefined) {
+          const reply = await driver.client('look', '--as', name, '--json');
+          if (reply.code !== 0) return `but the command list of ${name} could not be read: ${quoted(reply.lines.slice(-1))}`;
+          offered = commandsAmong(reply.lines);
+        }
+        const can = 'act' in match(await filled(assertion.command, line, text), offered);
+        return can === (assertion.kind === 'can') ? undefined : `but ${name} can: ${list(offered) || 'nothing'}`;
+      };
+
+      for (const assertion of step.asserts) {
+        if (assertion.line > until) break;
+        played.asserts += 1;
+        const why = await broken(assertion);
+        write(assertion.line, [`  ${why === undefined ? 'ok  ' : 'FAIL'} ${assertion.text}`]);
+        if (why !== undefined) throw new Failed(assertion.line, `${assertion.text}   ${why}`);
+      }
+    }
+  } catch (error) {
+    if (!(error instanceof Failed)) throw error;
+    played.failure = { line: error.line, what: error.message };
+  }
+  return played;
+}

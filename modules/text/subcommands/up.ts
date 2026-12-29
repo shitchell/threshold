@@ -1,14 +1,16 @@
 import { spawn } from 'node:child_process';
 import { mkdirSync, openSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { forgetStarted, readStarted, writeStarted } from '../files';
+import { gameFolders } from '../../server/loader';
+import { forgetStarted, readStarted, startSession, writeStarted } from '../files';
 import { UsageError, count, parse, type Io } from '../io';
 import { running } from '../process';
 
 export const card = 'up [--seed N] [--clock manual] [--games a,b] [--fixtures a,b]   start a server for this home in the background, on a free port, with all of games/ or the Games named, and test fixtures (each an id or a folder\'s path); print its address';
 
 const threshold = fileURLToPath(new URL('../../../bin/threshold', import.meta.url));
+const games = fileURLToPath(new URL('../../../games', import.meta.url));
 
 export default async function (args: string[], io: Io): Promise<number> {
   const { options, rest } = parse(args, { options: ['--seed', '--clock', '--games', '--fixtures'] });
@@ -50,10 +52,23 @@ export default async function (args: string[], io: Io): Promise<number> {
 
   const [, url = '', pid = '', startedWith = ''] = started;
   writeStarted(io.home, { url, pid: Number(pid) });
+  const [, seed = '', clock = ''] = /^seed (\d+) · clock (\w+)/.exec(startedWith) ?? [];
+  startSession(io.home, [`clock ${clock}`, `seed ${seed}`, ...loads(options)]);
   says.destroy();
   server.unref();
   io.out(`up ${url} · pid ${pid} · ${startedWith}`);
   return 0;
+}
+
+/**
+ * The `games` line of a scenario file that names what this server loads, where the call named any of it: the Games of
+ * `games/` it was given, or all of them, and then its fixtures. A server started with every Game and no fixture needs none.
+ */
+function loads(options: { '--games'?: string; '--fixtures'?: string }): string[] {
+  if (options['--games'] === undefined && options['--fixtures'] === undefined) return [];
+  const own = options['--games']?.split(',') ?? gameFolders(games).map((folder) => basename(folder));
+  const named = [...own, ...(options['--fixtures']?.split(',') ?? [])].filter((id) => id !== '');
+  return named.length === 0 ? [] : [`games ${named.join(' ')}`];
 }
 
 function readLog(file: string): string {

@@ -3,7 +3,7 @@ import { Readable } from 'node:stream';
 import { usage } from '../../shared/commands';
 import type { ServerMessage } from '../../shared/wire';
 import { complete } from '../complete';
-import { join } from '../join';
+import { arrive } from '../join';
 import { UsageError, parse, type Io } from '../io';
 import { eventLines, printReply } from '../print';
 import { send } from '../send';
@@ -16,7 +16,7 @@ export default async function (args: string[], io: Io): Promise<number> {
   const { options, rest } = parse(args, { options: ['--as', '--url'] });
   if (rest.length > 0) throw new UsageError('threshold play [--as NAME]');
 
-  const joined = await join(io, options);
+  const joined = await arrive(io, options);
   const { session, viewer } = joined;
   const commands = () => session.commands()?.commands ?? [];
   const typed = createInterface({
