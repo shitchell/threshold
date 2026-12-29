@@ -1,0 +1,15 @@
+# What `threshold record` wrote, line for line, for the session below, and under its lines what that session showed:
+#   threshold up --seed 7 --clock manual --games hub --fixtures poke
+#   threshold look --as cy                  cy's first call: cy joins the hub
+#   threshold do --as ada "enter poke"
+#   threshold do --as ada "poke #2"         refused: poke takes nothing more
+#   threshold do --as ada poke
+# Before the recording, `threshold inspect room` printed `cy  playing` for the hub and `score 1` for ada's Room.
+seed 7
+games hub poke
+ada> enter poke
+ada! poke #2
+  + is too much
+ada> poke
+  @ ada.score = 1
+  @ cy.presence = playing
