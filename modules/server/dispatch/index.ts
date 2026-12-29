@@ -1,7 +1,7 @@
 import { setting } from '../config';
 import type { Refusal, Room } from '../rooms';
 import type { Input } from '../spines';
-import type { Store } from '../store';
+import type { Store, Transaction } from '../store';
 import type { Action } from './action';
 import { batch, gate, type Batched } from './batch';
 import { followOns, triggered } from './follow';
@@ -28,8 +28,11 @@ export interface Unit {
 /** One input that waits its turn in a Room's queue, and who is told how its unit ended. */
 export interface Waiting {
   input: Input;
-  /** It is a traveler's entry: no action of its own, and the triggers whose tests are true of them already. */
-  entry: boolean;
+  /**
+   * Where the input is a traveler's entry, the joining: it is the unit's action — the Game has none for it — and it
+   * gives how it is undone. After it, the triggers whose tests are true of them already raise.
+   */
+  entry?: (tx: Transaction) => () => void;
   ended(unit: Unit): void;
 }
 
@@ -40,8 +43,8 @@ const running = new WeakSet<Room>();
  * Intake: an input joins its Room's queue, and the Room runs one unit at a time, each to its end, in the order they
  * arrived. So an input that arrives while a unit runs waits for it.
  */
-export function intake(room: Room, input: Input, store: Store, ended: Waiting['ended'], entry = false): void {
-  room.queue.push({ input, entry, ended });
+export function intake(room: Room, input: Input, store: Store, ended: Waiting['ended'], entry?: Waiting['entry']): void {
+  room.queue.push({ input, ended, ...(entry === undefined ? {} : { entry }) });
   if (running.has(room)) return;
   running.add(room);
   try {
@@ -64,18 +67,20 @@ function alone({ refusal, records }: Batched, action: Action): Recorded[] {
 }
 
 /**
- * One unit, in one store transaction: an input through the gate, each action it raises as a batch of its own, and
- * then every follow-on those cause, first come first served, each a batch of its own against the Room as it then is.
- * A follow-on that fails is undone alone. An action of the input that is refused refuses the unit, and so does one
- * follow-on more than `followOnBudget`: then the Room is as it was before the unit, and of a unit that ran away the
- * log keeps the effects of its action and of its first follow-on, which show the circle. A unit that kept a batch moves
- * the Room's `rev` by one and keeps what the Room now holds; every unit that ran a batch or was refused is kept in
- * the Room's log, the last `effectLogUnits` of them.
+ * One unit, in one store transaction: an input through the gate, each action it raises as a batch of its own — or,
+ * of an entry, the joining — and then every follow-on those cause, first come first served, each a batch of its own
+ * against the Room as it then is. A follow-on that fails is undone alone. An action of the input that is refused
+ * refuses the unit, and so does one follow-on more than `followOnBudget`: then the Room is as it was before the unit,
+ * who entered is where they were, and of a unit that ran away the log keeps the effects of its action and of its
+ * first follow-on, which show the circle. A unit that kept a batch moves the Room's `rev` by one and keeps what the
+ * Room now holds; every unit that ran a batch or was refused is kept in the Room's log, the last `effectLogUnits` of
+ * them.
  */
 function unit(room: Room, { input, entry }: Waiting, store: Store): Unit {
   return store.transaction((tx) => {
+    const unjoin = entry?.(tx);
     const before = { state: room.state, things: room.things, once: room.once, asked: room.asked, outcome: room.outcome, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) };
-    const gated = entry ? { actions: [] } : gate(room, input);
+    const gated = entry === undefined ? gate(room, input) : { actions: [] };
     const records: Recorded[] = [];
     const queue: Action[] = [];
     let refusal = 'refusal' in gated ? gated.refusal : undefined;
@@ -84,7 +89,7 @@ function unit(room: Room, { input, entry }: Waiting, store: Store): Unit {
     let shown = 0;
 
     if (!('refusal' in gated)) {
-      if (entry) queue.push(...triggered(room, records, 'true-on-entry'));
+      if (entry !== undefined) queue.push(...triggered(room, records, 'true-on-entry'));
       for (const action of gated.actions) {
         if (refusal !== undefined) break;
         const ended = batch(room, action);
@@ -110,8 +115,10 @@ function unit(room: Room, { input, entry }: Waiting, store: Store): Unit {
       }
     }
 
-    if (refusal !== undefined) Object.assign(room, before);
-    else if (ran > 0) {
+    if (refusal !== undefined) {
+      Object.assign(room, before);
+      unjoin?.();
+    } else if (ran > 0) {
       room.rev += 1;
       tx.set(`room/${room.code}/state`, room.state);
       for (const id of before.things.keys()) if (!room.things.has(id)) tx.delete(`room/${room.code}/thing/${id}`);

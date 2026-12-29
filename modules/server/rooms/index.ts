@@ -108,21 +108,53 @@ export class Rooms {
   /**
    * A traveler in the hub enters `to`: the code of a live Room, or the id of a Game — whose one Room they join, or,
    * where the Game has many Rooms at once, a new Room. Gives why not, or nothing once they are there. Their entry is a
-   * unit of that Room — the triggers whose test is true of them already raise — and `told` is given it where it did anything.
+   * unit of that Room, and the joining is its action: after it the triggers whose test is true of them already raise,
+   * and `told` is given the unit where it did anything. A unit that is refused — it ran away — undoes the joining as
+   * it undoes everything else: they are in the hub as they were, and its refusal is why not.
    */
   enter(traveler: Traveler, to: string, as: 'play' | 'watch', told: (room: Room, unit: Unit) => void = () => {}): Refusal | undefined {
     const from = this.of(traveler);
     if (from !== this.hub) return { kind: 'no-such-command' };
-    const entered = this.store.transaction((tx): Room | Refusal => {
-      const room = this.live.get(to.toUpperCase()) ?? this.door(to, tx);
-      if ('kind' in room) return room;
-      if (room === from) return { kind: 'already-here' };
-      this.move(traveler, room, this.seat(room, as), tx);
-      return room;
-    });
-    if ('kind' in entered) return entered;
-    intake(entered, { name: 'enter', who: traveler }, this.store, (unit) => (this.noted(entered, unit).records.length > 0 ? told(entered, unit) : undefined), true);
-    return undefined;
+    const room = this.store.transaction((tx) => this.live.get(to.toUpperCase()) ?? this.door(to, tx));
+    if ('kind' in room) return room;
+    if (room === from) return { kind: 'already-here' };
+    let refusal: Refusal | undefined;
+    intake(
+      room,
+      { name: 'enter', who: traveler },
+      this.store,
+      (unit) => {
+        refusal = this.noted(room, unit).refusal;
+        if (unit.records.length > 0) told(room, unit);
+      },
+      (tx) => this.join(traveler, room, this.seat(room, as), tx),
+    );
+    return refusal;
+  }
+
+  /**
+   * A traveler in the hub joins a Room: the action of their entry's unit. Gives how it is undone: then the Room and
+   * the hub hold who and what they held before it, in the order they came, neither has changed, and the store keeps
+   * what it kept of where the traveler is. The Room's things are kept as a copy, for a seat is set into the list the
+   * Room holds.
+   */
+  private join(traveler: Traveler, room: Room, presence: Presence, tx: Transaction): () => void {
+    const { hub } = this;
+    const key = `traveler/${traveler.name}`;
+    const was = { rev: room.rev, things: new Map(room.things), kept: tx.get(key), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
+    this.move(traveler, room, presence, tx);
+    return () => {
+      room.present.delete(traveler);
+      room.things = was.things;
+      room.rev = was.rev;
+      hub.present.clear();
+      for (const [each, how] of was.hub.present) hub.present.set(each, how);
+      hub.asked = was.hub.asked;
+      hub.met = was.hub.met;
+      hub.rev = was.hub.rev;
+      this.where.set(traveler, hub);
+      tx.set(key, was.kept);
+    };
   }
 
   /** A traveler leaves the Room they are in and lands in the hub. Gives why not, or nothing once they are there. */

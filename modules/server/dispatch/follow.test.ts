@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { world, type Reply } from '../../../tests/support/in-process';
+import { loaded, world, type Reply } from '../../../tests/support/in-process';
 import { catalogue } from '../boot';
 import { settings } from '../config';
 import { defaults } from '../loader';
@@ -317,5 +317,60 @@ describe('a unit applies whole or not at all', () => {
     rooms.act(ada, { name: 'poke' }, (unit) => void ended.push(unit));
     expect(ended[0]).toMatchObject({ accepted: false, refusal: { words: 'The second half cannot be.' } });
     expect(ended[1]?.records).toMatchObject([{ effect: 'add', outcome: 'applied', data: { metric: 'score', from: 0, to: 1 } }]);
+  });
+});
+
+describe('an entry is a unit whose action is the joining: one that runs away is undone with it', () => {
+  const settings = { followOnBudget: 20 };
+  /** The Game of the breaker's file: a trigger that is true of everybody who enters, and whose rule raises itself when ada enters. */
+  const door = 'tests/break/M1-14/door';
+
+  /** The real server with the hub and `door`: zed in a Room of it, and ada and then bob in the hub. */
+  async function doors() {
+    const { threshold, server } = world({ games: ['hub'], fixtures: await loaded(door), settings });
+    const code = codeOf(await threshold('do', '--as', 'zed', 'enter door'));
+    const hub = codeOf(await threshold('do', '--as', 'ada', 'look'));
+    await threshold('do', '--as', 'bob', 'look');
+    const held = async () => [text(await threshold('inspect', 'room', code)), text(await threshold('inspect', 'room', hub)), server.store.get('traveler/ada')];
+    return { threshold, code, hub, held };
+  }
+
+  it('the Room and the hub are held as they were — who is there, in the order they came, and the count of units — the store keeps them in the hub, and the log keeps the unit as one that left nothing', async () => {
+    const { threshold, code, hub, held } = await doors();
+    const before = await held();
+    const entered = await threshold('do', '--as', 'ada', `enter ${code}`);
+
+    expect(entered.code).toBe(1);
+    expect(before[1]).toMatch(/ada[^]*bob/);
+    expect(before[2]).toEqual({ room: hub, presence: 'playing' });
+    expect(await held()).toEqual(before);
+    expect(text(await threshold('inspect', 'log', code, '--failed'))).toMatch(/^r\d+~1 ada enter → refused: runaway/m);
+  });
+
+  it('who never got in had no seat: the Room, once it has ended, lists who sat in it and not them', async () => {
+    const { threshold, code } = await doors();
+    await threshold('do', '--as', 'ada', `enter ${code}`);
+    await threshold('do', '--as', 'zed', 'leave');
+    const ended = text(await threshold('inspect', 'room', code));
+
+    expect(ended).toMatch(/zed\s+gone/);
+    expect(ended).not.toContain('ada');
+  });
+
+  it('what the hub held for them it holds still: their question is open, and a trigger met of them does not raise again', async () => {
+    const { threshold } = world({ games: [], fixtures: ['chain', ...(await loaded(door))], settings: { ...settings, hub: 'chain' } });
+    const ada = (...commands: string[]) => threshold('do', '--as', 'ada', ...commands);
+    const dared = await ada('dare');
+    const entered = await ada('enter door');
+    const open = commandsOf(await threshold('look', '--as', 'ada'));
+    const answered = await ada('yes');
+
+    expect(dared.lines).toContain('welcome, ada');
+    expect(entered.code).toBe(1);
+    expect(text(entered)).toContain('Nothing happened');
+    expect(open).toEqual(expect.arrayContaining(['yes', 'no']));
+    expect(open.filter((command) => command.startsWith('enter '))).toHaveLength(1);
+    expect(answered.lines).toContain('ada jumps.');
+    expect(answered.lines).not.toContain('welcome, ada');
   });
 });
