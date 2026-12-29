@@ -2,7 +2,7 @@ import { userInfo } from 'node:os';
 import { ConnectionError, connect, type Session } from '../shared/client';
 import type { ServerMessage } from '../shared/wire';
 import type { Viewer } from '../shared/words';
-import { readProfile, readStarted, writeProfile } from './files';
+import { logCommand, readProfile, readStarted, writeProfile } from './files';
 import type { Io } from './io';
 
 /** A name joined to a server: its session there, and what its profile is kept under. */
@@ -14,6 +14,8 @@ export interface Joined {
   url: string;
   /** Who the lines are worded for: this traveler, by name. */
   viewer: Viewer;
+  /** This call made the traveler: the server gave a session that the profile did not keep. */
+  made: boolean;
 }
 
 /**
@@ -39,7 +41,18 @@ export async function join(io: Io, options: { '--as'?: string; '--url'?: string 
     writeProfile(io.home, name, { servers: { ...profile.servers, [url]: { session: { id: given.id, secret: given.secret }, printed: {} } } });
   }
   await session.request((seq) => ({ type: 'ping', seq }));
-  return { session, name, url, viewer: { units: 'metric', name: session.welcome.traveler?.name } };
+  return { session, name, url, viewer: { units: 'metric', name: session.welcome.traveler?.name }, made: given !== undefined && given.id !== kept?.id };
+}
+
+/**
+ * Joins for a call that sends no command of its own: `look`, `wait`, `play`. Where such a call makes the traveler, that
+ * is one line of the session log, written as the command that makes them when the log is played and changes nothing
+ * else: `cy> look`.
+ */
+export async function arrive(io: Io, options: { '--as'?: string; '--url'?: string }): Promise<Joined> {
+  const joined = await join(io, options);
+  if (joined.made) logCommand(io.home, joined.name, 'look', true);
+  return joined;
 }
 
 /**

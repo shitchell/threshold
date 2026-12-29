@@ -7,8 +7,9 @@
 # Before the recording, `threshold inspect room` printed `cy  playing` for the hub and `score 1` for ada's Room.
 seed 7
 games hub poke
+cy> look
 ada> enter poke
-ada! poke #2
+ada! poke \#2
   + is too much
 ada> poke
   @ ada.score = 1

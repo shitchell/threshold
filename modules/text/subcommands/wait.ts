@@ -1,6 +1,6 @@
 import type { ServerMessage } from '../../shared/wire';
 import { say } from '../../shared/words';
-import { join } from '../join';
+import { arrive } from '../join';
 import { UsageError, parse, seconds, type Io } from '../io';
 import { printJson, printReply } from '../print';
 
@@ -20,7 +20,7 @@ export default async function (args: string[], io: Io): Promise<number> {
   if (rest.length > 0 || !AWAITED.includes(awaited)) throw new UsageError(USAGE);
   const timeout = seconds('--timeout', options['--timeout'] ?? TIMEOUT);
 
-  const joined = await join(io, options);
+  const joined = await arrive(io, options);
   try {
     const heard: ServerMessage[] = [];
     let missed = 0;

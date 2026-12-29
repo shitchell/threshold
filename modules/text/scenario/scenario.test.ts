@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import { inOneProcess } from './drivers';
 import { compare, differ, holds } from './judge';
 import { parse } from './parse';
+import { play } from './play';
 
 describe('parse: the lines of a scenario file', () => {
   const read = parse(
@@ -38,6 +40,16 @@ describe('parse: the lines of a scenario file', () => {
     const plain = parse('ada> look\n  + here');
     expect(plain).toMatchObject({ seed: 1, set: {}, ws: false });
     expect('games' in plain).toBe(false);
+  });
+
+  it('reads a backslash and a hash as a hash that starts no note: in a command, where it begins one, and in an assertion', () => {
+    const marked = parse(['ada! poke \\#2   # a note', '  + \\#2 is too much # a note', 'ada! \\#yolo', 'ada> say a\\\\#b c#d', ''].join('\n'));
+    expect('steps' in marked ? marked.steps.map(({ text, ...step }) => [text, 'command' in step ? step.command : step.kind]) : marked).toEqual([
+      ['ada! poke #2', 'poke #2'],
+      ['ada! #yolo', '#yolo'],
+      ['ada> say a\\#b c#d', 'say a\\#b c#d'],
+    ]);
+    expect('steps' in marked ? marked.steps[0]?.asserts : marked).toEqual([{ line: 2, text: '+ #2 is too much', kind: 'shown', sign: '+', words: '#2 is too much' }]);
   });
 
   it.each([
@@ -87,8 +99,42 @@ describe('compare: a value the server holds, against what an @ line writes', () 
     [{ apple: 2 }, 'has', 'apple', true],
     [['coin'], 'lacks', 'apple', true],
     [['apple'], 'lacks', 'apple', false],
+    [{ apple: 2 }, 'lacks', 'coin', true],
+    [1, 'lacks', '2', false],
+    [1, 'has', '1', false],
+    ['poke', 'lacks', 'x', false],
+    [null, 'lacks', 'x', false],
+    [[{ name: 'ada', values: { coins: 1 } }], '=', '[{"name":"ada","values":{"coins":1}}]', true],
+    [[{ name: 'ada' }], '=', '[{"name":"bo"}]', false],
+    [[1, 2], '!=', '[1,2]', false],
+    [[1, 2], '!=', '1', true],
+    [{ apple: 2 }, '=', '{"apple":2}', true],
   ] as const)('%j %s %s: %s', (value, operator, expected, held) => {
     expect(compare(value, operator, expected)).toBe(held);
+  });
+});
+
+describe('play: a call the runner makes to read for an assertion, where that call fails', () => {
+  const unreached = { code: 2, lines: ['cannot connect: no server is there'] };
+
+  /** Plays the text on the real server with the real text client, in one process — but each `failing` call ends as one that reached no server. */
+  async function played(text: string, failing: string) {
+    const scenario = parse(text);
+    if ('refused' in scenario) throw new Error(scenario.refused);
+    const driver = await inOneProcess(scenario);
+    try {
+      return await play(scenario, { ...driver, client: (name, ...args) => (name === failing ? Promise.resolve(unreached) : driver.client(name, ...args)) });
+    } finally {
+      await driver.end();
+    }
+  }
+
+  it.each([
+    ['bo - text, where the wait that reads for bo does not end as a wait ends', 'wait', 'bo - score', 'but what bo would be shown next could not be read: "cannot connect: no server is there"'],
+    ['cannot, where the look that reads the command list does not exit 0', 'look', 'cannot fly', 'but the command list of ada could not be read: "cannot connect: no server is there"'],
+  ])('%s: the line fails', async (_what, failing, line, why) => {
+    const { failure } = await played(`games hub poke\nbo> enter poke\nada> enter poke\n  ${line}\n`, failing);
+    expect(failure).toEqual({ line: 4, what: `${line}   ${why}` });
   });
 });
 

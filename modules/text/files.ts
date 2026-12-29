@@ -111,9 +111,12 @@ export function logSession(home: string, line: string): void {
   appendFileSync(file, `${passed > 0 ? `advance ${passed}s\n` : ''}${line}\n`);
 }
 
-/** One command a traveler sent, as a line of the session log: `ada> poke` where it was accepted, `ada! poke` where it was refused. */
+/**
+ * One command a traveler sent, as a line of the session log: `ada> poke` where it was accepted, `ada! poke` where it
+ * was refused. A `#` in it is written `\#`: a scenario file reads that as the `#` it is, and never as the start of a note.
+ */
 export function logCommand(home: string, name: string, line: string, accepted: boolean): void {
-  logSession(home, `${name}${accepted ? '>' : '!'} ${line.trim().split(/\s+/).join(' ')}`);
+  logSession(home, `${name}${accepted ? '>' : '!'} ${line.trim().split(/\s+/).join(' ').replaceAll('#', '\\#')}`);
 }
 
 /** The lines of the session log of a home, in order; none, where nothing was logged there. */

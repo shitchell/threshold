@@ -7,7 +7,7 @@ export type Operator = '=' | '!=' | '>' | '<' | 'has' | 'lacks';
 interface Written {
   /** Its line in the file, counted from 1. */
   line: number;
-  /** The line as it is written, without its indent and its note. */
+  /** The line as it is written, without its indent and its note, each `\#` in it as the `#` it writes. */
   text: string;
 }
 
@@ -79,14 +79,14 @@ function assertion(text: string, line: number): Assertion | Unread | undefined {
 
 /**
  * Reads a scenario file: plain lines, the header first, then each step with the assertions under it. A `#` that starts
- * a line or follows a space starts a note, which is left out; so is an empty line.
+ * a line or follows a space starts a note, which is left out; so is an empty line. `\#` writes a `#` that starts none.
  */
 export function parse(text: string): Scenario | Unread {
   const scenario: Scenario = { seed: 1, set: {}, ws: false, steps: [], asserts: 0, at: { games: 1, set: 1 } };
 
   for (const [index, raw] of text.split('\n').entries()) {
     const line = index + 1;
-    const written = raw.replace(/(^|\s)#.*$/, '').trim();
+    const written = raw.replace(/(^|\s)#.*$/, '').trim().replaceAll('\\#', '#');
     if (written === '') continue;
     const step = scenario.steps.at(-1);
     const [word = '', ...rest] = written.split(/\s+/);

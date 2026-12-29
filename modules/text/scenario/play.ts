@@ -1,6 +1,6 @@
 import { list, match, type Command } from '../../shared/commands';
 import type { Answered, Question } from '../dev';
-import { compare, holds } from './judge';
+import { compare, holds, members, printedAs } from './judge';
 import type { Assertion, Scenario, Step } from './parse';
 
 /** What one call of the text client gave: its exit code, and every line it printed. */
@@ -51,7 +51,8 @@ const QUOTED = 4;
 const quoted = (lines: string[]): string =>
   lines.length === 0 ? 'nothing' : `${lines.slice(0, QUOTED).map((line) => JSON.stringify(line)).join(' · ')}${lines.length > QUOTED ? ` … and ${lines.length - QUOTED} more` : ''}`;
 
-const printedAs = (value: unknown): string => (typeof value === 'object' && value !== null ? JSON.stringify(value) : String(value));
+/** How a `wait --timeout 0s` ends: 0 where the backlog held an event, 3 where it held none. */
+const WAITED: (number | null)[] = [0, 3];
 
 /** The command list among the wire messages `look --json` printed. */
 function commandsAmong(lines: string[]): Command[] {
@@ -147,6 +148,22 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
       const next = new Map<string, string[]>();
       let offered: Command[] | undefined;
 
+      /**
+       * Reads what `to` would be shown next, or says why it cannot be read: the server holds no such traveler — the
+       * call that reads would make one, who was shown nothing — or the call did not end as a `wait` ends.
+       */
+      const unread = async (to: string, line: number): Promise<string | undefined> => {
+        if (next.has(to)) return undefined;
+        if ((await told({ ask: 'traveler', name: to })) === undefined) {
+          return `but the server holds no traveler ${to}: a line that reads what a traveler would be shown next makes none — ${to} sends a command first`;
+        }
+        const reply = await driver.client('wait', '--as', to, '--timeout', '0s');
+        write(line, reply.lines.map((each) => `  ${to} | ${each}`));
+        if (!WAITED.includes(reply.code)) return `but what ${to} would be shown next could not be read: ${quoted(reply.lines.slice(-1))}`;
+        next.set(to, reply.lines);
+        return undefined;
+      };
+
       /** Why the assertion does not hold, where it does not. */
       const broken = async (assertion: Assertion): Promise<string | undefined> => {
         const { line, text } = assertion;
@@ -154,9 +171,9 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
           const { to } = assertion;
           let lines = shown;
           if (to !== undefined) {
-            lines = next.get(to) ?? (await driver.client('wait', '--as', to, '--timeout', '0s')).lines;
-            if (!next.has(to)) write(line, lines.map((each) => `  ${to} | ${each}`));
-            next.set(to, lines);
+            const why = await unread(to, line);
+            if (why !== undefined) return why;
+            lines = next.get(to) ?? [];
           }
           const words = await filled(assertion.words, line, text);
           if (holds(lines, assertion.sign, words)) return undefined;
@@ -166,10 +183,17 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
         if (assertion.kind === 'truth') {
           const found = await truth(assertion.subject);
           if ('missing' in found) return `but ${found.missing}`;
-          return compare(found.value, assertion.operator, await filled(assertion.expected, line, text)) ? undefined : `but the server holds ${assertion.subject} = ${printedAs(found.value)}`;
+          if (compare(found.value, assertion.operator, await filled(assertion.expected, line, text))) return undefined;
+          const held = `but the server holds ${assertion.subject} = ${printedAs(found.value)}`;
+          const asked = assertion.operator === 'has' || assertion.operator === 'lacks';
+          return asked && members(found.value) === undefined ? `${held}, which is no list and no record: has and lacks read what one of those has` : held;
         }
         const name = step.kind === 'command' ? step.name : '';
-        offered ??= commandsAmong((await driver.client('look', '--as', name, '--json')).lines);
+        if (offered === undefined) {
+          const reply = await driver.client('look', '--as', name, '--json');
+          if (reply.code !== 0) return `but the command list of ${name} could not be read: ${quoted(reply.lines.slice(-1))}`;
+          offered = commandsAmong(reply.lines);
+        }
         const can = 'act' in match(await filled(assertion.command, line, text), offered);
         return can === (assertion.kind === 'can') ? undefined : `but ${name} can: ${list(offered) || 'nothing'}`;
       };

@@ -1,8 +1,10 @@
 import { existsSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { world } from '../../tests/support/in-process';
 import { logCommand, logSession, startSession } from './files';
 import { call, type Io } from './index';
+import { parse } from './scenario/parse';
 import { open } from './socket';
 
 const freshHome = () => mkdtempSync(join(process.env.THRESHOLD_HOME ?? '', 'record-'));
@@ -47,7 +49,34 @@ describe('the session log: one line for each command, and under a real clock the
   });
 });
 
+describe('the session log: a traveler made by a call that sends no command', () => {
+  it('a first look, wait or play is the line that makes the traveler when the log is played, and a later one is no line', async () => {
+    const { threshold, home } = world({ games: ['hub'], fixtures: ['poke'] });
+    await threshold('look', '--as', 'cy');
+    await threshold('wait', '--as', 'dee', '--timeout', '0s');
+    await threshold('play', '--as', 'eve');
+    await threshold('do', '--as', 'ada', 'enter poke');
+    await threshold('look', '--as', 'cy');
+    await threshold('wait', '--as', 'dee', '--timeout', '0s');
+    await threshold('look', '--as', 'ada');
+    expect(logOf(home)).toEqual(['cy> look', 'dee> look', 'eve> look', 'ada> enter poke', '']);
+  });
+});
+
 describe('threshold record: the session log, as a scenario file', () => {
+  it('a command that holds a hash is written with a backslash before it, so that no part of it reads as a note: the file plays it as it was sent', async () => {
+    const home = freshHome();
+    startSession(home, ['clock manual', 'seed 7', 'games hub poke']);
+    logCommand(home, 'ada', 'poke #2', false);
+    logCommand(home, 'ada', '#yolo', false);
+    logCommand(home, 'ada', 'say a\\#b', false);
+    expect(logOf(home).slice(3)).toEqual(['ada! poke \\#2', 'ada! \\#yolo', 'ada! say a\\\\#b', '']);
+    const file = join(home, 'hash.scn');
+    expect((await record(home, [file])).code).toBe(0);
+    const read = parse(readFileSync(file, 'utf8'));
+    expect('steps' in read ? read.steps.map((step) => ('command' in step ? step.command : step.kind)) : read).toEqual(['poke #2', '#yolo', 'say a\\#b']);
+  });
+
   it('writes the session with its seed and its Games, leaves the clock line out, notes what is not reproduced, and says what it wrote', async () => {
     const home = freshHome();
     startSession(home, ['clock manual', 'seed 7', 'games hub poke']);
