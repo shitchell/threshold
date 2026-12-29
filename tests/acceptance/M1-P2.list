@@ -13,8 +13,11 @@ a follow-on runs after its cause as its own batch, a trigger raises once, and a 
   tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > do --as ada loop; echo $?: told nothing happened, and the exit code is 1
   tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > a later look shows the same state — no score, the one coin — with one line counting one server notice more than before
   modules/server/dispatch/follow.test.ts > an entry is a unit whose action is the joining: one that runs away is undone with it > the Room and the hub are held as they were — who is there, in the order they came, and the count of units — the store keeps them in the hub, and the log keeps the unit as one that left nothing
+  modules/server/dispatch/order.test.ts > a tick that runs away is undone whole > one tick that holds an act, an entry and an act that runs away leaves the Room, the hub and the store as they were before it
 
 a command whose dry run is refused is not listed, and `look --all` lists it with the reason · M1-15
+  modules/server/dispatch/dryrun.test.ts > the command list is filtered by the dry run > in poke overspend would fail, so do --as ada look does not list it; what would be accepted is listed
+  modules/server/dispatch/dryrun.test.ts > the command list is filtered by the dry run > look --all lists it with that reason, above the commands; look alone does not name it
 
 `do` prints what changed, another traveler's acts under `since you last looked`, and the commands · M1-16
   tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > do --as ada "enter poke" poke poke: two score lines, the last line starts commands:, 15 lines or fewer

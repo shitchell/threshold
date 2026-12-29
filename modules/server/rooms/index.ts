@@ -134,18 +134,19 @@ export class Rooms {
 
   /**
    * A traveler in the hub joins a Room: the action of their entry's unit. Gives how it is undone: then the Room and
-   * the hub hold who and what they held before it, in the order they came, neither has changed, and the store keeps
-   * what it kept of where the traveler is. The Room's things are kept as a copy, for a seat is set into the list the
-   * Room holds.
+   * the hub hold who they held before it, in the order they came, neither has changed, and the store keeps what it
+   * kept of where the traveler is. Of the Room's things the undoing takes the seat the joining set, out of the list
+   * the Room then holds, and nothing else: what the unit's other actions did to them the unit puts back itself,
+   * before it undoes the joining.
    */
   private join(traveler: Traveler, room: Room, presence: Presence, tx: Transaction): () => void {
     const { hub } = this;
     const key = `traveler/${traveler.name}`;
-    const was = { rev: room.rev, things: new Map(room.things), kept: tx.get(key), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
+    const was = { rev: room.rev, seated: room.things.has(traveler.name), kept: tx.get(key), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
     this.move(traveler, room, presence, tx);
     return () => {
       room.present.delete(traveler);
-      room.things = was.things;
+      if (!was.seated) room.things.delete(traveler.name);
       room.rev = was.rev;
       hub.present.clear();
       for (const [each, how] of was.hub.present) hub.present.set(each, how);
@@ -170,13 +171,22 @@ export class Rooms {
     intake(room, { ...act, who: traveler }, this.store, (unit) => ended(this.noted(room, unit)));
   }
 
-  /** A unit that ran past its follow-on budget is a bug of its Game: it is raised as a diagnostic, for every client to read — once for an action of a Game, however often it runs away. */
+  /**
+   * What a unit shows to be a bug of its Game is raised as a diagnostic, for every client to read, once for a rule or
+   * an action however often it shows: a unit that ran past its follow-on budget, and a rule that answered twice and
+   * not the same.
+   */
   private noted(room: Room, unit: Unit): Unit {
+    const raise = (code: string, message: string, hint: string) => {
+      const known = this.catalogue.diagnostics.entries().some((entry) => entry.code === code && entry.game === room.game.id && entry.message === message);
+      if (!known) this.catalogue.diagnostics.add({ level: 'error', game: room.game.id, code, message, hint });
+    };
     if (unit.refusal?.kind === 'runaway') {
       const message = `${unit.action} ran more than ${String(unit.refusal.budget)} follow-ons, and the whole unit was undone`;
-      const known = this.catalogue.diagnostics.entries().some((entry) => entry.code === 'runaway' && entry.game === room.game.id && entry.message === message);
-      const hint = `a rule raises an action whose rule raises it again: threshold inspect log ${room.code} --failed shows the unit`;
-      if (!known) this.catalogue.diagnostics.add({ level: 'error', game: room.game.id, code: 'runaway', message, hint });
+      raise('runaway', message, `a rule raises an action whose rule raises it again: threshold inspect log ${room.code} --failed shows the unit`);
+    }
+    for (const rule of unit.impure ?? []) {
+      raise('impure-rule', `the rule ${rule} was asked twice with one context and gave two different lists of effects`, 'a rule reads its context and nothing else: no Math.random, no clock, nothing it keeps between calls');
     }
     return unit;
   }
@@ -187,7 +197,7 @@ export class Rooms {
     return { type: 'view' as const, rev: room.rev, blocks: [...room.spines.view(room, traveler), ...status(room, traveler), ...result, ...question(room, traveler)] };
   }
 
-  /** The spines' commands, then the Game's actions, then the stock ones: `yes` and `no` while a question is open for this traveler; in the hub `enter`, with `watch` after it to enter as a watcher; `leave` anywhere else. */
+  /** The spines' commands, then the Game's actions whose dry run is accepted — the others are `hidden`, each with why it would be refused — then the stock ones: `yes` and `no` while a question is open for this traveler; in the hub `enter`, with `watch` after it to enter as a watcher; `leave` anywhere else. */
   commands(traveler: Traveler) {
     const room = this.of(traveler);
     const doors = [...this.doors().filter((game) => game.accepted).map((game) => game.id), ...[...this.live.keys()].filter((code) => code !== this.hub.code)];
@@ -200,7 +210,8 @@ export class Rooms {
       ],
     };
     const stock: Command[] = [...answers(room, traveler), ...(room === this.hub ? [enter] : [{ name: 'leave', label: 'leave', slots: [] }])];
-    return { type: 'commands' as const, rev: room.rev, commands: [...room.spines.commands(room, traveler), ...actions(room, traveler), ...stock] };
+    const { listed, hidden } = actions(room, traveler);
+    return { type: 'commands' as const, rev: room.rev, commands: [...room.spines.commands(room, traveler), ...listed, ...stock], hidden };
   }
 
   /** The Games that have a door: every one but those that say they are not listed. A refused Game's door is sealed. */

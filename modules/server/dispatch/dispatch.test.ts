@@ -384,7 +384,7 @@ describe('through the text client, in the Game poke', () => {
     const reply = await threshold('do', '--as', 'ada', 'poke');
     expect(reply.code).toBe(0);
     expect(reply.lines[0]).toBe('score 0 → 1');
-    expect(reply.lines.at(-1)).toMatch(/^commands: .*poke · overspend · try · typo/);
+    expect(reply.lines.at(-1)).toMatch(/^commands: .*poke · try · leave$/);
   });
 
   it('overspend: refused with its reason, exit code 1, and look still shows score 1', async () => {

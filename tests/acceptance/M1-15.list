@@ -1,0 +1,17 @@
+# The Check lines of M1-15, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`pnpm vitest run modules/server/dispatch/order.test.ts` → passes: under `tick-start` two travelers each put the other out in one unit and both are out; under `arrival` the second act is refused; a contested thing goes to one of them; the rotation moves one seat per tick
+  modules/server/dispatch/order.test.ts > room.judge says what a unit is, and what its rules see > under tick-start two travelers each put the other out in one unit, and both are out
+  modules/server/dispatch/order.test.ts > room.judge says what a unit is, and what its rules see > under arrival the second act is refused: who was put out first shoots nobody
+  modules/server/dispatch/order.test.ts > room.judge says what a unit is, and what its rules see > a contested thing goes to one of them: both lists apply in order to the one real state, and the second finds it gone
+  modules/server/dispatch/order.test.ts > what the world raises in a tick > runs after the travelers’ own actions, in seat order, and the rotation moves one seat per tick
+
+in `poke`, `overspend` would fail, so `threshold do --as ada look` does not list it; `threshold do --as ada overspend; echo $?` → the reason; `1`; `threshold look --as ada --all` lists it with that reason
+  modules/server/dispatch/dryrun.test.ts > the command list is filtered by the dry run > in poke overspend would fail, so do --as ada look does not list it; what would be accepted is listed
+  modules/server/dispatch/dryrun.test.ts > the command list is filtered by the dry run > sent anyway, overspend is refused with its reason, exit code 1
+  modules/server/dispatch/dryrun.test.ts > the command list is filtered by the dry run > look --all lists it with that reason, above the commands; look alone does not name it
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/hidden-commands.scn
+
+under `THRESH_STRICT=1`, a fixture rule that calls `Math.random` → one diagnostic naming the rule
+  modules/server/dispatch/dryrun.test.ts > THRESH_STRICT=1: every rule is asked twice, and two different lists are a diagnostic > a rule that calls Math.random raises one server notice, however often it runs; a pure rule raises none
+  modules/server/dispatch/dryrun.test.ts > THRESH_STRICT=1: every rule is asked twice, and two different lists are a diagnostic > the diagnostic names the rule and its Game, once

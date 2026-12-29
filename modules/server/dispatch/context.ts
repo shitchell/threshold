@@ -30,13 +30,19 @@ function frozen<Value>(value: Value): Value {
   return value;
 }
 
+/** What rules read of a Room: its state, and its things in seat order — as they are now, or as they were when a tick began. */
+export interface Seen {
+  readonly state: unknown;
+  readonly rows: readonly Row[];
+}
+
 /**
- * Everything a rule may read, frozen: the Room's state as a copy, its things in seat order, and whom the action is
- * about. What the action does not carry reads as the thing `nothing`, as 0 or as ''. The id of `nothing` is the empty
+ * Everything a rule may read, frozen: the state it sees as a copy, the things it sees in seat order, and whom the
+ * action is about. What the action does not carry reads as the thing `nothing`, as 0 or as ''. The id of `nothing` is the empty
  * text, the one id no thing of a Room has — a traveler's is their name, and no name is empty — so that an effect on
  * it finds nobody.
  */
-export function context(room: Room, rows: Row[], about: About) {
+export function context(room: Room, { state, rows }: Seen, about: About) {
   const lacking = Object.fromEntries(Object.entries(room.game.def?.metrics ?? {}).map(([name, { kind }]) => [name, unwritten(kind)]));
   const basics = { ...lacking, health: 0, height: 0, score: 0, contents: frozen([]), is: () => false };
 
@@ -52,7 +58,7 @@ export function context(room: Room, rows: Row[], about: About) {
     item: nothing,
     amount: about.amount ?? 0,
     choice: about.choice ?? '',
-    state: frozen(structuredClone(room.state)),
+    state: frozen(structuredClone(state)),
     round: 0,
     step: '',
     entry: undefined,

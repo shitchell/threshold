@@ -114,17 +114,23 @@ export interface Said {
   refusal?: string | undefined;
   /** The whole view, and not only what changed. */
   whole: boolean;
+  /** The hidden commands too, each with why it would be refused. */
+  hidden?: boolean;
 }
 
 /**
  * Prints one reply, in order: the backlog under its heading; a line for each event since; then the blocks of the
- * view, or in their place why it was refused; and the commands possible now, which end the last line.
+ * view, or in their place why it was refused; where they are asked for, the hidden commands; and the commands
+ * possible now, which end the last line.
  */
 export async function printReply(io: Io, joined: Joined, said: Said): Promise<void> {
   const backlog = await say('reply', 'backlog', { events: await eventLines(said.missed, joined.viewer) }, joined.viewer);
   const events = await eventLines(said.since, joined.viewer);
   const commands = commandsLine(joined.session.commands());
-  const ending = said.refusal === undefined ? [...(await viewLines(io, joined, said.whole)), commands] : [`${said.refusal} · ${commands}`];
+  const unlisted: { label: string; reason: string }[] = [];
+  for (const { label, reason } of said.hidden === true ? (joined.session.commands()?.hidden ?? []) : []) unlisted.push({ label, reason: await refusalWords(reason, joined.viewer) });
+  const hidden = await say('reply', 'hidden', { commands: unlisted }, joined.viewer);
+  const ending = said.refusal === undefined ? [...(await viewLines(io, joined, said.whole)), ...hidden, commands] : [`${said.refusal} · ${commands}`];
   for (const line of [...backlog, ...events, ...ending]) io.out(line);
 }
 
