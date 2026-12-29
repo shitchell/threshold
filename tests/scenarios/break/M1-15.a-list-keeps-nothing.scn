@@ -1,0 +1,58 @@
+# Every list of commands is made by running each action of the Game and taking it back. Two travelers ask for list
+# after list in a Game whose actions ask, cue, raise, resolve, place and mark, and two more in one that keeps a state
+# and things that apply once: nothing of it is kept, nothing reaches the other traveler, and each act after is a first one.
+seed 7
+games hub chain tests/fixtures/paths/batch
+ada> enter chain
+bo> enter {ada.room}
+  @ room.rev = 4
+ada> look
+bo> look                              # bo has read all that happened so far
+ada> look
+ada> look
+  - Jump the gap                      # no dry run of dare left ada a question
+  - RESOLVED                          # and none of finish ended the Room
+  can dare
+  can finish
+  cannot yes
+  cannot vanish
+  bo + No change                      # what the dry runs said, cued, asked and raised reached nobody
+  @ room.rev = 4
+  @ room.status = playing
+  @ ada.coins = 1
+ada> dare
+  + Jump the gap
+  can yes
+  cannot dare
+ada! dare
+  + question to answer first          # sent anyway, it is refused with why
+ada> yes
+  + ada jumps
+  can dare
+ada> finish
+  + RESOLVED
+  cannot poke
+  @ room.status = resolved
+cy> enter batch
+di> enter {cy.room}
+cy> look
+di> look
+cy> look
+cy> count
+  + pokes 0                           # no dry run of note wrote the state
+  + here cy,di
+di> greet
+  + the first one here                # what applies once had not applied behind a list
+  + keys 0 → 1
+cy> look                              # cy reads what di did
+cy> greet
+  - the first one here
+  + keys 0 → 1
+cy> arm
+  can fire
+di> look
+  cannot fire                         # a list is its traveler's own
+di! fire
+  + Arm first
+  @ di.ready = false
+  @ cy.ready = true

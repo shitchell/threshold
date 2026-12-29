@@ -1,0 +1,30 @@
+# The runner asks every rule twice (THRESH_STRICT=1). In dice, roll asks the machine for a number and spend is pure.
+# A fresh server of hub and dice holds one notice, from loading them. The lists, the pure rule and a refusal add none;
+# the first roll adds one, and no roll after it adds another, whoever rolls. A look prints the notices when their count changed.
+seed 7
+games hub tests/fixtures/paths/dice
+ada> enter dice
+  + 1 server notice
+ada> look
+ada> look
+  - server notice                     # each list asked roll once, and raised nothing
+ada> spend
+  + coins 1 → 0
+  cannot spend
+  can roll
+ada! spend
+  + No coins left
+ada> look
+  - server notice                     # a pure rule asked twice, and a refusal: no notice
+ada> roll
+  + ada rolls
+ada> look
+  + 2 server notices                  # one diagnostic for the rule
+ada> roll
+bo> enter {ada.room}
+bo> roll
+  + bo rolls
+ada> look
+  - server notice                     # once for a rule, however often and whoever rolls
+bo> look
+  - 3 server notices
