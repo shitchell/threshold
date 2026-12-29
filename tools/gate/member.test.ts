@@ -373,7 +373,7 @@ describe('gate member', () => {
     it('prints the usage line whole, in which gate member takes a member id and a chunk id or phase, and no other word', async () => {
       const reply = (await misused())[0];
       expect(reply?.lines[0]).toBe(
-        "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate friction <phase> · gate test <file or folder…> [-t '<part of a test name>']",
+        "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate friction <phase> [--check] · gate test <file or folder…> [-t '<part of a test name>']",
       );
     }, 60_000);
 

@@ -1,0 +1,42 @@
+# The Check lines of M1-P2-T4: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# (1), (2), (3) and the second command of the example have no test under them: they are not built, and .ai/progress/chunks/M1-P2-T4.md says what was measured.
+# The example names the real tree; its tests make the same call over the fixture tree, and the result file holds what the real call printed.
+
+(1) `tools/gate/member.test.ts` is replaced by several test files under `tools/gate/`, cut along its `describe` blocks and each named for what it holds, so that no one of them holds more than about a third of the old file's seconds; each of its 41 tests is kept with its title and its assertions as they are — moved, not rewritten — and what the files share goes to one module beside them that is not a test file; the number of tests C2 runs does not fall (baseline 870)
+
+(2) every id of an acceptance list that names `tools/gate/member.test.ts` names the new file in the same commit, and `gate member C5 M1-P2-T2` and `gate member C5 M1-P2-T3` pass with every line
+
+(3) measured in one sitting with nothing else of the build running — the whole run before the change and after it, each `pnpm exec vitest run --reporter=json --outputFile=<a file outside the tree>` — the seconds of the whole run after are at most three quarters of the seconds before, and no test file of `tools/gate/` takes more than half of what `tools/gate/member.test.ts` took before; both pairs of numbers are in the result
+
+(4) `gate friction <phase> --check` reads a block on stdin as `gate friction <phase>` does, and where that would file it prints the same line with `would file` for `filed`, exits 0 and writes no file; a block the filing refuses is refused with the same words and the same exit code; without `--check` nothing changes; the usage line of `gate` names `--check`
+  tools/gate/friction.check.test.ts > gate friction --check > given a reply that ends with a block the filing takes > prints the one line gate friction prints for that reply, with would file where that says filed
+  tools/gate/friction.check.test.ts > gate friction --check > given a reply that ends with a block the filing takes > exits 0
+  tools/gate/friction.check.test.ts > gate friction --check > given a reply that ends with a block the filing takes > writes no file: the file of the phase is not there, and git status of the tree prints nothing
+  tools/gate/friction.check.test.ts > gate friction --check > given a reply that ends with a block the filing takes > leaves the file of the phase as it was, where a block was filed before
+  tools/gate/friction.check.test.ts > gate friction --check > given a block the filing refuses > refuses no FRICTION block with the words and the exit code of gate friction, and writes no file
+  tools/gate/friction.check.test.ts > gate friction --check > given a block the filing refuses > refuses a block with no used: line with the words and the exit code of gate friction, and writes no file
+  tools/gate/friction.check.test.ts > gate friction --check > given a block the filing refuses > refuses a friction line of a kind that does not exist with the words and the exit code of gate friction, and writes no file
+  tools/gate/friction.check.test.ts > gate friction --check > left out > changes nothing in gate friction: it says filed, exits 0, and appends the block, unedited, after the one filed before
+  tools/gate/friction.check.test.ts > gate friction --check > asked for something it does not do > names --check in the usage line, after the phase of gate friction
+
+(5) nothing else changes in what `gate` and `bite` print, decide and exit. About 3k of code at most, the moved tests not counted
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints the usage line whole, in which gate member takes a member id and a chunk id or phase, and no other word
+  tools/gate.test.ts > gate friction > given a reply with no FRICTION block > names the missing block
+  tools/gate.test.ts > gate friction > given a reply with no FRICTION block > exits 1
+  tools/gate.test.ts > gate friction > given a reply with no FRICTION block > appends nothing
+  tools/gate.test.ts > gate friction > given a reply that ends with a well-formed block > exits 0 and says where it filed the block
+  tools/gate.test.ts > gate friction > given a reply that ends with a well-formed block > appends each block, unedited, to the file of the phase
+  tools/gate/friction.check.test.ts > gate friction --check > asked for something it does not do > prints one line, the usage line, and exits 2, given --check where the phase goes
+  tools/gate/friction.check.test.ts > gate friction --check > asked for something it does not do > prints one line, the usage line, and exits 2, given --check twice
+  tools/gate/friction.check.test.ts > gate friction --check > asked for something it does not do > prints one line, the usage line, and exits 2, given --check and --serial
+  tools/gate/friction.check.test.ts > gate friction --check > asked for something it does not do > prints one line, the usage line, and exits 2, given --check and one more word
+  tools/gate/friction.check.test.ts > gate friction --check > asked for something it does not do > prints one line, the usage line, and exits 2, given gate chunk with --check
+  tools/gate/friction.check.test.ts > gate friction --check > asked for something it does not do > prints one line, the usage line, and exits 2, given gate phase with --check
+  tools/gate/friction.check.test.ts > gate friction --check > asked for something it does not do > files nothing for any of them, though each was given a reply the filing takes
+
+example, its first command: `gate friction M1-P2 --check < <a result file's FRICTION block>; echo $?; git status --porcelain` → `would file M1-P2-T4 in .ai/friction/M1-P2.md · <n> lines · 0 cannot`, then `0`, then nothing
+  tools/gate/friction.check.test.ts > gate friction --check > given a reply that ends with a block the filing takes > prints the one line gate friction prints for that reply, with would file where that says filed
+  tools/gate/friction.check.test.ts > gate friction --check > given a reply that ends with a block the filing takes > exits 0
+  tools/gate/friction.check.test.ts > gate friction --check > given a reply that ends with a block the filing takes > writes no file: the file of the phase is not there, and git status of the tree prints nothing
+
+example, its second command: `gate member C2; echo $?` → `C2 unit  pass  <870 or more> run (baseline 870) · 0 failed · 1 skipped · <s> s`, then `0`, with `<s>` at most three quarters of the same call's seconds on the build branch

@@ -10,10 +10,10 @@ import { at, listed, noVitest, ownHome, read, tests, vitest } from './gate/tree'
  * The members that read nothing of one another run side by side, and each one's line is written as an error, after
  * `ended: `, when it ends; `--serial` runs them one after another, and is the reference where the two differ on one tree.
  * `gate member` is one member alone, and `gate test` is beside the members: what is red in the test files it is given,
- * for a worker who is building.
+ * for a worker who is building. `gate friction` files the FRICTION block of a reply; with `--check` it only says what it would file.
  */
 
-const USAGE = "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate friction <phase> · gate test <file or folder…> [-t '<part of a test name>']";
+const USAGE = "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate friction <phase> [--check] · gate test <file or folder…> [-t '<part of a test name>']";
 
 const aChunk = /^[A-Za-z0-9][A-Za-z0-9-]*$/;
 const aPhase = /^M\d+-P\d+$/;
@@ -78,16 +78,21 @@ async function accept(failed: boolean): Promise<string> {
   return `baseline ${baseline.C2.run} → ${ran} · commit .ai/gate-baseline.json`;
 }
 
-/** C6: checks the FRICTION block that ends what was piped in, and appends it, unedited, to the phase's file. */
-function friction(phase: string): number {
+/**
+ * C6: checks the FRICTION block that ends what was piped in, and appends it, unedited, to the phase's file. Asked only
+ * to check, it refuses what the filing refuses, says what the filing would file, and writes nothing.
+ */
+function friction(phase: string, check: boolean): number {
   const found = frictionBlock(readFileSync(0, 'utf8'));
   if ('refused' in found) {
     console.log(found.refused);
     return 1;
   }
-  mkdirSync(at('.ai/friction'), { recursive: true });
-  appendFileSync(at(`.ai/friction/${phase}.md`), `${found.block}\n\n`);
-  console.log(`filed ${found.id} in .ai/friction/${phase}.md · ${found.lines} lines · ${found.cannot} cannot`);
+  if (!check) {
+    mkdirSync(at('.ai/friction'), { recursive: true });
+    appendFileSync(at(`.ai/friction/${phase}.md`), `${found.block}\n\n`);
+  }
+  console.log(`${check ? 'would file' : 'filed'} ${found.id} in .ai/friction/${phase}.md · ${found.lines} lines · ${found.cannot} cannot`);
   return 0;
 }
 
@@ -149,12 +154,13 @@ async function main([command, ...words]: string[]): Promise<number> {
   const flags = given.filter((_, at) => at !== given.indexOf('--serial'));
   const accepting = command === 'chunk' && flags.length === 1 && flags[0] === '--accept';
   const cold = command === 'phase' && flags.length === 2 && flags[0] === '--cold' ? flags[1] : undefined;
+  const checking = command === 'friction' && flags.length === 1 && flags[0] === '--check';
   const known = (command === 'chunk' && aChunk.test(id)) || ((command === 'phase' || command === 'friction') && aPhase.test(id));
-  if (!known || (flags.length > 0 && !accepting && cold === undefined) || (serial && command === 'friction')) {
+  if (!known || (flags.length > 0 && !accepting && cold === undefined && !checking) || (serial && command === 'friction')) {
     console.error(USAGE);
     return 2;
   }
-  if (command === 'friction') return friction(id);
+  if (command === 'friction') return friction(id, checking);
 
   const subjects = subjectsOf(`${command} ${id}`);
   if (subjects === undefined) return 2;
