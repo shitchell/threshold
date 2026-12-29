@@ -2,6 +2,10 @@
 # Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
 
 `inspect` shows a Room's state and each effect's outcome with its reason, and only on a server started with `--dev` · M1-13
+  tests/processes/truth.test.ts > the truth tools, through real processes and a real socket: up --seed 7 --clock manual --fixtures poke, and ada has done poke, then overspend > inspect room <code>: a header <code> poke · r… · playing · … seed 7, and a line for ada that says playing and score 1, exit code 0
+  modules/server/dev/dev.test.ts > threshold inspect log: the units a Room ran, and how each effect ended > shows each of the three ways an effect ends with its reason: try applies one, and its attempt is not applicable because the spend in it failed
+  tests/processes/truth.test.ts > the truth tools, through real processes and a real socket: up --seed 7 --clock manual --fixtures poke, and ada has done poke, then overspend > inspect log <code> --failed: the refused overspend with its reason, exit code 0
+  tests/processes/truth.test.ts > a server started without --dev, through real processes and a real socket > inspect room <code>; echo $?: refused in plain words that name --dev, and the exit code is 1
 
 a follow-on runs after its cause as its own batch, a trigger raises once, and a runaway chain undoes its whole unit · M1-14
 

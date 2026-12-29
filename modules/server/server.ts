@@ -3,6 +3,7 @@ import { PROTOCOL, decode, encode, type ClientMessage, type Message, type Server
 import type { Catalogue } from './boot';
 import type { Clock } from './clock';
 import { setting, type Config } from './config';
+import { answer as truth, type Held } from './dev';
 import { events, type Unit } from './dispatch';
 import { node, type Node } from './node';
 import { seeded } from './random';
@@ -35,6 +36,8 @@ export class Server {
   private readonly rooms: Rooms;
   private readonly diagnostics: Catalogue['diagnostics'];
   private readonly sessions = new Sessions();
+  /** What the dev channel reads, where this server has one. */
+  private readonly held: Held | undefined;
 
   constructor(options: ServerOptions) {
     this.clock = options.clock;
@@ -44,6 +47,7 @@ export class Server {
     this.realm = node({ id: 'lan', type: 'realm', tags: ['locked'] });
     for (const [name, value] of Object.entries(options.config)) this.realm.state.set(name, value);
     this.rooms = new Rooms(this.realm, options.catalogue, seeded(options.seed), options.store);
+    this.held = options.dev ? { rooms: this.rooms, clock: this.clock, seed: options.seed } : undefined;
   }
 
   /** Takes one new connection: it says hello, is welcomed or told why not, and then its requests are answered. */
@@ -62,6 +66,13 @@ export class Server {
           message = decode(frame);
         } catch (error) {
           return bye((error as Error).message);
+        }
+        if (message.type === 'dev') {
+          try {
+            return truth(message, this.held).forEach(send);
+          } catch (error) {
+            return bye(`the dev channel could not answer that: ${(error as Error).message}`);
+          }
         }
         if (session !== undefined) return this.answer(message, session, socket, send, bye);
         if (message.type !== 'hello') return bye('a connection starts with hello');

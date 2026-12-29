@@ -82,6 +82,16 @@ export class Rooms {
     return this.where.get(traveler) ?? this.hub;
   }
 
+  /** Every live Room, the hub first and the rest in the order they opened. */
+  all(): Room[] {
+    return [...this.live.values()];
+  }
+
+  /** The live Room with this join code, in whatever case it is written. */
+  byCode(code: string): Room | undefined {
+    return this.live.get(code.toUpperCase());
+  }
+
   /** A traveler's first contact: they land in the hub. */
   arrive(traveler: Traveler): void {
     this.store.transaction((tx) => this.move(traveler, this.hub, 'playing', tx));

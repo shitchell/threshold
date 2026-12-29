@@ -7,6 +7,8 @@ export interface Ended {
 /** One effect as the log keeps it. */
 export interface Recorded extends Ended {
   effect: string;
+  /** The rule that returned it: `actions.<name>` for a Game's action, `own.<name>` for what a spine does itself. */
+  rule: string;
   /** What its words are built from: texts and numbers, never what a rule handed over as it came. */
   data: Record<string, unknown>;
   /** The Game's own wording, where it gave one. */
@@ -20,7 +22,7 @@ export interface Recorded extends Ended {
 export const failed = (record: Recorded) => record.outcome === 'failed';
 
 /** How an effect that holds a group ended: failed where an effect of the group did, and applied otherwise. */
-export function grouped(group: Recorded[]): Omit<Recorded, 'effect'> {
+export function grouped(group: Recorded[]): Omit<Recorded, 'effect' | 'rule'> {
   return { ...(group.some(failed) ? { outcome: 'failed', reason: 'group-failed' } : { outcome: 'applied', reason: 'group-applied' }), data: {}, group };
 }
 
