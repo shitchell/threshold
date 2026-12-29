@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'node:util';
 import type { Command } from '../../shared/commands';
 import type { Block } from '../../shared/view';
 import type { Refusal, Room } from '../rooms';
@@ -5,7 +6,7 @@ import type { Traveler } from '../sessions';
 import type { Input } from '../spines';
 import { ofSpine, type Action, type Rule } from './action';
 import { applied } from './apply';
-import { context, type About, type Context } from './context';
+import { context, type Context, type Seen } from './context';
 import { roomMetrics } from './metrics';
 import { answering } from './question';
 import { decider, failed, type Recorded } from './records';
@@ -15,11 +16,35 @@ import { here, holding } from './table';
 export interface Batched {
   refusal?: Refusal;
   records: Recorded[];
+  /** The rules of it that answered twice and not the same, each by the name the log knows it by. */
+  impure: string[];
 }
 
-function contextOf(room: Room, about: About): Context {
-  return context(room, here(room).flatMap((id) => room.things.get(id) ?? []), about);
+/** How a batch is judged. */
+export interface Judging {
+  /** What its rules read: the Room as it is, or as it was when the tick began. */
+  seen: Seen;
+  /** Every rule is asked twice: a rule is pure, so the same context brings the same answer. */
+  twice: boolean;
 }
+
+/** What rules read of a Room as it is now. */
+export function seen(room: Room): Seen {
+  return { state: room.state, rows: here(room).flatMap((id) => room.things.get(id) ?? []) };
+}
+
+/**
+ * What the rules of one unit read, asked for at each call: in a Room that judges at `tick-start`, the Room as it was
+ * when the unit began, however far the unit has come; in any other, the Room as it is at the call.
+ */
+export function sight(room: Room): () => Seen {
+  if (room.game.def?.room?.judge !== 'tick-start') return () => seen(room);
+  const began = seen(room);
+  return () => began;
+}
+
+/** A command that is not listed, because it would be refused now, and why it would. */
+export type Hidden = Command & { reason: Refusal };
 
 /** Takes what every promise in an answer comes to, so that a rejection is left to nobody: the answer itself, or a place of a list or of an effect in it. */
 function dropped(given: unknown, seen = new Set<unknown>()): void {
@@ -37,6 +62,15 @@ function answer(rule: Rule, c: Context): unknown {
   const given = rule(c);
   dropped(given);
   return given;
+}
+
+/** Whether a rule that is asked again answers what it answered. One that throws the second time does not. */
+function again(rule: Rule, c: Context, given: unknown): boolean {
+  try {
+    return isDeepStrictEqual(answer(rule, c), given);
+  } catch {
+    return false;
+  }
 }
 
 /** What a rule threw, as a text. It is the Game's and may be anything, a thing that no text can be made of too. */
@@ -67,9 +101,9 @@ function actionOf(room: Room, name: string) {
 /**
  * The gate: what an input is, as the actions it raises, or why it is refused. An answer to the traveler's open
  * question is that; a spine's input is what the spine says. Anything else is one of the Game's actions, taken from a
- * traveler who plays in a Room that has not ended, while its `when` holds.
+ * traveler who plays in a Room that has not ended, while its `when` holds of what its rules read.
  */
-export function gate(room: Room, input: Input): { actions: Action[] } | { refusal: Refusal } {
+export function gate(room: Room, input: Input, read: Seen): { actions: Action[] } | { refusal: Refusal } {
   const answer = answering(room, input);
   if (answer !== undefined) return { actions: [answer] };
   const spines = room.spines.handle(room, input);
@@ -77,7 +111,7 @@ export function gate(room: Room, input: Input): { actions: Action[] } | { refusa
   const action = actionOf(room, input.name);
   if (action === undefined || room.outcome !== undefined || room.present.get(input.who) !== 'playing') return { refusal: { kind: 'no-such-command' } };
   const about = { who: input.who.name, target: input.target, choice: input.choice };
-  if (!holds(action.when, contextOf(room, about))) {
+  if (!holds(action.when, context(room, read, about))) {
     return { refusal: { kind: 'not-now', command: input.name, ...(action.refusal === undefined ? {} : { words: action.refusal }) } };
   }
   const raised = { name: input.name, who: input.who, data: { target: input.target, choice: input.choice } };
@@ -94,16 +128,22 @@ function refusalOf(stopped: Recorded, action: string): Refusal {
 
 /**
  * One action as one batch. Judge: the spine's own behaviour and then each rule that answers the action, all given
- * the frozen context of the Room as it is. Apply: every effect in order, on a copy of what the Room holds. Commit:
- * where no effect failed the copy becomes what the Room holds, and otherwise the Room is as it was. Whatever is
- * thrown on the way — a rule is the Game's code — refuses this batch, and nothing else ends with it.
+ * the frozen context of what the judging lets them read. Apply: every effect in order, on a copy of what the Room
+ * holds now. Commit: where no effect failed the copy becomes what the Room holds, and otherwise the Room is as it
+ * was. Whatever is thrown on the way — a rule is the Game's code — refuses this batch, and nothing else ends with it.
  */
-export function batch(room: Room, action: Action): Batched {
+export function batch(room: Room, action: Action, { seen: read, twice }: Judging): Batched {
+  const impure: string[] = [];
   try {
-    const c = contextOf(room, action.about);
+    const c = context(room, read, action.about);
     const lists = [
       { label: `own.${action.name}`, effects: room.spines.own(room, action.raised) as unknown },
-      ...action.answers.map(({ label, rule, effects }) => ({ label, effects: rule === undefined ? effects : answer(rule, c) })),
+      ...action.answers.map(({ label, rule, effects }) => {
+        if (rule === undefined) return { label, effects };
+        const given = answer(rule, c);
+        if (twice && !again(rule, c, given)) impure.push(label);
+        return { label, effects: given };
+      }),
     ];
 
     const held = holding(room);
@@ -115,19 +155,50 @@ export function batch(room: Room, action: Action): Batched {
     }
 
     const stopped = records.find(failed);
-    if (stopped !== undefined) return { refusal: refusalOf(stopped, action.name), records };
+    if (stopped !== undefined) return { refusal: refusalOf(stopped, action.name), records, impure };
     Object.assign(room, held);
-    return { records };
+    return { records, impure };
   } catch (thrown) {
-    return { refusal: { kind: 'rule-broke', action: action.name, message: worded(thrown) }, records: [] };
+    return { refusal: { kind: 'rule-broke', action: action.name, message: worded(thrown) }, records: [], impure };
   }
 }
 
-/** The Game's actions as commands, each by its key: those a traveler who plays may take now, because its `when` holds. A Room that has ended takes none. */
-export function actions(room: Room, traveler: Traveler): Command[] {
-  if (room.present.get(traveler) !== 'playing' || room.outcome !== undefined) return [];
-  const c = contextOf(room, { who: traveler.name });
-  return Object.entries(room.game.def?.actions ?? {}).flatMap(([name, action]) => (holds(action.when, c) ? [{ name, label: name, slots: [] }] : []));
+/**
+ * The dry run: an input through the gate, each action it raises judged and applied as a batch, and then all of it
+ * rolled back. It gives why the input would be refused, or nothing where it would be accepted. No follow-on runs: none
+ * is part of the batch that causes it. Nothing interleaves with a unit, so the Room is what it was before.
+ */
+export function dryRun(room: Room, input: Input): Refusal | undefined {
+  const before = { state: room.state, things: room.things, once: room.once, asked: room.asked, outcome: room.outcome };
+  const reads = sight(room);
+  try {
+    const gated = gate(room, input, reads());
+    if ('refusal' in gated) return gated.refusal;
+    for (const action of gated.actions) {
+      const { refusal } = batch(room, action, { seen: reads(), twice: false });
+      if (refusal !== undefined) return refusal;
+    }
+    return undefined;
+  } finally {
+    Object.assign(room, before);
+  }
+}
+
+/**
+ * The Game's actions as commands, each by its key, for a traveler who plays in a Room that has not ended: listed
+ * where its dry run is accepted, and otherwise hidden, with why it would be refused.
+ */
+export function actions(room: Room, traveler: Traveler): { listed: Command[]; hidden: Hidden[] } {
+  const listed: Command[] = [];
+  const hidden: Hidden[] = [];
+  if (room.present.get(traveler) !== 'playing' || room.outcome !== undefined) return { listed, hidden };
+  for (const name of Object.keys(room.game.def?.actions ?? {})) {
+    const command = { name, label: name, slots: [] };
+    const reason = dryRun(room, { name, who: traveler });
+    if (reason === undefined) listed.push(command);
+    else hidden.push({ ...command, reason });
+  }
+  return { listed, hidden };
 }
 
 /** The block of a traveler's own values in this Room: each metric the Game declares, and `score` once something has written it. */

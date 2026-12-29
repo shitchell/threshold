@@ -1,10 +1,20 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { ConfigError, configure } from './config';
 
 describe('the settings of threshold.config.ts', () => {
   it('are their defaults when no file says otherwise', () => {
-    expect(configure(undefined)).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false, effectLogUnits: 500, followOnBudget: 1000, backlogSize: 200 });
-    expect(configure({})).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false, effectLogUnits: 500, followOnBudget: 1000, backlogSize: 200 });
+    expect(configure(undefined)).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, backlogSize: 200 });
+    expect(configure({})).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, backlogSize: 200 });
+  });
+
+  it('THRESH_STRICT=1 in the environment switches strictRules on, whatever the file says; any other value leaves it as written', () => {
+    vi.stubEnv('THRESH_STRICT', '1');
+    expect(configure(undefined).strictRules).toBe(true);
+    expect(configure({ settings: { strictRules: false } }).strictRules).toBe(true);
+    vi.stubEnv('THRESH_STRICT', '0');
+    expect(configure(undefined).strictRules).toBe(false);
+    expect(configure({ settings: { strictRules: true } }).strictRules).toBe(true);
+    vi.unstubAllEnvs();
   });
 
   it('a switch is set to true or false, and anything else is refused by its name', () => {

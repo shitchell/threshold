@@ -15,11 +15,16 @@ const messages: Record<string, (seq: number, act: Act) => ClientMessage> = {
 };
 
 /**
- * A typed line against the commands possible now. A word that names none of the targets a command lists is still
- * sent, as it was typed: what else is there, and why it cannot be reached, is the server's to say.
+ * A typed line against the commands possible now. A line that is one of the hidden commands is still sent: why it is
+ * refused is the server's to say. So is a word that names none of the targets a command lists, as it was typed: what
+ * else is there, and why it cannot be reached, is the server's to say too.
  */
-function matched(line: string, commands: Command[]): Match {
+function matched(line: string, commands: Command[], hidden: Command[]): Match {
   const listed = match(line, commands);
+  if ('refusal' in listed && listed.refusal.kind === 'unknown' && listed.refusal.expected === 'command') {
+    const unlisted = match(line, hidden);
+    if ('act' in unlisted) return unlisted;
+  }
   if (!('refusal' in listed) || listed.refusal.kind !== 'unknown' || listed.refusal.expected !== 'target') return listed;
   const typed = match(
     line,
@@ -41,7 +46,7 @@ export interface Sent {
  */
 export async function send(io: Io, joined: Joined, line: string): Promise<Sent> {
   const { session, viewer } = joined;
-  const found = matched(line, session.commands()?.commands ?? []);
+  const found = matched(line, session.commands()?.commands ?? [], session.commands()?.hidden ?? []);
   const sent: Sent = { received: [] };
   if ('refusal' in found) {
     sent.refusal = (await say('command', found.refusal.kind, found.refusal, viewer)).join(' ');

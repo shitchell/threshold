@@ -15,6 +15,8 @@ a follow-on runs after its cause as its own batch, a trigger raises once, and a 
   modules/server/dispatch/follow.test.ts > an entry is a unit whose action is the joining: one that runs away is undone with it > the Room and the hub are held as they were — who is there, in the order they came, and the count of units — the store keeps them in the hub, and the log keeps the unit as one that left nothing
 
 a command whose dry run is refused is not listed, and `look --all` lists it with the reason · M1-15
+  modules/server/dispatch/dryrun.test.ts > the command list is filtered by the dry run > in poke overspend would fail, so do --as ada look does not list it; what would be accepted is listed
+  modules/server/dispatch/dryrun.test.ts > the command list is filtered by the dry run > look --all lists it with that reason, above the commands; look alone does not name it
 
 `do` prints what changed, another traveler's acts under `since you last looked`, and the commands · M1-16
   tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > do --as ada "enter poke" poke poke: two score lines, the last line starts commands:, 15 lines or fewer

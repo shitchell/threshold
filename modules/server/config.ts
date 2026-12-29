@@ -23,8 +23,15 @@ export class ConfigError extends Error {}
 
 const names = Object.keys(settings) as SettingName[];
 
-/** The value of every setting, given what `threshold.config.ts` default-exports (nothing, when there is no file). */
+/**
+ * The value of every setting, given what `threshold.config.ts` default-exports (nothing, when there is no file).
+ * `THRESH_STRICT=1` in the environment switches `strictRules` on, whatever the file says.
+ */
 export function configure(written: unknown): Config {
+  return { ...asWritten(written), ...(process.env.THRESH_STRICT === '1' ? { strictRules: true } : {}) };
+}
+
+function asWritten(written: unknown): Config {
   const config: Record<string, string | boolean | number> = Object.fromEntries(names.map((name) => [name, settings[name].default]));
   if (written === undefined) return config as Config;
   if (typeof written !== 'object' || written === null) throw new ConfigError('threshold.config.ts must default-export an object');

@@ -246,6 +246,13 @@ describe('the When predicates', () => {
     expect(holds({ everyone: { metric: 'ready', is: true } }, [])).toBe(false);
   });
 
+  it('a bound is met at the bound itself: at most 0 holds of 0 and not of 1, at least 3 of 3 and not of 2', () => {
+    expect(holds({ anyone: { metric: 'health', atMost: 0 } }, [row('ada', { health: 0 })])).toBe(true);
+    expect(holds({ anyone: { metric: 'health', atMost: 0 } }, [row('ada', { health: 1 })])).toBe(false);
+    expect(holds({ anyone: { metric: 'score', atLeast: 3 } }, [row('ada', { score: 3 })])).toBe(true);
+    expect(holds({ anyone: { metric: 'score', atLeast: 3 } }, [row('ada', { score: 2 })])).toBe(false);
+  });
+
   it('anyone: one traveler who meets the test is enough, between both bounds where both are given', () => {
     expect(holds({ anyone: { metric: 'score', atLeast: 2 } }, rows)).toBe(true);
     expect(holds({ anyone: { metric: 'score', atLeast: 2, atMost: 2 } }, rows)).toBe(false);
