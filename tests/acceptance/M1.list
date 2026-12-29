@@ -12,6 +12,7 @@ The pistol shatters a glass card in trivia and hurts the troll in the adventure,
 A score earned by a right pick reaches the other client only when the step ends.
 
 A companion's and a stage's attempts to act are rejected.
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-refused.scn
 
 The eight proof Games under `docs/sketches/round-2/_proof-v2/` type-check against the package's own types (the hub in a copy that says `placards`; the sketches are not edited), and `mistakes` reports 29.
   modules/threshold/proof.test.ts > proof folders against the package types > card-game has 0 errors

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Sessions } from './sessions';
+import { Sessions, type Session } from './sessions';
+import { attach, detach, type Connection } from './surfaces';
 
 const joined = (sessions: Sessions, hello: Parameters<Sessions['attach']>[0]) => {
   const result = sessions.attach(hello);
@@ -46,49 +47,55 @@ describe('sessions', () => {
     expect(sessions.attach({})).toHaveProperty('refused');
     expect(sessions.attach({ name: 'ada' })).toHaveProperty('refused');
   });
-
-  it('gives the primary role to one connection of a session at a time, and only to one that asks', () => {
-    const sessions = new Sessions();
-    const { session } = joined(sessions, { name: 'ada' });
-    const [first, second, third] = [{}, {}, {}];
-    expect(sessions.role(session, first, 'primary')).toBe('primary');
-    expect(sessions.role(session, second, 'primary')).toBe('companion');
-    sessions.release(session, first);
-    expect(sessions.role(session, third, 'companion')).toBe('companion');
-    expect(sessions.role(session, second, 'primary')).toBe('primary');
-  });
 });
 
 describe('what a session is told of what happened', () => {
   const event = (rev: number) => ({ type: 'event' as const, rev, kind: 'add', data: {}, audience: 'room' as const });
   const revs = (sent: { rev: number }[]) => sent.map(({ rev }) => rev);
+  /** A surface of a session, attached with the role it asks for, and what it was sent. */
+  const surface = (sessions: Sessions, session: Session, asked: 'primary' | 'companion' = 'primary') => {
+    const sent: { rev: number }[] = [];
+    const connection: Connection = { kind: 'text', session, send: (message) => sent.push(message as { rev: number }) };
+    attach(connection, asked);
+    sessions.open(session, connection);
+    return { sent, connection };
+  };
 
-  it('with no connection open, events are kept; the next connection is handed them in order, and the one after it nothing', () => {
+  it('with nothing connected, events are kept; the next primary is handed them in order, and the one after it nothing', () => {
     const sessions = new Sessions();
     const { session } = joined(sessions, { name: 'ada' });
     sessions.tell(session.traveler, [event(3), event(4)], 200);
 
-    const first: { rev: number }[] = [];
-    const second: { rev: number }[] = [];
-    sessions.open(session, first, (message) => first.push(message as { rev: number }));
-    sessions.release(session, first);
-    sessions.open(session, second, (message) => second.push(message as { rev: number }));
-    expect(revs(first)).toEqual([3, 4]);
-    expect(second).toEqual([]);
+    const first = surface(sessions, session);
+    detach(first.connection);
+    const second = surface(sessions, session);
+    expect(revs(first.sent)).toEqual([3, 4]);
+    expect(second.sent).toEqual([]);
   });
 
-  it('with a connection open, an event is sent on it and is not kept', () => {
+  it('with a primary connected, an event is sent on it and is not kept', () => {
     const sessions = new Sessions();
     const { session } = joined(sessions, { name: 'ada' });
-    const open: { rev: number }[] = [];
-    sessions.open(session, open, (message) => open.push(message as { rev: number }));
+    const open = surface(sessions, session);
     sessions.tell(session.traveler, [event(5)], 200);
-    sessions.release(session, open);
+    detach(open.connection);
 
-    const later: { rev: number }[] = [];
-    sessions.open(session, later, (message) => later.push(message as { rev: number }));
-    expect(revs(open)).toEqual([5]);
-    expect(later).toEqual([]);
+    const later = surface(sessions, session);
+    expect(revs(open.sent)).toEqual([5]);
+    expect(later.sent).toEqual([]);
+  });
+
+  it('with only a companion connected, an event is sent on it and kept as well: the companion takes nothing from the backlog, and the next primary is handed it', () => {
+    const sessions = new Sessions();
+    const { session } = joined(sessions, { name: 'ada' });
+    sessions.tell(session.traveler, [event(1)], 200);
+    const companion = surface(sessions, session, 'companion');
+    expect(companion.sent).toEqual([]);
+    sessions.tell(session.traveler, [event(2)], 200);
+    expect(revs(companion.sent)).toEqual([2]);
+    const primary = surface(sessions, session);
+    expect(revs(primary.sent)).toEqual([1, 2]);
+    expect(revs(companion.sent)).toEqual([2]);
   });
 
   it('keeps the latest only: with room for two, the first of three is dropped', () => {
@@ -96,17 +103,15 @@ describe('what a session is told of what happened', () => {
     const { session } = joined(sessions, { name: 'ada' });
     sessions.tell(session.traveler, [event(1)], 2);
     sessions.tell(session.traveler, [event(2), event(3)], 2);
-    const sent: { rev: number }[] = [];
-    sessions.open(session, sent, (message) => sent.push(message as { rev: number }));
-    expect(revs(sent)).toEqual([2, 3]);
+    expect(revs(surface(sessions, session).sent)).toEqual([2, 3]);
   });
 
-  it('delivered is the rev of the last event it was sent: it does not move while events are only kept', () => {
+  it('delivered is the rev of the last event a primary was sent: it does not move while events are only kept', () => {
     const sessions = new Sessions();
     const { session } = joined(sessions, { name: 'ada' });
     sessions.tell(session.traveler, [event(7)], 200);
     expect(session.delivered).toBe(0);
-    sessions.open(session, sessions, () => {});
+    surface(sessions, session);
     expect(session.delivered).toBe(7);
     sessions.tell(session.traveler, [event(9)], 200);
     expect(session.delivered).toBe(9);

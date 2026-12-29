@@ -6,12 +6,13 @@ import type { Io } from './io';
 import type { Joined } from './join';
 import { refusalWords } from './print';
 
-/** The stock commands that are a message of their own on the wire. Every other command is an `act`. Who enters asks to play, or with the word `watch` to watch; `yes` and `no` answer the question that is open. */
+/** The stock commands that are a message of their own on the wire. Every other command is an `act`. Who enters asks to play, or with the word `watch` to watch; `yes` and `no` answer the question that is open; `takeover` is what a companion is offered. */
 const messages: Record<string, (seq: number, act: Act) => ClientMessage> = {
   enter: (seq, { target = '', choice }) => ({ type: 'enter', seq, to: target, as: choice === 'watch' ? 'watch' : 'play' }),
   leave: (seq) => ({ type: 'leave', seq }),
   yes: (seq) => ({ type: 'answer', seq, yes: true }),
   no: (seq) => ({ type: 'answer', seq, yes: false }),
+  takeover: (seq) => ({ type: 'takeover', seq }),
 };
 
 /**
@@ -41,11 +42,10 @@ export interface Sent {
 }
 
 /**
- * Sends one typed line as this traveler: it is matched against the commands possible now, and what it matches is
- * sent and read to its `done`. Each line is one line of the session log, with how it ended.
+ * One typed line on a surface: it is matched against the commands the surface was sent, and what it matches is sent
+ * and read to its `done`.
  */
-export async function send(io: Io, joined: Joined, line: string): Promise<Sent> {
-  const { session, viewer } = joined;
+export async function typed({ session, viewer }: Pick<Joined, 'session' | 'viewer'>, line: string): Promise<Sent> {
   const found = matched(line, session.commands()?.commands ?? [], session.commands()?.hidden ?? []);
   const sent: Sent = { received: [] };
   if ('refusal' in found) {
@@ -56,6 +56,12 @@ export async function send(io: Io, joined: Joined, line: string): Promise<Sent> 
     sent.received = [...received, done];
     if (!done.accepted) sent.refusal = await refusalWords(done.reason, viewer);
   }
+  return sent;
+}
+
+/** Sends one typed line as this traveler. Each line is one line of the session log, with how it ended. */
+export async function send(io: Io, joined: Joined, line: string): Promise<Sent> {
+  const sent = await typed(joined, line);
   logCommand(io.home, joined.name, line, sent.refusal === undefined);
   return sent;
 }

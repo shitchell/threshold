@@ -1,0 +1,18 @@
+# One rule decides what each surface is told (ARCH 4.9): a line said to one traveler, and a change only its owner may see, reach nobody else.
+seed 7
+games hub surfaces
+ws
+ada> enter surfaces
+bo> enter {ada.room}
+ada> shout
+  + ada shouts.
+  + for your ears only
+  bo + ada shouts.                  # bo is told of what the whole Room is told
+  bo - for your ears only           # and not of the line said to ada alone
+ada> hoard
+  + stash 0 → 1
+  bo + ada hides something.
+  bo - stash                        # a metric marked visible: 'owner' moves for its owner's eyes only
+  @ ada.stash = 1                   # and it is real on the server
+bo> look
+  - stash

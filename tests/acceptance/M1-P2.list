@@ -32,3 +32,7 @@ a scenario file plays a session and fails when an assertion is false or absent, 
   tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/differs.scn, marked ws, on a Game that is not the same in a server process: every assertion holds both times, and it fails at the line whose transcript differs, exit code 1
 
 only a session's primary surface can act, and a private or sealed change reaches only whom it should · M1-18
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-refused.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-takeover.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-private.scn
+  modules/server/surfaces/surfaces.test.ts > project: one function decides what each surface is told > a change a spine marks sealed reaches its actor's surface at once and every other surface only on release, and the stored value is already changed

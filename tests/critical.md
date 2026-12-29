@@ -31,8 +31,8 @@ changes no other paragraph. Until then the id is `—`.
 - negative: —
 
 **outcome 6** · M1-18 · A companion's and a stage's attempts to act are rejected.
-- positive: —
-- negative: —
+- positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-refused.scn
+- negative: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-takeover.scn
 
 **outcome 7** · M1-03 · The eight proof Games under `docs/sketches/round-2/_proof-v2/` type-check against the package's own types (the hub in a copy that says `placards`; the sketches are not edited), and `mistakes` reports 29.
 - positive: modules/threshold/proof.test.ts > proof folders against the package types > card-game has 0 errors
@@ -56,8 +56,8 @@ changes no other paragraph. Until then the id is `—`.
 - negative: modules/server/dispatch/follow.test.ts > a unit may run followOnBudget follow-ons, and one more undoes the whole unit > a chain that ends at the budget is kept whole: with a budget of 1, ping and its one follow-on both stand, and no notice is raised
 
 **one primary per session, both checks** · M1-18
-- positive: —
-- negative: —
+- positive: modules/server/surfaces/surfaces.test.ts > the set of primaries > no session ever holds two primaries, whatever the order of takeover and disconnect
+- negative: modules/server/surfaces/surfaces.test.ts > through the real server > a companion is welcomed as one, is told what happens as it happens and is refused at intake; after its takeover the old primary is told, and refused
 
 **the inventory is shown in every Game** · M1-25
 - positive: —

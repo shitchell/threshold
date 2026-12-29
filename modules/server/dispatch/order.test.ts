@@ -8,6 +8,7 @@ import { seeded } from '../random';
 import { Rooms } from '../rooms';
 import type { Traveler } from '../sessions';
 import memoryStore from '../store/memory';
+import { own, project } from '../surfaces';
 import { tick, wait, type Unit } from './index';
 
 const folder = (name: string) => fileURLToPath(new URL(`../../../tests/fixtures/paths/${name}`, import.meta.url));
@@ -39,7 +40,7 @@ function realm(game: 'duel' | 'duel-arrival', ...names: string[]) {
   };
   /** The values a traveler is shown as their own, by name. */
   const shown = (name: string): Record<string, unknown> =>
-    Object.fromEntries(rooms.view(who(name)).blocks.flatMap((block) => (block.kind === 'status' ? (block as unknown as { values: { name: string; value: unknown }[] }).values.map(({ name: metric, value }) => [metric, value]) : [])));
+    Object.fromEntries(project(rooms.of(who(name)), own(who(name))).view().blocks.flatMap((block) => (block.kind === 'status' ? (block as unknown as { values: { name: string; value: unknown }[] }).values.map(({ name: metric, value }) => [metric, value]) : [])));
   return { rooms, room, store, who, waits, shown };
 }
 
@@ -134,7 +135,7 @@ describe('a tick that runs away is undone whole', () => {
     const cy: Traveler = { name: 'cy' };
     rooms.arrive(cy);
     /** What the Room shows ada and the hub shows cy, where cy is, and everything the store keeps. */
-    const held = () => ({ room: rooms.view(who('ada')), hub: rooms.view(cy), where: rooms.of(cy).code, kept: store.keys('').map((key) => [key, store.get(key)]) });
+    const held = () => ({ room: project(rooms.of(who('ada')), own(who('ada'))).view(), hub: project(rooms.of(cy), own(cy)).view(), where: rooms.of(cy).code, kept: store.keys('').map((key) => [key, store.get(key)]) });
     let before: ReturnType<typeof held> | undefined;
     const units = holding(() => {
       before = held();

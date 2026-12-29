@@ -6,11 +6,12 @@ import { settings } from '../config';
 import { defaults } from '../loader';
 import { node } from '../node';
 import { seeded } from '../random';
-import { Rooms } from '../rooms';
+import { Rooms, type Room } from '../rooms';
 import type { Traveler } from '../sessions';
 import type { Store } from '../store';
 import memoryStore from '../store/memory';
-import { events, intake, type Unit } from './index';
+import { own, project } from '../surfaces';
+import { intake, type Unit } from './index';
 
 /** A Game with one action for each way an effect and a rule can end; each enter by its id opens a Room. */
 const batch = fileURLToPath(new URL('../../../tests/fixtures/paths/batch', import.meta.url));
@@ -42,7 +43,9 @@ function realm(set: Record<string, unknown> = {}) {
     return ended[0] as Unit;
   };
   const listed = (who: Traveler) => rooms.commands(who).commands.map((command) => command.name);
-  return { rooms, store, enter, act, listed, transactions: () => transactions };
+  /** What the traveler of this name is told of a unit of the Room that opened last. */
+  const events = (unit: Unit, name: string) => project(rooms.all().at(-1) as Room, own({ name })).events(unit);
+  return { rooms, store, enter, act, listed, events, transactions: () => transactions };
 }
 
 /** What `count` says: the Room's state and who is here, as the next rule reads them. */
@@ -294,14 +297,14 @@ describe('a rule that throws', () => {
 
 describe('what each traveler is told of a unit', () => {
   it('one event for each effect of a committed batch, for the whole Room, with how it ended', () => {
-    const { enter, act } = realm();
+    const { enter, act, events } = realm();
     const unit = act(enter('ada'), 'gain');
-    expect(events(unit, 'ada')).toEqual([{ rev: unit.rev, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', by: 2, from: 0, to: 2, outcome: 'applied', reason: 'written' } }]);
+    expect(events(unit, 'ada')).toEqual([{ type: 'event', rev: unit.rev, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', by: 2, from: 0, to: 2, outcome: 'applied', reason: 'written' } }]);
     expect(events(unit, 'bo')).toEqual(events(unit, 'ada'));
   });
 
   it('a line said to one traveler is an event for that traveler alone', () => {
-    const { rooms, enter, act } = realm();
+    const { rooms, enter, act, events } = realm();
     const ada = enter('ada');
     enter('bo', rooms.of(ada).code);
     const unit = act(ada, 'whisper');
@@ -310,7 +313,7 @@ describe('what each traveler is told of a unit', () => {
   });
 
   it('an effect made by hand, with a thing where an id belongs, is not applicable, and what is told of it is plain data', () => {
-    const { enter, act } = realm();
+    const { enter, act, events } = realm();
     const unit = act(enter('ada'), 'raw');
     expect(unit.accepted).toBe(true);
     expect(unit.records).toMatchObject([{ effect: 'say', outcome: 'not-applicable', reason: 'no-such-thing' }]);
@@ -318,7 +321,7 @@ describe('what each traveler is told of a unit', () => {
   });
 
   it('a refused unit is no event: nothing applied', () => {
-    const { enter, act } = realm();
+    const { enter, act, events } = realm();
     const unit = act(enter('ada'), 'no');
     expect(events(unit, 'ada')).toEqual([]);
   });
@@ -355,7 +358,7 @@ describe('intake and the unit', () => {
   });
 
   it('a committed unit moves the Room’s rev by one, and a refused unit does not move it', () => {
-    const { rooms, enter, act } = realm();
+    const { rooms, enter, act, events } = realm();
     const ada = enter('ada');
     const { rev } = rooms.of(ada);
     expect(act(ada, 'gain').rev).toBe(rev + 1);

@@ -13,6 +13,7 @@ import { readStarted } from '../files';
 import type { Io } from '../io';
 import { ready } from '../ready';
 import { open } from '../socket';
+import { surfaces } from './held';
 import type { Scenario } from './parse';
 import type { Driver, Reply } from './play';
 
@@ -65,8 +66,10 @@ export async function inOneProcess(scenario: Scenario): Promise<Driver> {
   };
   start();
   const io = (out: (line: string) => void, err: (line: string) => void): Io => ({ out, err, home, url, open: async () => connect() });
+  const held = surfaces({ home, url: () => url, open: async () => connect() });
 
   return {
+    held: (which, line) => held.send(which, line),
     client: async (name = '', ...args) => {
       const [out, err]: [string[], string[]] = [[], []];
       const code = await call(name, args, io((text) => void out.push(...text.split('\n')), (text) => void err.push(...text.split('\n'))));
@@ -74,10 +77,14 @@ export async function inOneProcess(scenario: Scenario): Promise<Driver> {
     },
     ask: (question) => ask(io(() => {}, () => {}), undefined, question),
     restart: async () => {
+      held.close();
       start();
       return [ready({ seed: scenario.seed, clock: 'manual', store: config.store, games: loaded.games.length, refused: loaded.games.filter((game) => !game.accepted).length })];
     },
-    end: async () => rmSync(home, { recursive: true, force: true }),
+    end: async () => {
+      held.close();
+      rmSync(home, { recursive: true, force: true });
+    },
   };
 }
 
@@ -124,16 +131,20 @@ export async function throughProcesses(scenario: Scenario, home: string, keep: b
   };
   await stop();
   await start();
+  const held = surfaces({ home, url: () => url, open: () => open(url) });
 
   return {
     url: () => url,
+    held: (which, line) => held.send(which, line),
     client: (...args) => oneCall(home, folder, args),
     ask: (question) => ask({ out: () => {}, err: () => {}, home, url, open }, url, question),
     restart: async () => {
+      held.close();
       await stop();
       return start();
     },
     end: async () => {
+      held.close();
       if (!keep) await stop();
     },
   };

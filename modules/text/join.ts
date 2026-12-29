@@ -18,24 +18,31 @@ export interface Joined {
   made: boolean;
 }
 
-/**
- * Joins as the traveler `--as` names: the first use of a name on a server is first contact there, and later uses
- * present the session its profile kept for that server. The session it gives already holds the view and the commands,
- * and its stream holds, unheard, what the server kept for it while it was away.
- */
-export async function join(io: Io, options: { '--as'?: string; '--url'?: string }): Promise<Joined> {
-  const name = options['--as'] ?? userInfo().username;
-  const profile = readProfile(io.home, name);
+/** The address of the server a call reaches: what `--url` says, or `THRESHOLD_URL`, or the server `up` started for this home. */
+export function serverUrl(io: Io, options: { '--url'?: string }): string {
   const url = options['--url'] ?? io.url ?? readStarted(io.home)?.url;
   if (url === undefined) {
     throw new ConnectionError('cannot connect: no server is up for this home. Start one with `threshold up`, or name one with --url.');
   }
+  return url;
+}
+
+/**
+ * Joins as the traveler `--as` names: the first use of a name on a server is first contact there, and later uses
+ * present the session its profile kept for that server. It asks for the role of the surface that controls, or, as
+ * `watch` does, for a companion's; the server's welcome says which it got. The session it gives already holds the view
+ * and the commands, and its stream holds, unheard, what the server kept for it while it was away.
+ */
+export async function join(io: Io, options: { '--as'?: string; '--url'?: string }, role: 'primary' | 'companion' = 'primary'): Promise<Joined> {
+  const name = options['--as'] ?? userInfo().username;
+  const profile = readProfile(io.home, name);
+  const url = serverUrl(io, options);
 
   const kept = profile.servers[url]?.session;
   // A session that cannot be kept leaves its name taken on that server and held by nobody: the profile is written before the server is asked for one.
   if (kept === undefined) writeProfile(io.home, name, profile);
 
-  const session = await connect(await io.open(url), { session: kept, name, surface: { kind: 'text', role: 'primary' } });
+  const session = await connect(await io.open(url), { session: kept, name, surface: { kind: 'text', role } });
   const given = session.welcome.session;
   if (given !== undefined && (given.id !== kept?.id || given.secret !== kept.secret)) {
     writeProfile(io.home, name, { servers: { ...profile.servers, [url]: { session: { id: given.id, secret: given.secret }, printed: {} } } });
@@ -45,12 +52,12 @@ export async function join(io: Io, options: { '--as'?: string; '--url'?: string 
 }
 
 /**
- * Joins for a call that sends no command of its own: `look`, `wait`, `play`. Where such a call makes the traveler, that
+ * Joins for a call that sends no command of its own: `look`, `wait`, `play`, `watch`. Where such a call makes the traveler, that
  * is one line of the session log, written as the command that makes them when the log is played and changes nothing
  * else: `cy> look`.
  */
-export async function arrive(io: Io, options: { '--as'?: string; '--url'?: string }): Promise<Joined> {
-  const joined = await join(io, options);
+export async function arrive(io: Io, options: { '--as'?: string; '--url'?: string }, role: 'primary' | 'companion' = 'primary'): Promise<Joined> {
+  const joined = await join(io, options, role);
   if (joined.made) logCommand(io.home, joined.name, 'look', true);
   return joined;
 }

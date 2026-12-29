@@ -2,7 +2,7 @@ import type { Act, Command } from '../../shared/commands';
 import { joinCode } from '../../shared/ids';
 import type { Catalogue } from '../boot';
 import { ConfigError, setting } from '../config';
-import { actions, answers, intake, question, seat, status, type Asked, type Outcome, type Row, type Unit, type Waiting } from '../dispatch';
+import { actions, answers, intake, seat, type Asked, type Outcome, type Row, type Unit, type Waiting } from '../dispatch';
 import type { Loaded } from '../loader/judge';
 import { nearest } from '../loader/nearest';
 import { node, type Node } from '../node';
@@ -189,12 +189,6 @@ export class Rooms {
       raise('impure-rule', `the rule ${rule} was asked twice with one context and gave two different lists of effects`, 'a rule reads its context and nothing else: no Math.random, no clock, nothing it keeps between calls');
     }
     return unit;
-  }
-
-  view(traveler: Traveler) {
-    const room = this.of(traveler);
-    const result = room.outcome === undefined ? [] : [{ kind: 'result', outcome: room.outcome }];
-    return { type: 'view' as const, rev: room.rev, blocks: [...room.spines.view(room, traveler), ...status(room, traveler), ...result, ...question(room, traveler)] };
   }
 
   /** The spines' commands, then the Game's actions whose dry run is accepted — the others are `hidden`, each with why it would be refused — then the stock ones: `yes` and `no` while a question is open for this traveler; in the hub `enter`, with `watch` after it to enter as a watcher; `leave` anywhere else. */

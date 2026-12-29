@@ -1,0 +1,16 @@
+# Only a session's primary surface can act (ARCH 4.9, v0:U1): what a companion and a stage send is refused at intake.
+seed 7
+games hub surfaces
+ws
+ada> enter surfaces
+ada> poke
+  + score 0 → 1
+ada:companion! poke                 # a second surface of ada's session, which asked to be a companion, tries to act
+  + takeover                        # it is told why, and what a companion can do
+  cannot fly
+  @ ada.score = 1                   # nothing was changed
+stage! poke                         # the screen of ada's Room tries to act
+  + stage
+  @ ada.score = 1
+ada> poke                           # her own surface still acts
+  @ ada.score = 2

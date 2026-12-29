@@ -1,0 +1,22 @@
+# The primary role moves only by takeover (ARCH 4.9, N10): a companion never has it by arriving, and never keeps it once it is taken back.
+seed 7
+games hub surfaces
+ws
+ada> enter surfaces
+ada:companion! poke                 # the companion is attached from here on, and has no role to act with
+ada> poke                           # with her companion attached and no primary connected, her next command is primary again
+  + score 0 → 1
+  @ ada.score = 1
+ada:companion> takeover             # the handoff: the companion asks for the role and gets it
+  + commands: look · poke
+ada:companion> poke
+  + score 1 → 2
+  @ ada.score = 2
+ada! poke                           # her one-shot command asks for the role, and the companion holds it
+  + takeover
+  @ ada.score = 2
+ada> takeover                       # and takes it back
+ada> poke
+  + score 2 → 3
+ada:companion! poke                 # demoted in the same step
+  @ ada.score = 3

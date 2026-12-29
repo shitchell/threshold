@@ -1,6 +1,7 @@
 import { list, match, type Command } from '../../shared/commands';
 import type { Answered, Question } from '../dev';
 import { compare, holds, members, printedAs } from './judge';
+import type { Which } from './held';
 import type { Assertion, Scenario, Step } from './parse';
 
 /** What one call of the text client gave: its exit code, and every line it printed. */
@@ -13,6 +14,8 @@ export interface Reply {
 export interface Driver {
   /** One call of the text client, `threshold <args>`, run to its end. */
   client(...args: string[]): Promise<Reply>;
+  /** One line sent from a surface the play holds open to its end: a companion of a traveler's session, or a stage of a Room. It is opened at its first use. */
+  held(which: Which, line: string): Promise<Reply>;
   /** One question to the dev channel of the server. */
   ask(question: Question): Promise<Answered>;
   /** Stops the server and starts it again on the same store: what it says it was started with. */
@@ -126,8 +129,16 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
       if (reply.code !== 0) throw new Failed(step.line, `${step.text}   the clock did not move: ${quoted(reply.lines.slice(-1))}`);
       return reply.lines;
     }
-    sender = step.name;
-    const reply = await driver.client('do', '--as', step.name, await filled(step.command, step.line, step.text));
+    const line = await filled(step.command, step.line, step.text);
+    let reply: Reply;
+    if (step.surface === 'stage') {
+      const room = sender === undefined ? { missing: 'no traveler has sent a command yet, so there is no Room for a stage to show' } : await truth(`${sender}.room`);
+      if ('missing' in room) throw new Failed(step.line, `${step.text}   ${room.missing}`);
+      reply = await driver.held({ stage: String(room.value) }, line);
+    } else {
+      sender = step.name;
+      reply = step.surface === 'companion' ? await driver.held({ companion: step.name }, line) : await driver.client('do', '--as', step.name, line);
+    }
     played.printed.push(reply.lines.length);
     write(step.line, reply.lines.map((line) => `  | ${line}`));
     if (reply.code !== (step.accepted ? 0 : 1)) {

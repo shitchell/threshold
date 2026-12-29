@@ -8,5 +8,6 @@ export { serve, type ServeOptions, type Serving } from './serve';
 export { Server, type ServerOptions } from './server';
 export { host, type Batch, type Effect, type Host, type Input, type Raised, type Spine } from './spines';
 export { openStore, type Store, type Transaction } from './store';
-export { Sessions, type Role, type Send, type Session, type Told, type Traveler } from './sessions';
+export { Sessions, type Send, type Session, type Told, type Traveler } from './sessions';
+export { project, type Connection, type Kind, type Role, type Surface } from './surfaces';
 export { listen, memory, type Listening } from './transport';
