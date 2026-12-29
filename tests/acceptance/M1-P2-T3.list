@@ -1,0 +1,46 @@
+# The Check lines of M1-P2-T3: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# The example names lists of the real tree; its tests make the same calls over the fixture tree, and the result file holds what the real calls printed.
+
+(1) `gate member C5 <chunk id>` and `gate member P2 <phase>` make a Vitest run over the test files that the test ids of the list name, and over no other file, and judge each line of the list by that run exactly as the gate judges it by C2's run (the same code for the judging; an id that names no file, or no test in its file, fails its line as it does today); the member's line is the gate's line with ` · <n> test files run` before its seconds, and the exit code is the member's state as M1-P2-T2's (2) says
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > prints for C5 the line gate chunk prints for it over the same tree, with the count of test files run before its seconds
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > prints for P2 the line gate phase prints for it over the same tree, both lists judged by one run, with the count of test files run before its seconds
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > does not run a test file that no id of the list names: one that throws when it is loaded is not loaded, and C5 and P2 pass and exit 0
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > fails the line whose id names a file nobody wrote, or a folder, and runs no test file for it
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > fails the line whose id names no test in its file, with the line gate chunk prints for it but for the count
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > judges each line under that red test as the gate does: the lines gate chunk prints for C5 and gate phase for P2, but for the count
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > prints the FAIL line of C5 first where a test its list names is red, then that test and the command that reruns it, and exits 1
+
+(2) `gate chunk` and `gate phase` are untouched: their C5 and P2 still read C2's whole run, print the lines they print today and decide the same, and clause (3) of M1-P2-T2 stands — `gate member` is a report and never the gate, takes no `--accept`, raises no baseline, and no Check line and no line of an acceptance list is met by it
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > leaves gate chunk as it was: over that tree it loads the file and fails at C2 and nowhere else, and its C5 line passes with no count of test files
+  tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > leaves gate chunk as it was: over the same tree it prints the same C2 line, and under it three failures, each a test id with no red: before it
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > reports C1, C2 and C5 as pass, each with its numbers
+  tools/gate.test.ts > gate chunk > when a line of the list names a test id that does not exist > reports C5 as FAIL and names the id
+  tools/gate.test.ts > gate phase > reads the phase list and, in the last phase of a milestone, the milestone list too
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given --accept after the chunk id
+  tools/gate/member.test.ts > gate member > as a report and never the gate > raises no baseline, though more tests ran and passed than the baseline holds
+  tools/gate/member.test.ts > gate member > as a report and never the gate > writes no file of the tree, whether the member holds or fails
+
+(3) a test file that no id of the list names is not run by `gate member C5`: in a throwaway tree that holds such a file, made to throw when it loads, `gate member C5 <chunk>` passes and `gate chunk <chunk>` fails at C2
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > does not run a test file that no id of the list names: one that throws when it is loaded is not loaded, and C5 and P2 pass and exit 0
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > leaves gate chunk as it was: over that tree it loads the file and fails at C2 and nowhere else, and its C5 line passes with no count of test files
+
+(4) under a break that C5 catches — a test that a line of the list names, made to fail in a throwaway tree — `gate member C5 <chunk>` prints the member's `fail` line first, then the failing line of the list and the command that reruns it, and exits 1
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > prints the FAIL line of C5 first where a test its list names is red, then that test and the command that reruns it, and exits 1
+
+(5) `gate member C2`, when C2 fails, prints under the member's line one line for every failing test — the `red:` lines, the lines for a file that did not load and for a run that ended in an error, as `gate test` prints them — and not the first three only; `gate chunk` and `gate phase` print the first three under a failing member as today
+  tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > prints under its FAIL line one line for every red test, named as gate test names it, with what it said, and the command that reruns it
+  tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > prints one line for the file that did not load as well, and nothing else: five lines under its own, and it exits 1
+  tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > leaves gate chunk as it was: over the same tree it prints the same C2 line, and under it three failures, each a test id with no red: before it
+  tools/gate/checks.test.ts > unit > given what each failed test said > names a failed test and a file that did not load as gate test prints them, each with the command that reruns it
+  tools/gate/checks.test.ts > unit > given what each failed test said > names a run that ended in an error as gate test prints it
+  tools/gate/checks.test.ts > report > prints every failure of a result that asks for every one
+  tools/gate/checks.test.ts > report > prints at most three failures, each with the command that reruns it
+
+(6) the usage line of `gate` changes only if (1) adds a word to it.
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints the usage line whole, in which gate member takes a member id and a chunk id or phase, and no other word
+
+example: `gate member C5 M1-16; echo $?` → one line `C5 proof  pass  4 of 4 lines of M1-16.list have a passing test · <n> test files run · <s> s`, with `<s>` far under the whole run's (135 s at the root on 2026-12-29), then `0`; `gate member P2 M1-P1; echo $?` → the P2 line the gate prints for that list (`pass`, 5 of 5 lines of M1-P1.list) with ` · <n> test files run` before its seconds, then `0`; `gate chunk M1-P2-T3; echo $?` → its five lines as before, C5 `pass` with no `test files run` in its line, then `3`
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > prints for C5 the line gate chunk prints for it over the same tree, with the count of test files run before its seconds
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > prints for P2 the line gate phase prints for it over the same tree, both lists judged by one run, with the count of test files run before its seconds
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > leaves gate chunk as it was: over that tree it loads the file and fails at C2 and nowhere else, and its C5 line passes with no count of test files
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > exits 3: something was skipped and nothing failed

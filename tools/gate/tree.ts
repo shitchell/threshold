@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -33,8 +33,8 @@ interface Report {
   }[];
 }
 
-/** A Vitest run, with the first line of what each failed test said. */
-export type Ran = TestRun & { said: Map<string, string> };
+/** A Vitest run, with the first line of what each failed test said, and the count of the test files of its report. */
+export type Ran = TestRun & { said: Map<string, string>; files: number };
 
 const firstLine = (message: string | undefined): string =>
   (message ?? '').split('\n')[0]?.replace(/^\w+: /, '').replace(/ \/\/ Object\.is equality$/, '') ?? '';
@@ -51,7 +51,7 @@ function asked(named: string | undefined, files: string[], tree: string): { args
     const report = existsSync(out) ? (JSON.parse(readFileSync(out, 'utf8')) as Report) : undefined;
     rmSync(folder, { recursive: true });
     if (started === undefined) return undefined;
-    const run: Ran = { tests: [], broken: [], exit: started.exit, said: new Map() };
+    const run: Ran = { tests: [], broken: [], exit: started.exit, said: new Map(), files: report?.testResults.length ?? 0 };
     if (report === undefined) return { ...run, broken: [`${noReport} (exit ${started.exit})`] };
     for (const file of report.testResults) {
       const path = relative(tree, file.name);
@@ -93,21 +93,42 @@ export function ran(program: string, args: string[]): Promise<{ status: number |
   });
 }
 
+/** One Vitest run over the tree, made without holding this process still: of the test files whose path holds one of `files`, or of every test. */
+function runOf(files: string[]): Promise<Ran | undefined> {
+  const { args, ended } = asked(undefined, files, root);
+  return ran('node_modules/.bin/vitest', args).then((started) => ended(started && { exit: started.status }));
+}
+
 let whole: Promise<Ran | undefined> | undefined;
 
 /** The run of every test of the tree, made once for all the members that read it. */
 export function tests(): Promise<Ran | undefined> {
-  if (whole === undefined) {
-    const { args, ended } = asked(undefined, [], root);
-    whole = ran('node_modules/.bin/vitest', args).then((started) => ended(started && { exit: started.status }));
-  }
-  return whole;
+  return (whole ??= runOf([]));
+}
+
+/**
+ * A run over the test files that the ids name, and over no other. An id names a file only where that is a file of the
+ * tree, and no run is made where none does: Vitest, given no file, runs them all.
+ */
+async function testsOf(ids: string[]): Promise<Ran | undefined> {
+  const files = [...new Set(ids.map((id) => at(id.split(' > ')[0] ?? '')))].filter((file) => statSync(file, { throwIfNoEntry: false })?.isFile());
+  return files.length === 0 ? { tests: [], broken: [], exit: 0, said: new Map(), files: 0 } : runOf(files);
 }
 
 export const noVitest: Result = { state: 'skipped-no-vitest', detail: 'node_modules/.bin/vitest did not start · pnpm install --frozen-lockfile', failures: [] };
 
-/** What one acceptance list proves: each of its lines names tests that ran and passed in this run. */
-export async function listed(list: string): Promise<Result> {
-  const run = await tests();
-  return run === undefined ? noVitest : proof(list, readList(read(`tests/acceptance/${list}`) ?? ''), run);
+/**
+ * What acceptance lists prove: each line of each names tests that ran and passed. The run is that of every test of
+ * the tree. `alone`, it is one of the lists' own, over the test files their ids name, and the numbers end in how many
+ * test files it ran; each line is judged by it as by the other.
+ */
+export async function listed(lists: string[], alone?: true): Promise<Result> {
+  const entries = lists.map((list) => ({ list, lines: readList(read(`tests/acceptance/${list}`) ?? '') }));
+  const run = await (alone ? testsOf(entries.flatMap(({ lines }) => lines.flatMap(({ ids }) => ids))) : tests());
+  const proofs = entries.map(({ list, lines }) => (run === undefined ? noVitest : proof(list, lines, run)));
+  return {
+    state: proofs.find((each) => each.state !== 'pass')?.state ?? 'pass',
+    detail: [...proofs.map((each) => each.detail), ...(alone && run ? [`${run.files} test files run`] : [])].join(' · '),
+    failures: proofs.flatMap((each) => each.failures),
+  };
 }
