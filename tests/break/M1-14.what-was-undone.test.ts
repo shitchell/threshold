@@ -170,4 +170,16 @@ describe('an entry is a unit too', () => {
     expect(hall(seen)).not.toContain('ada');
     expect(holds(await threshold('inspect', 'room', code))).toEqual(holds(before));
   });
+
+  it('whatever became of that entry, who was in the Room goes on playing: their next act is answered and kept, as the one before it was', async () => {
+    const { threshold, code } = await door();
+    const before = await threshold('do', '--as', 'zed', 'poke');
+    await threshold('do', '--as', 'ada', `enter ${code}`);
+    const next = await threshold('do', '--as', 'zed', 'poke');
+
+    expect(before.code).toBe(0);
+    expect(before.lines).toContain('score 0 → 1');
+    expect(next.code).toBe(0);
+    expect(next.lines).toContain('score 1 → 2');
+  });
 });
