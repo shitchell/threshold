@@ -1,0 +1,11 @@
+# True while the store is memory: a restart forgets, and the server says so when it starts.
+seed 7
+games hub poke
+ada> enter poke
+ada> poke
+  @ ada.score = 1
+restart
+  + store memory                    # the server says so when it is ready
+ada> enter poke                     # accepted: her old session is unknown, so she is a new traveler
+  - score
+  @ ada.coins = 1

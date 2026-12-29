@@ -1,0 +1,5 @@
+# The assertion is false: a poke is one point, not two.
+games hub poke
+ada> enter poke
+ada> poke
+  + score 0 → 2

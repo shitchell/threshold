@@ -1,0 +1,26 @@
+# The Check lines of M1-17, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold run tests/scenarios/; echo $?` → `ok` per file with its steps and asserts; a summary with `0 failed · 0 skipped`; `0`
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/scenarios/: ok for each file with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a file whose assertions hold: ok with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0
+  modules/text/run.test.ts > each kind of line, typed: threshold run - > every kind of line, where each holds: ok, 7 steps · 17 asserts, exit code 0
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > there is at least one
+
+`threshold run tests/fixtures/scn/no-assert.scn; echo $?` → `1`; an empty folder → `1`
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/no-assert.scn: exit code 1, and so a folder with no scenario file
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a file with no assertion: FAIL, and exit code 1
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a folder with no scenario file: exit code 1
+
+`threshold run tests/fixtures/scn/wrong.scn` → `FAIL wrong.scn:<line>`, what the traveler was shown, the transcript's path and the `--keep --until` command that reproduces it
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/wrong.scn: FAIL wrong.scn:5, what ada was shown, the path of the transcript and the --keep --until command
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a false assertion: FAIL wrong.scn:5, what ada was shown, the path of the transcript and the --keep --until command, exit code 1
+
+`threshold record $THRESHOLD_HOME/x.scn`, then `threshold run --keep $THRESHOLD_HOME/x.scn` → `threshold inspect room <code>` prints what it printed before the recording
+  tests/processes/run.test.ts > threshold record, then run --keep, through real processes and a real socket > run --keep x.scn: inspect room <code> prints what it printed before the recording
+  tests/processes/run.test.ts > threshold record, then run --keep, through real processes and a real socket > record x.scn: wrote 5 steps · 2 travelers · seed 7 · 0 assertions, and the file holds the session as a scenario file writes it
+  tests/processes/run.test.ts > threshold record, then run --keep, through real processes and a real socket > run --keep --until 4 wrong.scn: the server is left up where line 4 ended, and a command by hand goes on from there
+
+`gate chunk M1-17; echo $?` → all five `pass`; `0`. `gate phase M1-P2` → P3 `pass`, files > 0
+  tools/gate/scenarios.test.ts > C3: what threshold run printed over every scenario file > passes when it exits 0 with files played, none failed and none skipped
+  tools/gate/scenarios.test.ts > P3: what threshold run --ws printed over the same files > passes when a file marked ws passed and none failed: files > 0, and the others are skipped
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run --ws tests/scenarios/: the file marked ws gives the same transcript through real processes, and the other is skipped

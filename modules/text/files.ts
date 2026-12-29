@@ -1,4 +1,4 @@
-import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { z } from 'zod';
 import { HomeError, UsageError } from './io';
@@ -87,11 +87,36 @@ export function readUses(home: string): Used[] {
     });
 }
 
+const sessionFile = (home: string) => join(home, 'session.log');
+
 /**
- * One command a traveler sent, as a line of `<home>/session.log` — written as a scenario file writes it: `ada> poke`
- * where it was accepted, `ada! poke` where it was refused.
+ * Begins `<home>/session.log` anew, with what the server of this home was started with: its clock (`clock manual`),
+ * its seed, and the Games it loads where they were named — the last two as a scenario file's header writes them.
  */
-export function logCommand(home: string, name: string, line: string, accepted: boolean): void {
+export function startSession(home: string, startedWith: string[]): void {
   mkdirSync(home, { recursive: true });
-  appendFileSync(join(home, 'session.log'), `${name}${accepted ? '>' : '!'} ${line.trim().split(/\s+/).join(' ')}\n`);
+  writeFileSync(sessionFile(home), `${startedWith.join('\n')}\n`);
+}
+
+/**
+ * One line of the session log, written as a scenario file writes it. Under a real clock — the log's own `clock real`
+ * line says so — an `advance` line goes before it wherever a tenth of a second or more has passed since the line
+ * before it was written: that is how far the clock of the server moved between the two.
+ */
+export function logSession(home: string, line: string): void {
+  mkdirSync(home, { recursive: true });
+  const file = sessionFile(home);
+  const last = statSync(file, { throwIfNoEntry: false });
+  const passed = last !== undefined && /^clock real$/m.test(readFileSync(file, 'utf8')) ? Math.round((Date.now() - last.mtimeMs) / 100) / 10 : 0;
+  appendFileSync(file, `${passed > 0 ? `advance ${passed}s\n` : ''}${line}\n`);
+}
+
+/** One command a traveler sent, as a line of the session log: `ada> poke` where it was accepted, `ada! poke` where it was refused. */
+export function logCommand(home: string, name: string, line: string, accepted: boolean): void {
+  logSession(home, `${name}${accepted ? '>' : '!'} ${line.trim().split(/\s+/).join(' ')}`);
+}
+
+/** The lines of the session log of a home, in order; none, where nothing was logged there. */
+export function readSession(home: string): string[] {
+  return existsSync(sessionFile(home)) ? readFileSync(sessionFile(home), 'utf8').split('\n').filter((line) => line !== '') : [];
 }

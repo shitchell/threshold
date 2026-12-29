@@ -1,0 +1,58 @@
+import { describe, expect, it } from 'vitest';
+import { scenarios } from './scenarios';
+
+const files = ['tests/scenarios/poke.scn', 'tests/scenarios/restart-forgets.scn'];
+const summary = (passed: number, failed: number, skipped: number) => `2 files · ${passed} passed · ${failed} failed · ${skipped} skipped · 16 asserts · median 3 lines per command`;
+const okPoke = 'ok   poke.scn    5 steps · 12 asserts · the same transcript through real processes';
+const okRestart = 'ok   restart-forgets.scn    4 steps · 4 asserts';
+const failPoke = 'FAIL poke.scn:12      + score 0 → 2   but ada was shown: "score 0 → 1"';
+
+describe('C3: what threshold run printed over every scenario file', () => {
+  it('passes when it exits 0 with files played, none failed and none skipped', () => {
+    expect(scenarios('C3', files, { lines: [okPoke, okRestart, summary(2, 0, 0)], exit: 0 })).toEqual({ state: 'pass', detail: '2 files · 0 failed · 0 skipped', failures: [] });
+  });
+
+  it('fails on a file that failed, and names the command that plays that file again', () => {
+    const result = scenarios('C3', files, { lines: [failPoke, '     transcript /tmp/runs/poke.txt (9 lines) · reproduce: threshold run --keep --until 12 tests/scenarios/poke.scn', okRestart, summary(1, 1, 0)], exit: 1 });
+    expect(result).toEqual({ state: 'fail', detail: '2 files · 1 failed · 0 skipped', failures: [{ what: failPoke, rerun: 'threshold run tests/scenarios/poke.scn' }] });
+  });
+
+  it('fails when a file was skipped, though none failed', () => {
+    const result = scenarios('C3', files, { lines: [okPoke, 'skip restart-forgets.scn    it is not marked ws', summary(1, 0, 1)], exit: 0 });
+    expect(result.state).toBe('fail');
+    expect(result.failures).toEqual([{ what: '1 skipped, and every file is to be played', rerun: `threshold run ${files.join(' ')}` }]);
+  });
+
+  it('fails when the run did not exit 0, whatever its summary counts', () => {
+    const result = scenarios('C3', files, { lines: [okPoke, okRestart, summary(2, 0, 0)], exit: 2 });
+    expect(result.state).toBe('fail');
+    expect(result.failures).toEqual([{ what: 'threshold run exited 2', rerun: `threshold run ${files.join(' ')}` }]);
+  });
+
+  it('fails when the run printed no summary', () => {
+    const result = scenarios('C3', files, { lines: ['usage: threshold run'], exit: 2 });
+    expect(result).toMatchObject({ state: 'fail', detail: 'no summary', failures: [{ what: 'threshold run printed no summary: usage: threshold run' }] });
+  });
+
+  it('fails where there is no scenario file: files > 0', () => {
+    expect(scenarios('C3', [], undefined)).toEqual({ state: 'fail', detail: '0 files', failures: [{ what: 'no .scn file under tests/scenarios/ or games/*/tests/', rerun: 'threshold run tests/scenarios/' }] });
+  });
+});
+
+describe('P3: what threshold run --ws printed over the same files', () => {
+  it('passes when a file marked ws passed and none failed: files > 0, and the others are skipped', () => {
+    const result = scenarios('P3', files, { lines: [okPoke, 'skip restart-forgets.scn    it is not marked ws', summary(1, 0, 1)], exit: 0 });
+    expect(result).toEqual({ state: 'pass', detail: '1 files through real processes · 0 failed', failures: [] });
+  });
+
+  it('fails when no file is marked ws: files > 0', () => {
+    const result = scenarios('P3', files, { lines: ['skip poke.scn    it is not marked ws', 'skip restart-forgets.scn    it is not marked ws', summary(0, 0, 2)], exit: 1 });
+    expect(result).toEqual({ state: 'fail', detail: '0 files through real processes · 0 failed', failures: [{ what: 'no scenario file is marked ws', rerun: `threshold run --ws ${files.join(' ')}` }] });
+  });
+
+  it('fails when a transcript differs through real processes', () => {
+    const differs = 'FAIL poke.scn:11      through real processes the transcript differs at its line 9: "" · in one process: "  | score 0 → 1"';
+    const result = scenarios('P3', files, { lines: [differs, 'skip restart-forgets.scn    it is not marked ws', summary(0, 1, 1)], exit: 1 });
+    expect(result).toEqual({ state: 'fail', detail: '0 files through real processes · 1 failed', failures: [{ what: differs, rerun: 'threshold run tests/scenarios/poke.scn' }] });
+  });
+});

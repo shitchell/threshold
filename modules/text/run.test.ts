@@ -1,0 +1,152 @@
+import { existsSync, mkdtempSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { Readable } from 'node:stream';
+import { describe, expect, it } from 'vitest';
+import { call, type Io } from './index';
+import { open } from './socket';
+
+interface Reply {
+  code: number;
+  lines: string[];
+  home: string;
+}
+
+/** One call of `threshold run`, in this process, from a home of its own; `typed` is what it reads where its file is `-`. */
+async function run(args: string[], typed?: string): Promise<Reply> {
+  const home = mkdtempSync(join(process.env.THRESHOLD_HOME ?? '', 'run-'));
+  const lines: string[] = [];
+  const print = (text: string) => void lines.push(...text.split('\n'));
+  const io: Io = { out: print, err: print, home, url: undefined, open, input: typed === undefined ? undefined : Readable.from([typed]) };
+  return { code: await call('run', args, io), lines, home };
+}
+
+describe('threshold run: a scenario file plays a session and asserts on what each traveler was shown', () => {
+  it('a file whose assertions hold: ok with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0', async () => {
+    const reply = await run(['tests/scenarios/restart-forgets.scn']);
+    expect(reply.lines[0]).toMatch(/^ok\s+restart-forgets\.scn\s+4 steps · 4 asserts$/);
+    expect(reply.lines.at(-1)).toMatch(/^1 file · 1 passed · 0 failed · 0 skipped · 4 asserts · median \d+ lines per command$/);
+    expect(reply.lines).toHaveLength(2);
+    expect(reply.code).toBe(0);
+  });
+
+  it('a file with no assertion: FAIL, and exit code 1', async () => {
+    const reply = await run(['tests/fixtures/scn/no-assert.scn']);
+    expect(reply.lines[0]).toMatch(/^FAIL no-assert\.scn\s.*no assertion/);
+    expect(reply.lines.at(-1)).toMatch(/^1 file · 0 passed · 1 failed · 0 skipped/);
+    expect(reply.code).toBe(1);
+  });
+
+  it('a folder with no scenario file: exit code 1', async () => {
+    const folder = mkdtempSync(join(process.env.THRESHOLD_HOME ?? '', 'empty-'));
+    const reply = await run([folder]);
+    expect(reply.lines[0]).toContain(`no scenario file: ${folder} holds no .scn file`);
+    expect(reply.code).toBe(1);
+  });
+
+  it('a false assertion: FAIL wrong.scn:5, what ada was shown, the path of the transcript and the --keep --until command, exit code 1', async () => {
+    const reply = await run(['tests/fixtures/scn/wrong.scn']);
+    expect(reply.lines[0]).toMatch(/^FAIL wrong\.scn:5\s+\+ score 0 → 2\s+but ada was shown: "score 0 → 1"/);
+    const transcript = join(reply.home, 'runs', 'wrong.txt');
+    expect(reply.lines[1]).toMatch(/^\s+transcript \S+ \(\d+ lines\) · reproduce: threshold run --keep --until 5 tests\/fixtures\/scn\/wrong\.scn$/);
+    expect(reply.lines[1]).toContain(`transcript ${transcript} (`);
+    expect(readFileSync(transcript, 'utf8')).toMatch(/^ada> enter poke\n(?: {2}\| .*\n)* {2}\| LAN · poke [A-Z]{4} · here: ada \(you\)\n/);
+    expect(readFileSync(transcript, 'utf8')).toContain('\nada> poke\n  | score 0 → 1\n');
+    expect(readFileSync(transcript, 'utf8')).toContain('\n  FAIL + score 0 → 2\n');
+    expect(reply.code).toBe(1);
+  });
+
+  it('a folder: every .scn file in it, a line for each, and the count of them', async () => {
+    const reply = await run(['tests/fixtures/scn']);
+    expect(reply.lines.filter((line) => line.startsWith('FAIL')).map((line) => line.split(/\s+/)[1])).toEqual(['no-assert.scn', 'wrong.scn:5']);
+    expect(reply.lines.at(-1)).toMatch(/^2 files · 0 passed · 2 failed · 0 skipped · 1 asserts · median \d+ lines per command$/);
+    expect(reply.code).toBe(1);
+  });
+
+  it('--ws plays only the files marked ws: another is skipped, and a run in which none passed exits 1', async () => {
+    const reply = await run(['--ws', 'tests/scenarios/restart-forgets.scn']);
+    expect(reply.lines[0]).toMatch(/^skip\s+restart-forgets\.scn\s/);
+    expect(reply.lines.at(-1)).toMatch(/^1 file · 0 passed · 0 failed · 1 skipped/);
+    expect(reply.code).toBe(1);
+  });
+
+  it.each([
+    ['no file', []],
+    ['--until without --keep', ['--until', '3', 'tests/scenarios/restart-forgets.scn']],
+    ['--keep with a folder', ['--keep', 'tests/scenarios']],
+    ['a path that is not there', ['tests/scenarios/nothing.scn']],
+  ])('%s: usage, exit code 2, and nothing is played', async (_what, args) => {
+    const reply = await run(args);
+    expect(reply.lines).toEqual([expect.stringMatching(/^usage: /)]);
+    expect(reply.code).toBe(2);
+    expect(existsSync(join(reply.home, 'runs'))).toBe(false);
+  });
+});
+
+const every = `seed 7
+games hub poke
+set backlogSize=1
+ada> enter poke
+  + here: ada (you)
+  can poke
+  cannot fly
+bo> enter {ada.room}                # the code of ada's Room
+  ~ here: ada · bo \\(you\\)
+ada> poke
+ada> poke
+  + score 1 → 2
+  - score 0 → 1
+  bo + ada: score 1 → 2
+  bo - score 0 → 1                  # backlogSize=1: only the last event was kept for bo
+  @ ada.score = 2
+  @ ada.score != 1
+  @ ada.score > 1
+  @ ada.coins < 2
+  @ room.game = poke
+  @ bo.room = {ada.room}
+ada! overspend
+  + No coins left
+advance 20s
+  + advanced 20s
+restart
+  + store memory
+`;
+
+const start = 'games hub poke\nada> enter poke\n';
+
+describe('each kind of line, typed: threshold run -', () => {
+  it('every kind of line, where each holds: ok, 7 steps · 17 asserts, exit code 0', async () => {
+    const reply = await run(['-'], every);
+    expect(reply.lines).toEqual([expect.stringMatching(/^ok\s+-\s+7 steps · 17 asserts$/), expect.stringMatching(/^1 file · 1 passed · 0 failed · 0 skipped · 17 asserts · median \d+ lines per command$/)]);
+    expect(reply.code).toBe(0);
+  });
+
+  it('the header set: without backlogSize=1, bo is shown the first of ada’s two pokes as well', async () => {
+    const reply = await run(['-'], every.replace('set backlogSize=1\n', ''));
+    expect(reply.lines[0]).toMatch(/^FAIL -:14\s+bo - score 0 → 1\s+but bo was shown: " {2}ada: score 0 → 1"$/);
+    expect(reply.code).toBe(1);
+  });
+
+  it.each([
+    ['a command written with the mark of accepted, and refused', `${start}ada> overspend\n  + score`, /^FAIL -:3\s+ada> overspend\s+was refused: "No coins left/],
+    ['a command written with the mark of refused, and accepted', `${start}ada! poke\n  + score`, /^FAIL -:3\s+ada! poke\s+was accepted/],
+    ['- text, where a line holds it', `${start}ada> poke\n  - score`, /^FAIL -:4\s+- score\s+but ada was shown: "score 0 → 1"/],
+    ['~ regex, where no line matches', `${start}ada> poke\n  ~ score \\d → 9`, /^FAIL -:4\s+~ score \\d → 9\s+but ada was shown: "score 0 → 1"/],
+    ['bo + text, where bo would not be shown it next', `${start}bo> enter poke\nada> poke\n  bo + nothing of the kind`, /^FAIL -:5\s+bo \+ nothing of the kind\s+but bo was shown: "since you last looked: ada: score 0 → 1"/],
+    ['can, of a command the list does not offer', `${start}ada> poke\n  can fly`, /^FAIL -:4\s+can fly\s+but ada can: look · poke · /],
+    ['cannot, of a command the list offers', `${start}ada> poke\n  cannot poke`, /^FAIL -:4\s+cannot poke\s+but ada can: look · poke · /],
+    ['@ with =, where the server holds another value', `${start}ada> poke\n  @ ada.score = 2`, /^FAIL -:4\s+@ ada\.score = 2\s+but the server holds ada\.score = 1$/],
+    ['@ with the mark of greater, where the value is not', `${start}ada> poke\n  @ ada.score > 1`, /^FAIL -:4\s+@ ada\.score > 1\s+but the server holds ada\.score = 1$/],
+    ['@ of a value the server does not hold', `${start}ada> poke\n  @ ada.nothing = 1`, /^FAIL -:4\s+@ ada\.nothing = 1\s+but the server holds no nothing for ada$/],
+    ['a name in braces that is no traveler', `${start}ada> enter {bo.room}\n  + here`, /^FAIL -:3\s+ada> enter \{bo\.room\}\s+\{bo\.room\}: the server holds no traveler bo$/],
+    ['a line that is no line of a scenario file', `${start}ada pokes\n  + score`, /^FAIL -:3\s+not a line of a scenario file: "ada pokes"/],
+    ['an assertion with no command above it', 'games hub poke\n  + score', /^FAIL -:2\s+an assertion stands under a command/],
+    ['an advance that names no duration', `${start}advance soon\n  + advanced`, /^FAIL -:3\s+advance soon\s+the clock did not move: "usage: threshold advance/],
+    ['a setting that does not exist', `set nosuch=1\n${start}ada> poke\n  + score`, /^FAIL -:1\s.*"nosuch"/],
+    ['a Game that is in neither folder', 'games hub nosuch\nada> enter hub\n  + here', /^FAIL -:1\s.*"nosuch"/],
+  ])('%s: FAIL at its line, exit code 1', async (_what, typed, line) => {
+    const reply = await run(['-'], typed);
+    expect(reply.lines[0]).toMatch(line);
+    expect(reply.lines.at(-1)).toMatch(/^1 file · 0 passed · 1 failed · 0 skipped/);
+    expect(reply.code).toBe(1);
+  });
+});

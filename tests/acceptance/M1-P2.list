@@ -17,5 +17,9 @@ a command whose dry run is refused is not listed, and `look --all` lists it with
   modules/text/reply.test.ts > do prints the blocks that differ from what its profile last printed, and no others > a poke changes the status block and not the hall: the status is printed and the hall is not
 
 a scenario file plays a session and fails when an assertion is false or absent, and a file marked `ws` gives the same transcript through real processes · M1-17
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/scenarios/: ok for each file with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/wrong.scn: FAIL wrong.scn:5, what ada was shown, the path of the transcript and the --keep --until command
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/no-assert.scn: exit code 1, and so a folder with no scenario file
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run --ws tests/scenarios/: the file marked ws gives the same transcript through real processes, and the other is skipped
 
 only a session's primary surface can act, and a private or sealed change reaches only whom it should · M1-18
