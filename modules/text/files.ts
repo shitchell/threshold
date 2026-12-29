@@ -4,10 +4,12 @@ import { z } from 'zod';
 import { HomeError, UsageError } from './io';
 
 /**
- * What a name keeps between calls: its session on each server it has joined, under the address it reaches that
- * server at. One file a name, `<home>/<name>.json`.
+ * What a name keeps between calls, for each server it has joined, under the address it reaches that server at: its
+ * session, and a hash of each block it was last printed there. One file a name, `<home>/<name>.json`.
  */
-const profile = z.object({ servers: z.record(z.string(), z.object({ session: z.object({ id: z.string(), secret: z.string() }) })) });
+const profile = z.object({
+  servers: z.record(z.string(), z.object({ session: z.object({ id: z.string(), secret: z.string() }), printed: z.record(z.string(), z.string()).default({}) })),
+});
 export type Profile = z.infer<typeof profile>;
 
 /** A server that `threshold up` started for a home: `<home>/server.addr`. */
@@ -83,4 +85,13 @@ export function readUses(home: string): Used[] {
       const [name = '', code, lines] = line.split(' ');
       return { name, code: Number(code), lines: Number(lines) };
     });
+}
+
+/**
+ * One command a traveler sent, as a line of `<home>/session.log` — written as a scenario file writes it: `ada> poke`
+ * where it was accepted, `ada! poke` where it was refused.
+ */
+export function logCommand(home: string, name: string, line: string, accepted: boolean): void {
+  mkdirSync(home, { recursive: true });
+  appendFileSync(join(home, 'session.log'), `${name}${accepted ? '>' : '!'} ${line.trim().split(/\s+/).join(' ')}\n`);
 }

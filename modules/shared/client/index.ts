@@ -90,6 +90,11 @@ export interface Session {
   commands(): FromServer<'commands'> | undefined;
   /** Sends the message `make` builds around the next `seq`, and waits for the `done` that closes it. */
   request(make: (seq: number) => ClientMessage): Promise<Reply>;
+  /**
+   * Reads the stream: hands `to` every message the server sends that ends no request — an event, a view, a command
+   * list — in order, those that came before this call first. `ended` is told if the connection ends.
+   */
+  listen(to: (message: ServerMessage) => void, ended?: (error: ConnectionError) => void): void;
   close(): void;
 }
 
@@ -101,6 +106,8 @@ export function connect(socket: Socket, who: Pick<Hello, 'session' | 'name' | 's
     let commands: FromServer<'commands'> | undefined;
     let seq = 0;
     let ended: ConnectionError | undefined;
+    const unheard: ServerMessage[] = [];
+    let listener: { message(message: ServerMessage): void; ended?: ((error: ConnectionError) => void) | undefined } | undefined;
 
     const end = (error: ConnectionError) => {
       if (ended !== undefined) return;
@@ -108,9 +115,12 @@ export function connect(socket: Socket, who: Pick<Hello, 'session' | 'name' | 's
       reject(error);
       for (const request of open.values()) request.fail(error);
       open.clear();
+      listener?.ended?.(error);
     };
     const between = (message: ServerMessage) => {
       for (const request of open.values()) request.received.push(message);
+      if (listener === undefined) unheard.push(message);
+      else listener.message(message);
     };
 
     const session = (welcome: FromServer<'welcome'>): Session => ({
@@ -124,6 +134,11 @@ export function connect(socket: Socket, who: Pick<Hello, 'session' | 'name' | 's
           open.set(seq, { received: [], settle, fail });
           socket.send(encode(make(seq)));
         }),
+      listen: (to, whenEnded) => {
+        listener = { message: to, ended: whenEnded };
+        for (const message of unheard.splice(0)) to(message);
+        if (ended !== undefined) whenEnded?.(ended);
+      },
       close: () => {
         socket.close();
         end(new ConnectionError('this client closed the connection'));

@@ -1,0 +1,54 @@
+import { match, type Act, type Command, type Match } from '../shared/commands';
+import type { ClientMessage, ServerMessage } from '../shared/wire';
+import { say } from '../shared/words';
+import { logCommand } from './files';
+import type { Io } from './io';
+import type { Joined } from './join';
+import { refusalWords } from './print';
+
+/** The stock commands that are a message of their own on the wire. Every other command is an `act`. Who enters asks to play, or with the word `watch` to watch. */
+const messages: Record<string, (seq: number, act: Act) => ClientMessage> = {
+  enter: (seq, { target = '', choice }) => ({ type: 'enter', seq, to: target, as: choice === 'watch' ? 'watch' : 'play' }),
+  leave: (seq) => ({ type: 'leave', seq }),
+};
+
+/**
+ * A typed line against the commands possible now. A word that names none of the targets a command lists is still
+ * sent, as it was typed: what else is there, and why it cannot be reached, is the server's to say.
+ */
+function matched(line: string, commands: Command[]): Match {
+  const listed = match(line, commands);
+  if (!('refusal' in listed) || listed.refusal.kind !== 'unknown' || listed.refusal.expected !== 'target') return listed;
+  const typed = match(
+    line,
+    commands.map((command) => ({ ...command, slots: command.slots.map(({ options, count, ...slot }) => (slot.slot === 'target' ? slot : { ...slot, ...(options && { options }), ...(count !== undefined && { count }) })) })),
+  );
+  return 'act' in typed ? typed : listed;
+}
+
+/** How one typed line ended: what the server sent for it, up to its `done`, and why it was refused where it was. */
+export interface Sent {
+  received: ServerMessage[];
+  /** The words of the refusal. A line that is no command now is refused here and never sent: then nothing was received. */
+  refusal?: string;
+}
+
+/**
+ * Sends one typed line as this traveler: it is matched against the commands possible now, and what it matches is
+ * sent and read to its `done`. Each line is one line of the session log, with how it ended.
+ */
+export async function send(io: Io, joined: Joined, line: string): Promise<Sent> {
+  const { session, viewer } = joined;
+  const found = matched(line, session.commands()?.commands ?? []);
+  const sent: Sent = { received: [] };
+  if ('refusal' in found) {
+    sent.refusal = (await say('command', found.refusal.kind, found.refusal, viewer)).join(' ');
+  } else {
+    const { act } = found;
+    const { done, received } = await session.request((seq) => messages[act.name]?.(seq, act) ?? { type: 'act', seq, ...act });
+    sent.received = [...received, done];
+    if (!done.accepted) sent.refusal = await refusalWords(done.reason, viewer);
+  }
+  logCommand(io.home, joined.name, line, sent.refusal === undefined);
+  return sent;
+}

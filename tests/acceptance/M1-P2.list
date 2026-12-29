@@ -12,6 +12,9 @@ a follow-on runs after its cause as its own batch, a trigger raises once, and a 
 a command whose dry run is refused is not listed, and `look --all` lists it with the reason · M1-15
 
 `do` prints what changed, another traveler's acts under `since you last looked`, and the commands · M1-16
+  tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > do --as ada "enter poke" poke poke: two score lines, the last line starts commands:, 15 lines or fewer
+  tests/processes/text-client.test.ts > the text client, complete, through real processes and a real socket > after bo entered the Room and ada poked: do --as bo look begins since you last looked: and contains ada: score 2 → 3
+  modules/text/reply.test.ts > do prints the blocks that differ from what its profile last printed, and no others > a poke changes the status block and not the hall: the status is printed and the hall is not
 
 a scenario file plays a session and fails when an assertion is false or absent, and a file marked `ws` gives the same transcript through real processes · M1-17
 

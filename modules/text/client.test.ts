@@ -34,7 +34,7 @@ describe('the text client, one command a call, against a server in the same proc
   it('a name used twice is one traveler: its profile holds the session, and the hall names it once', async () => {
     const { threshold } = world();
     await threshold('do', '--as', 'ada', 'look');
-    const again = await threshold('do', '--as', 'ada', 'look');
+    const again = await threshold('look', '--as', 'ada');
     expect(again.code).toBe(0);
     expect(hall(again).split('ada')).toHaveLength(2);
   });
@@ -160,7 +160,7 @@ describe('a call that fails inside the text client: one line, exit code 2, and n
     await threshold('do', '--as', 'ada', 'look');
     chmodSync(join(home, 'ada.json'), 0o400);
 
-    const again = await threshold('do', '--as', 'ada', 'look');
+    const again = await threshold('look', '--as', 'ada');
     expect(again.code).toBe(0);
     expect(hall(again).split('ada')).toHaveLength(2);
   });
@@ -216,7 +216,7 @@ describe('threshold usage', () => {
     const reply = await threshold('usage');
     expect(reply.code).toBe(0);
     expect(reply.lines).toHaveLength(1);
-    expect(reply.lines[0]).toBe('used: do×3 (1 refused) · look×1 · median 3 lines');
+    expect(reply.lines[0]).toBe('used: do×3 (1 refused) · look×1 · median 2 lines');
   });
 
   it('says none in a home where nothing was called', async () => {

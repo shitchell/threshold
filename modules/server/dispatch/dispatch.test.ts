@@ -394,7 +394,7 @@ describe('through the text client, in the Game poke', () => {
     expect(reply.code).toBe(1);
     expect(reply.lines).toHaveLength(1);
     expect(reply.lines[0]).toMatch(/^No coins left\. · commands: /);
-    const look = await threshold('do', '--as', 'ada', 'look');
+    const look = await threshold('look', '--as', 'ada');
     expect(look.lines.join('\n')).toMatch(/\bscore 1\b/);
     expect(look.lines.join('\n')).toMatch(/\bcoins 1\b/);
   });
@@ -419,7 +419,7 @@ describe('through the text client, in the Game poke', () => {
     await threshold('do', '--as', 'bo', 'enter poke');
     await threshold('do', '--as', 'ada', 'poke');
     const reply = await threshold('do', '--as', 'bo', 'poke');
-    expect(reply.lines[0]).toBe('score 0 → 1');
+    expect(reply.lines).toContain('score 0 → 1');
   });
 
   it('the hub, whose Game declares no metric and writes none, shows no values', async () => {

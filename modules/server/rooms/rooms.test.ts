@@ -260,7 +260,7 @@ describe('a traveler enters to watch: the word watch after what they enter', () 
     expect(reply.code).toBe(1);
     expect(reply.lines).toHaveLength(1);
     expect(refusal).toContain('"extra"');
-    expect(refusal).toContain('only watch');
+    expect(refusal).toContain('did you mean watch?');
     expect(commands).toMatch(/enter <.+> \[watch\]$/);
     expect(hall(await threshold('look', '--as', 'cy'))).toMatch(/hub [A-Z]{4} · here: cy \(you\)/);
   });

@@ -1,37 +1,35 @@
-import type { ClientMessage } from '../../shared/wire';
-import { join } from '../join';
+import type { ServerMessage } from '../../shared/wire';
+import { join, missed } from '../join';
 import { UsageError, parse, type Io } from '../io';
-import { match, type Chosen } from '../match';
-import { commandsLine, eventLines, refusalWords, replyLines, viewerOf } from '../print';
+import { printJson, printReply } from '../print';
+import { send } from '../send';
 
-export const card = 'do [--as NAME] "<command>"    send one command as NAME (the first use of a name joins the hub); print what it changed, the view and the commands now';
-
-/** The stock commands that are a message of their own on the wire. Every other command is an `act`. Who enters asks to play, or with the word `watch` to watch. */
-const messages: Record<string, (seq: number, chosen: Chosen) => ClientMessage> = {
-  enter: (seq, { target = '', choice }) => ({ type: 'enter', seq, to: target, as: choice === 'watch' ? 'watch' : 'play' }),
-  leave: (seq) => ({ type: 'leave', seq }),
-};
+export const card = 'do [--as NAME] [-v] [--json] "<command>" …   send each command in order as NAME (a first use joins the hub), stop at the first refusal; print what happened, the blocks that changed (-v: all; --json: the wire messages) and the commands now';
 
 export default async function (args: string[], io: Io): Promise<number> {
-  const { options, rest } = parse(args, { options: ['--as', '--url'] });
-  const [line, more] = rest;
-  if (line === undefined || more !== undefined) throw new UsageError('threshold do [--as NAME] "<command>" — one command, in quotes when it has a space');
+  const { options, switches, rest } = parse(args, { options: ['--as', '--url'], switches: ['-v', '--json'] });
+  if (rest.length === 0) throw new UsageError('threshold do [--as NAME] [-v] [--json] "<command>" ["<command>" …] — each command in quotes when it has a space');
 
-  const session = await join(io, options);
+  const joined = await join(io, options);
   try {
-    const chosen = match(line, session.commands()?.commands ?? []);
-    if ('refused' in chosen) {
-      io.out(`${chosen.refused} · ${commandsLine(session.commands())}`);
-      return 1;
+    const before = missed(joined.session);
+    const since: ServerMessage[] = [];
+    let refusal: string | undefined;
+    for (const line of rest) {
+      const sent = await send(io, joined, line);
+      since.push(...sent.received);
+      refusal = sent.refusal;
+      if (refusal !== undefined) break;
     }
-    const { done, received } = await session.request((seq) => messages[chosen.name]?.(seq, chosen) ?? { type: 'act', seq, ...chosen });
-    if (!done.accepted) {
-      io.out(`${await refusalWords(done.reason, viewerOf(session))} · ${commandsLine(session.commands())}`);
-      return 1;
+
+    if (switches.has('--json')) {
+      printJson(io, [...before.filter((message) => message.type === 'event'), ...since]);
+      if (refusal !== undefined && since.at(-1)?.type !== 'done') io.err(refusal);
+    } else {
+      await printReply(io, joined, { missed: before, since, refusal, whole: switches.has('-v') });
     }
-    for (const printed of [...(await eventLines(received, viewerOf(session))), ...replyLines(session)]) io.out(printed);
-    return 0;
+    return refusal === undefined ? 0 : 1;
   } finally {
-    session.close();
+    joined.session.close();
   }
 }

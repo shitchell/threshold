@@ -1,6 +1,7 @@
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { Socket } from '../shared/client';
+import { parse as quantity } from '../shared/units';
 
 /** What a subcommand is given besides its words: where it prints, the home folder, and how it reaches a server. */
 export interface Io {
@@ -14,6 +15,10 @@ export interface Io {
   url: string | undefined;
   /** Opens a socket to the server at `url`. */
   open(url: string): Promise<Socket>;
+  /** What is typed, where anything is: `play` reads its lines. */
+  input?: NodeJS.ReadableStream | undefined;
+  /** The terminal, where the lines are typed at one and printed on it: `play` keeps its prompt there. */
+  screen?: NodeJS.WriteStream | undefined;
 }
 
 /** A subcommand is one file, `subcommands/<name>.ts`: its default export takes the words after its name and gives the exit code. */
@@ -65,4 +70,11 @@ export function parse<Option extends string, Switch extends string = never>(
 export function count(option: string, value: string): number {
   if (!/^\d+$/.test(value)) throw new UsageError(`${option} needs a whole number, and got ${JSON.stringify(value)}`);
   return Number(value);
+}
+
+/** A duration, as an option's value: its seconds. */
+export function seconds(option: string, value: string): number {
+  const found = quantity(value);
+  if (found?.dimension !== 'time') throw new UsageError(`${option} needs a duration such as 30s, and got ${JSON.stringify(value)}`);
+  return found.value;
 }
