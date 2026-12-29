@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-29 ~07:30 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 and M1-P1 proven; **M1-P2 running again** — the pause was lifted on 2026-12-29, manager 2 in `resume` mode)
+**Last updated**: 2026-12-29 ~15:03 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 and M1-P1 proven; **M1-P2 running** — manager 3 in `resume` mode, after the usage limit ended manager 2 at 10:23)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,18 +101,17 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **running — M1-P2, manager 2 (`resume`), launched 2026-12-29 07:30.** The owner's pause of 2026-12-27
-  12:56 (PLAN stop 10) was lifted on 2026-12-29: the top session relayed that he asked for the build to be resumed and
-  removed both pause files. Same machine (the laptop); the Pi lines of `.ai/HANDOFF.md` are not in force. No cap touched.
+- **Status**: **running — M1-P2, manager 3 (`resume`), launched 2026-12-29 15:03.** The pause of 2026-12-27 was lifted
+  on 2026-12-29 07:28 (manager 2). At 10:23 the platform's usage limit ended the PM, manager 2 and four workers in
+  mid-turn; the owner reset it at about 14:50 (relayed by the top session). By PLAN stop 5 as amended (6b30a61) that is
+  no handover and no counted dispatch: M1-P2 has handovers 0, needs-pm 0. Same machine (the laptop); no Pi limits.
 - **Phases proven**: 2 of 7 — M1-P0, M1-P1 (gate exit 3: P1 and P2 pass, 729 tests; P3 has no subject until M1-17).
-- **Tip**: `build/v0` — `dab8314` at the resume, the PM's resume commit on top (`git log -1`). M1-P2 at the resume: 1 of
-  7 chunks merged (M1-13; tool changes T1, T2); M1-16 reviewed, its merge conflicted, M1-16b owed; worktree `wt/M1-16`
-  kept (`.ai/progress/M1-P2.md` is the manager's live state).
-- **M1-P1** took four managers (two questions, both answered yes: tool changes T3 and T4; one ended on an API error,
-  handover 1), four tool changes and one `[cannot]` fix. Report: `.ai/reports/M1-P1.md`.
-- **Spend**: ≈406M for every subagent since 2026-12-26 09:35 (upper bound; depth 1, 52M, holds the top session's
-  agents too; managers 59M; workers 295M). M1-P2 so far ≈ 52M at depths 2–3 against PLAN's 119M. M1-P1 ≈ 220M against
-  120M: over half again, reported, no stop (PLAN stop 5). The PM's decisions are in `.ai/residue.md` C.
+- **Tip**: `build/v0` — `50f273c` at manager 3's launch, the PM's commit on top (`git log -1`). M1-P2 then: 2 of 7
+  chunks merged (M1-13, M1-16; tool changes T1–T4, the allowance used); M1-14 and M1-17 accepted in `wt/M1-14` and
+  `wt/M1-17`, their review 1 and breaker owed again (`## PM note 1` in `.ai/progress/M1-P2.md`, the manager's live state).
+- **M1-P1**: four managers (two questions, one API-error handover), four tool changes: `.ai/reports/M1-P1.md`.
+- **Spend**: ≈468M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 53M, managers 69M, workers 346M).
+  M1-P2 so far ≈ 113M of PLAN's 119M and will pass it; M1-P1 ≈ 220M of 120M. Reported, no stop. Decisions: `.ai/residue.md` C.
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
 
 ## Open decisions needing the human
