@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-27 ~13:05 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 and M1-P1 proven; **paused in M1-P2** by the owner's pause file — nothing is running)
+**Last updated**: 2026-12-29 ~07:30 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 and M1-P1 proven; **M1-P2 running again** — the pause was lifted on 2026-12-29, manager 2 in `resume` mode)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,12 +101,13 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **PAUSED at M1-P2** (the owner's pause, PLAN stop 10; file made 2026-12-27 12:56). Manager 1 returned
-  `paused`, the PM returned `paused`; no agent is running. **To resume: remove `$HOME/.cache/threshold-build/PAUSE`
-  and relaunch the PM**; its successor launches M1-P2's manager 2 in `resume` mode. Not a failure; no cap is touched.
+- **Status**: **running — M1-P2, manager 2 (`resume`), launched 2026-12-29 07:30.** The owner's pause of 2026-12-27
+  12:56 (PLAN stop 10) was lifted on 2026-12-29: the top session relayed that he asked for the build to be resumed and
+  removed both pause files. Same machine (the laptop); the Pi lines of `.ai/HANDOFF.md` are not in force. No cap touched.
 - **Phases proven**: 2 of 7 — M1-P0, M1-P1 (gate exit 3: P1 and P2 pass, 729 tests; P3 has no subject until M1-17).
-- **Tip**: `build/v0` — manager 1's pause commit `06f6af9`, the PM's on top (`git log -1`). M1-P2: 1 of 7 chunks merged
-  (M1-13; tool changes T1, T2); M1-16 reviewed, its merge conflicted, M1-16b owed; worktree `wt/M1-16` kept (`.ai/progress/M1-P2.md`).
+- **Tip**: `build/v0` — `dab8314` at the resume, the PM's resume commit on top (`git log -1`). M1-P2 at the resume: 1 of
+  7 chunks merged (M1-13; tool changes T1, T2); M1-16 reviewed, its merge conflicted, M1-16b owed; worktree `wt/M1-16`
+  kept (`.ai/progress/M1-P2.md` is the manager's live state).
 - **M1-P1** took four managers (two questions, both answered yes: tool changes T3 and T4; one ended on an API error,
   handover 1), four tool changes and one `[cannot]` fix. Report: `.ai/reports/M1-P1.md`.
 - **Spend**: ≈406M for every subagent since 2026-12-26 09:35 (upper bound; depth 1, 52M, holds the top session's
