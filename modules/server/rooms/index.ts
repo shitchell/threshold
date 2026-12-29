@@ -134,18 +134,19 @@ export class Rooms {
 
   /**
    * A traveler in the hub joins a Room: the action of their entry's unit. Gives how it is undone: then the Room and
-   * the hub hold who and what they held before it, in the order they came, neither has changed, and the store keeps
-   * what it kept of where the traveler is. The Room's things are kept as a copy, for a seat is set into the list the
-   * Room holds.
+   * the hub hold who they held before it, in the order they came, neither has changed, and the store keeps what it
+   * kept of where the traveler is. Of the Room's things the undoing takes the seat the joining set, out of the list
+   * the Room then holds, and nothing else: what the unit's other actions did to them the unit puts back itself,
+   * before it undoes the joining.
    */
   private join(traveler: Traveler, room: Room, presence: Presence, tx: Transaction): () => void {
     const { hub } = this;
     const key = `traveler/${traveler.name}`;
-    const was = { rev: room.rev, things: new Map(room.things), kept: tx.get(key), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
+    const was = { rev: room.rev, seated: room.things.has(traveler.name), kept: tx.get(key), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
     this.move(traveler, room, presence, tx);
     return () => {
       room.present.delete(traveler);
-      room.things = was.things;
+      if (!was.seated) room.things.delete(traveler.name);
       room.rev = was.rev;
       hub.present.clear();
       for (const [each, how] of was.hub.present) hub.present.set(each, how);

@@ -40,7 +40,7 @@ function realm(game: 'duel' | 'duel-arrival', ...names: string[]) {
   /** The values a traveler is shown as their own, by name. */
   const shown = (name: string): Record<string, unknown> =>
     Object.fromEntries(rooms.view(who(name)).blocks.flatMap((block) => (block.kind === 'status' ? (block as unknown as { values: { name: string; value: unknown }[] }).values.map(({ name: metric, value }) => [metric, value]) : [])));
-  return { room, store, who, waits, shown };
+  return { rooms, room, store, who, waits, shown };
 }
 
 /** What a unit said, in order. */
@@ -110,5 +110,60 @@ describe('what the world raises in a tick', () => {
     const fourth = tick(room, store, touches());
     expect(order(fourth)).toEqual(['ada touch', 'bo touch', 'cy touch']);
     expect(said(fourth[0])).toEqual(['ada touches']);
+  });
+});
+
+describe('a tick that runs away is undone whole', () => {
+  /**
+   * A Room of `duel` in which one follow-on is one too many, so that `call`, which raises `echo`, runs away; and a
+   * tick of it that holds an entry among acts. What arrives while a unit runs waits, and then runs together as the
+   * next unit: so `arriving` sends them as the tick's opening act, ada's `shoot`, ends. Gives how each of them ended.
+   */
+  function spun(...names: string[]) {
+    const made = realm('duel', ...names);
+    made.room.node.state.set('followOnBudget', 0);
+    const holding = (arriving: () => void): Unit[] => {
+      wait(made.room, { name: 'shoot', who: made.who('ada') }, arriving);
+      return tick(made.room, made.store).slice(1);
+    };
+    return { ...made, holding };
+  }
+
+  it('one tick that holds an act, an entry and an act that runs away leaves the Room, the hub and the store as they were before it', () => {
+    const { rooms, room, store, who, waits, shown, holding } = spun('ada', 'bo');
+    const cy: Traveler = { name: 'cy' };
+    rooms.arrive(cy);
+    /** What the Room shows ada and the hub shows cy, where cy is, and everything the store keeps. */
+    const held = () => ({ room: rooms.view(who('ada')), hub: rooms.view(cy), where: rooms.of(cy).code, kept: store.keys('').map((key) => [key, store.get(key)]) });
+    let before: ReturnType<typeof held> | undefined;
+    const units = holding(() => {
+      before = held();
+      waits('ada', 'grab');
+      rooms.enter(cy, room.code, 'play');
+      waits('ada', 'call');
+    });
+
+    expect(order(units)).toEqual(['ada grab', 'cy enter', 'ada call']);
+    expect(units.map((unit) => unit.refusal?.kind)).toEqual(['runaway', 'runaway', 'runaway']);
+    expect(shown('ada').score).toBeUndefined();
+    expect(rooms.of(cy)).not.toBe(room);
+    expect(held()).toEqual(before);
+  });
+
+  it('who sat in the Room before, and whose coming back such a tick undoes, finds what the Room kept for them when they next come in', () => {
+    const { rooms, room, store, who, waits, shown, holding } = spun('ada', 'bo', 'cy');
+    waits('cy', 'grab');
+    tick(room, store);
+    expect(rooms.leave(who('cy'))).toBeUndefined();
+    const units = holding(() => {
+      rooms.enter(who('cy'), room.code, 'play');
+      waits('ada', 'call');
+    });
+
+    expect(order(units)).toEqual(['cy enter', 'ada call']);
+    expect(units.map((unit) => unit.refusal?.kind)).toEqual(['runaway', 'runaway']);
+    expect(rooms.of(who('cy'))).not.toBe(room);
+    expect(rooms.enter(who('cy'), room.code, 'play')).toBeUndefined();
+    expect(shown('cy').score).toBe(1);
   });
 });
