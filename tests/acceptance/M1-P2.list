@@ -21,5 +21,6 @@ a scenario file plays a session and fails when an assertion is false or absent, 
   tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/wrong.scn: FAIL wrong.scn:5, what ada was shown, the path of the transcript and the --keep --until command
   tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/no-assert.scn: exit code 1, and so a folder with no scenario file
   tests/processes/run.test.ts > threshold run, through real processes and a real socket > run --ws tests/scenarios/: the file marked ws gives the same transcript through real processes, and the other is skipped
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/differs.scn, marked ws, on a Game that is not the same in a server process: every assertion holds both times, and it fails at the line whose transcript differs, exit code 1
 
 only a session's primary surface can act, and a private or sealed change reaches only whom it should · M1-18

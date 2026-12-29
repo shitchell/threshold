@@ -24,3 +24,4 @@
   tools/gate/scenarios.test.ts > C3: what threshold run printed over every scenario file > passes when it exits 0 with files played, none failed and none skipped
   tools/gate/scenarios.test.ts > P3: what threshold run --ws printed over the same files > passes when a file marked ws passed and none failed: files > 0, and the others are skipped
   tests/processes/run.test.ts > threshold run, through real processes and a real socket > run --ws tests/scenarios/: the file marked ws gives the same transcript through real processes, and the other is skipped
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/differs.scn, marked ws, on a Game that is not the same in a server process: every assertion holds both times, and it fails at the line whose transcript differs, exit code 1

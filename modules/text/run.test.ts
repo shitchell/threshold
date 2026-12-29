@@ -57,10 +57,10 @@ describe('threshold run: a scenario file plays a session and asserts on what eac
 
   it('a folder: every .scn file in it, a line for each, and the count of them', async () => {
     const reply = await run(['tests/fixtures/scn']);
-    expect(reply.lines.filter((line) => line.startsWith('FAIL')).map((line) => line.split(/\s+/)[1])).toEqual(['no-assert.scn', 'wrong.scn:5']);
-    expect(reply.lines.at(-1)).toMatch(/^2 files · 0 passed · 2 failed · 0 skipped · 1 asserts · median \d+ lines per command$/);
+    expect(reply.lines.filter((line) => line.startsWith('FAIL')).map((line) => line.split(/\s+/)[1])).toEqual(['differs.scn:7', 'no-assert.scn', 'wrong.scn:5']);
+    expect(reply.lines.at(-1)).toMatch(/^3 files · 0 passed · 3 failed · 0 skipped · 2 asserts · median \d+ lines per command$/);
     expect(reply.code).toBe(1);
-  });
+  }, 120_000);
 
   it('--ws plays only the files marked ws: another is skipped, and a run in which none passed exits 1', async () => {
     const reply = await run(['--ws', 'tests/scenarios/restart-forgets.scn']);

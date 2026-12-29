@@ -23,7 +23,7 @@ const codeOf = (reply: Reply) => / ([A-Z]{4}) · here:/.exec(reply.lines.join('\
 
 describe('threshold run, through real processes and a real socket', () => {
   const home = folder();
-  const got = {} as Record<'all' | 'none' | 'empty' | 'wrong' | 'ws', Reply>;
+  const got = {} as Record<'all' | 'none' | 'empty' | 'wrong' | 'ws' | 'differs', Reply>;
 
   beforeAll(() => {
     got.all = call(home, ['run', 'tests/scenarios/']);
@@ -31,6 +31,7 @@ describe('threshold run, through real processes and a real socket', () => {
     got.empty = call(home, ['run', folder()]);
     got.wrong = call(home, ['run', 'tests/fixtures/scn/wrong.scn']);
     got.ws = call(home, ['run', '--ws', 'tests/scenarios/']);
+    got.differs = call(home, ['run', 'tests/fixtures/scn/differs.scn']);
   }, 240_000);
 
   it('run tests/scenarios/: ok for each file with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0', () => {
@@ -64,6 +65,14 @@ describe('threshold run, through real processes and a real socket', () => {
       expect.stringMatching(/^2 files · 1 passed · 0 failed · 1 skipped · 12 asserts · /),
     ]);
     expect(got.ws.code).toBe(0);
+  });
+
+  it('run tests/fixtures/scn/differs.scn, marked ws, on a Game that is not the same in a server process: every assertion holds both times, and it fails at the line whose transcript differs, exit code 1', () => {
+    expect(got.differs.lines[0]).toMatch(/^FAIL differs\.scn:7\s+through real processes the transcript differs at its line 6: " {2}\| score 0 → 2" · in one process: " {2}\| score 0 → 1"$/);
+    expect(got.differs.lines[1]).toContain(`transcripts ${join(home, 'runs', 'differs.ws.txt')} · ${join(home, 'runs', 'differs.txt')} · reproduce: threshold run --keep --until 7 tests/fixtures/scn/differs.scn`);
+    expect(readFileSync(join(home, 'runs', 'differs.ws.txt'), 'utf8')).toContain('\n  ok   + score 0 →\n');
+    expect(got.differs.lines.at(-1)).toMatch(/^1 file · 0 passed · 1 failed · 0 skipped/);
+    expect(got.differs.code).toBe(1);
   });
 });
 

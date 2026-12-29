@@ -1,0 +1,8 @@
+# The Game two-faced gives two points for a poke in a server process and one anywhere else. Every assertion holds
+# both times, and the two transcripts differ: a file marked ws fails then.
+seed 7
+games hub tests/fixtures/scn/two-faced
+ws
+ada> enter two-faced
+ada> poke
+  + score 0 →
