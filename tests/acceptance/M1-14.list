@@ -1,0 +1,31 @@
+# The Check lines of M1-14, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+# The situation of all six: a server up with the fixture Game `chain`, and ada in a Room of it. The process tests start it with
+# `up --seed 7 --games hub --fixtures chain`; the others run the same server in process, through the same text client.
+
+`threshold do --as ada ping` → ping's line, then the follow-on's line, in that order
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > do --as ada ping: ping's line, then the follow-on's line, in that order, exit code 0
+  modules/server/dispatch/follow.test.ts > a follow-on runs after its cause, as a batch of its own > ping: the line of ping, then the line of the follow-on it raised, in that order
+
+`threshold do --as ada loop; echo $?` → told nothing happened; `1`; `threshold inspect log <code> --failed` shows the whole unit undone at the budget; a later `look` shows the same state, with one line counting a server warning
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > do --as ada loop; echo $?: told nothing happened, and the exit code is 1
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > inspect log <code> --failed: the whole unit of loop undone at the budget of 1000 follow-ons
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > a later look shows the same state — no score, the one coin — with one line counting one server notice more than before
+  modules/server/dispatch/follow.test.ts > a unit may run followOnBudget follow-ons, and one more undoes the whole unit > loop: refused with exit code 1 and told nothing happened; nothing of the unit is kept; the log and a server notice say so
+  modules/server/dispatch/follow.test.ts > a unit may run followOnBudget follow-ons, and one more undoes the whole unit > a unit that ran away keeps in the log its action and its first follow-on, which show the circle; running away again raises no second notice
+
+four `threshold do --as ada poke` → `threshold inspect log <code>` shows `win` raised exactly once, when score reached 3, and not again on the fourth
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > four pokes: inspect log <code> shows win raised exactly once, under the poke that brought the score to 3, and not under the fourth
+  modules/server/dispatch/follow.test.ts > a trigger raises when its test becomes true > win is raised exactly once, by the poke that brought the score to 3, and not again by the fourth
+
+`threshold do --as ada dare` (an action that returns `fx.ask`; only a fixture asks one in M1) → the question's lines, and the command list offers `yes` and `no`; `threshold do --as ada yes` → the line of the question's `yes` effects, and neither command is listed any more
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > do --as ada dare: the question's lines, and the command list offers yes and no
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > do --as ada yes: the line of the question's yes effects, and neither command is listed any more
+  modules/server/dispatch/follow.test.ts > a question is open until it is answered > dare: the lines of the question, and yes and no among the commands; yes: the line of its effects, and neither command any more
+
+`threshold do --as ada finish` → `RESOLVED — …` with its `because`; `threshold inspect room <code>` says `resolved`
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > do --as ada finish: RESOLVED — … with its because; inspect room <code> says resolved
+  modules/server/dispatch/follow.test.ts > resolve ends the Room, and its outcome stays readable > finish: RESOLVED with its because; inspect room says resolved; the Game takes no more actions and look still shows the result
+
+after that `finish`, `threshold do --as ada leave` empties the Room and it is gone; `threshold inspect room <code>` still prints the outcome, read from the list of ended Rooms
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > after that finish, leave empties the Room and it is gone; inspect room <code> still prints the outcome, read from the list of ended Rooms
+  modules/server/dispatch/follow.test.ts > resolve ends the Room, and its outcome stays readable > after finish, leave empties the Room and it is gone; inspect room still prints the outcome, from the list of ended Rooms

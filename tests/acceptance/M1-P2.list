@@ -8,6 +8,11 @@
   tests/processes/truth.test.ts > a server started without --dev, through real processes and a real socket > inspect room <code>; echo $?: refused in plain words that name --dev, and the exit code is 1
 
 a follow-on runs after its cause as its own batch, a trigger raises once, and a runaway chain undoes its whole unit · M1-14
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > do --as ada ping: ping's line, then the follow-on's line, in that order, exit code 0
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > four pokes: inspect log <code> shows win raised exactly once, under the poke that brought the score to 3, and not under the fourth
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > do --as ada loop; echo $?: told nothing happened, and the exit code is 1
+  tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > a later look shows the same state — no score, the one coin — with one line counting one server notice more than before
+  modules/server/dispatch/follow.test.ts > an entry is a unit whose action is the joining: one that runs away is undone with it > the Room and the hub are held as they were — who is there, in the order they came, and the count of units — the store keeps them in the hub, and the log keeps the unit as one that left nothing
 
 a command whose dry run is refused is not listed, and `look --all` lists it with the reason · M1-15
 

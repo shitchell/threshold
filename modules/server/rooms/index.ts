@@ -2,7 +2,7 @@ import type { Act, Command } from '../../shared/commands';
 import { joinCode } from '../../shared/ids';
 import type { Catalogue } from '../boot';
 import { ConfigError, setting } from '../config';
-import { actions, intake, seat, status, type Row, type Unit, type Waiting } from '../dispatch';
+import { actions, answers, intake, question, seat, status, type Asked, type Outcome, type Row, type Unit, type Waiting } from '../dispatch';
 import type { Loaded } from '../loader/judge';
 import { nearest } from '../loader/nearest';
 import { node, type Node } from '../node';
@@ -29,6 +29,12 @@ export interface Room {
   things: Map<string, Row>;
   /** The marks of what has applied once in this Room. */
   once: Set<string>;
+  /** The open question of each traveler who has one, by their name. */
+  asked: Map<string, Asked>;
+  /** How the Room ended, once it has. */
+  outcome: Outcome | undefined;
+  /** The triggers whose test is true now of each traveler, by their name: a trigger raises when its test becomes true. */
+  met: Map<string, Set<number>>;
   /** What has arrived for this Room and has not run yet, in the order it arrived. */
   readonly queue: Waiting[];
   /** The units that ran here, the latest last: how each ended, and how each of its effects did. */
@@ -47,6 +53,8 @@ export class Rooms {
   private readonly live = new Map<string, Room>();
   private readonly where = new Map<Traveler, Room>();
   private readonly places = new Map<string, Node>();
+  /** Told of each Room that ends, where somebody keeps them: the dev channel does. */
+  ended: (room: Room) => void = () => {};
 
   /** `random` is the Realm's generator: it draws each Room's join code and the seed of each Room's own generator. */
   constructor(
@@ -99,18 +107,54 @@ export class Rooms {
 
   /**
    * A traveler in the hub enters `to`: the code of a live Room, or the id of a Game — whose one Room they join, or,
-   * where the Game has many Rooms at once, a new Room. Gives why not, or nothing once they are there.
+   * where the Game has many Rooms at once, a new Room. Gives why not, or nothing once they are there. Their entry is a
+   * unit of that Room, and the joining is its action: after it the triggers whose test is true of them already raise,
+   * and `told` is given the unit where it did anything. A unit that is refused — it ran away — undoes the joining as
+   * it undoes everything else: they are in the hub as they were, and its refusal is why not.
    */
-  enter(traveler: Traveler, to: string, as: 'play' | 'watch'): Refusal | undefined {
+  enter(traveler: Traveler, to: string, as: 'play' | 'watch', told: (room: Room, unit: Unit) => void = () => {}): Refusal | undefined {
     const from = this.of(traveler);
     if (from !== this.hub) return { kind: 'no-such-command' };
-    return this.store.transaction((tx) => {
-      const room = this.live.get(to.toUpperCase()) ?? this.door(to, tx);
-      if ('kind' in room) return room;
-      if (room === from) return { kind: 'already-here' };
-      this.move(traveler, room, this.seat(room, as), tx);
-      return undefined;
-    });
+    const room = this.store.transaction((tx) => this.live.get(to.toUpperCase()) ?? this.door(to, tx));
+    if ('kind' in room) return room;
+    if (room === from) return { kind: 'already-here' };
+    let refusal: Refusal | undefined;
+    intake(
+      room,
+      { name: 'enter', who: traveler },
+      this.store,
+      (unit) => {
+        refusal = this.noted(room, unit).refusal;
+        if (unit.records.length > 0) told(room, unit);
+      },
+      (tx) => this.join(traveler, room, this.seat(room, as), tx),
+    );
+    return refusal;
+  }
+
+  /**
+   * A traveler in the hub joins a Room: the action of their entry's unit. Gives how it is undone: then the Room and
+   * the hub hold who and what they held before it, in the order they came, neither has changed, and the store keeps
+   * what it kept of where the traveler is. The Room's things are kept as a copy, for a seat is set into the list the
+   * Room holds.
+   */
+  private join(traveler: Traveler, room: Room, presence: Presence, tx: Transaction): () => void {
+    const { hub } = this;
+    const key = `traveler/${traveler.name}`;
+    const was = { rev: room.rev, things: new Map(room.things), kept: tx.get(key), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
+    this.move(traveler, room, presence, tx);
+    return () => {
+      room.present.delete(traveler);
+      room.things = was.things;
+      room.rev = was.rev;
+      hub.present.clear();
+      for (const [each, how] of was.hub.present) hub.present.set(each, how);
+      hub.asked = was.hub.asked;
+      hub.met = was.hub.met;
+      hub.rev = was.hub.rev;
+      this.where.set(traveler, hub);
+      tx.set(key, was.kept);
+    };
   }
 
   /** A traveler leaves the Room they are in and lands in the hub. Gives why not, or nothing once they are there. */
@@ -122,15 +166,28 @@ export class Rooms {
 
   /** Hands a traveler's act to their Room, where it waits its turn and runs as one unit; `ended` is told how that unit ended. */
   act(traveler: Traveler, act: Act, ended: (unit: Unit) => void): void {
-    intake(this.of(traveler), { ...act, who: traveler }, this.store, ended);
+    const room = this.of(traveler);
+    intake(room, { ...act, who: traveler }, this.store, (unit) => ended(this.noted(room, unit)));
+  }
+
+  /** A unit that ran past its follow-on budget is a bug of its Game: it is raised as a diagnostic, for every client to read — once for an action of a Game, however often it runs away. */
+  private noted(room: Room, unit: Unit): Unit {
+    if (unit.refusal?.kind === 'runaway') {
+      const message = `${unit.action} ran more than ${String(unit.refusal.budget)} follow-ons, and the whole unit was undone`;
+      const known = this.catalogue.diagnostics.entries().some((entry) => entry.code === 'runaway' && entry.game === room.game.id && entry.message === message);
+      const hint = `a rule raises an action whose rule raises it again: threshold inspect log ${room.code} --failed shows the unit`;
+      if (!known) this.catalogue.diagnostics.add({ level: 'error', game: room.game.id, code: 'runaway', message, hint });
+    }
+    return unit;
   }
 
   view(traveler: Traveler) {
     const room = this.of(traveler);
-    return { type: 'view' as const, rev: room.rev, blocks: [...room.spines.view(room, traveler), ...status(room, traveler)] };
+    const result = room.outcome === undefined ? [] : [{ kind: 'result', outcome: room.outcome }];
+    return { type: 'view' as const, rev: room.rev, blocks: [...room.spines.view(room, traveler), ...status(room, traveler), ...result, ...question(room, traveler)] };
   }
 
-  /** The spines' commands, then the Game's actions, then the stock ones: in the hub `enter`, with `watch` after it to enter as a watcher; `leave` anywhere else. */
+  /** The spines' commands, then the Game's actions, then the stock ones: `yes` and `no` while a question is open for this traveler; in the hub `enter`, with `watch` after it to enter as a watcher; `leave` anywhere else. */
   commands(traveler: Traveler) {
     const room = this.of(traveler);
     const doors = [...this.doors().filter((game) => game.accepted).map((game) => game.id), ...[...this.live.keys()].filter((code) => code !== this.hub.code)];
@@ -142,7 +199,7 @@ export class Rooms {
         { slot: 'choice', options: [{ id: 'watch' }], optional: true },
       ],
     };
-    const stock: Command[] = room === this.hub ? [enter] : [{ name: 'leave', label: 'leave', slots: [] }];
+    const stock: Command[] = [...answers(room, traveler), ...(room === this.hub ? [enter] : [{ name: 'leave', label: 'leave', slots: [] }])];
     return { type: 'commands' as const, rev: room.rev, commands: [...room.spines.commands(room, traveler), ...actions(room, traveler), ...stock] };
   }
 
@@ -180,6 +237,9 @@ export class Rooms {
       state: structuredClone(game.def?.state),
       things: new Map(),
       once: new Set(),
+      asked: new Map(),
+      outcome: undefined,
+      met: new Map(),
       queue: [],
       log: [],
       random: seeded(seed),
@@ -199,16 +259,19 @@ export class Rooms {
     return as === 'watch' || room.game.answers?.enter.answer === 'watch' || playing >= seats ? 'watching' : 'playing';
   }
 
-  /** Takes a traveler from the Room they are in to another. A Room kept until empty ends when its last traveler goes. */
+  /** Takes a traveler from the Room they are in to another: a question open for them there closes. A Room kept until empty ends when its last traveler goes. */
   private move(traveler: Traveler, to: Room, presence: Presence, tx: Transaction): void {
     const from = this.where.get(traveler);
     if (from !== undefined) {
       from.present.delete(traveler);
+      from.asked.delete(traveler.name);
+      from.met.delete(traveler.name);
       from.rev += 1;
       if (from.present.size === 0 && from.game.keep === 'until-empty' && from !== this.hub) {
         this.live.delete(from.code);
         tx.delete(`room/${from.code}`);
         for (const key of this.store.keys(`room/${from.code}/`)) tx.delete(key);
+        this.ended(from);
       }
     }
     to.present.set(traveler, presence);

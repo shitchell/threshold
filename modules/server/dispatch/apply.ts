@@ -18,6 +18,8 @@ export interface Ground {
   readonly names: { who: string; target: string };
   /** The ids of the things the action is about. */
   readonly about: { who: string; target: string };
+  /** The Game's own cues, by name. */
+  readonly cues: Readonly<Record<string, unknown>>;
 }
 
 /** What one effect is applied on: the ground of its batch, and the rule that returned the effect. */

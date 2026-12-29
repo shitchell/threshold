@@ -3,8 +3,8 @@ import { PROTOCOL, decode, encode, type ClientMessage, type Message, type Server
 import type { Catalogue } from './boot';
 import type { Clock } from './clock';
 import { setting, type Config } from './config';
-import { answer as truth, type Held } from './dev';
-import { events, type Unit } from './dispatch';
+import { answer as truth, holdFor, type Held } from './dev';
+import { answered, events, type Unit } from './dispatch';
 import { node, type Node } from './node';
 import { seeded } from './random';
 import { Rooms, type Refusal, type Room } from './rooms';
@@ -47,7 +47,7 @@ export class Server {
     this.realm = node({ id: 'lan', type: 'realm', tags: ['locked'] });
     for (const [name, value] of Object.entries(options.config)) this.realm.state.set(name, value);
     this.rooms = new Rooms(this.realm, options.catalogue, seeded(options.seed), options.store);
-    this.held = options.dev ? { rooms: this.rooms, clock: this.clock, seed: options.seed } : undefined;
+    this.held = options.dev ? holdFor(this.rooms, this.clock, options.seed) : undefined;
   }
 
   /** Takes one new connection: it says hello, is welcomed or told why not, and then its requests are answered. */
@@ -142,20 +142,20 @@ export class Server {
     switch (message.type) {
       case 'ping':
         return send({ type: 'done', re: message.seq, accepted: true });
-      case 'act': {
+      case 'act':
+      case 'answer': {
         const room = this.rooms.of(traveler);
-        return this.rooms.act(traveler, message, (unit) => {
+        return this.rooms.act(traveler, message.type === 'answer' ? answered(message) : message, (unit) => {
           this.tell(room, unit, connection);
           done(message.seq, unit.refusal);
         });
       }
       case 'enter':
-        return done(message.seq, this.rooms.enter(traveler, message.to, message.as));
+        return done(message.seq, this.rooms.enter(traveler, message.to, message.as, (room, unit) => this.tell(room, unit, connection)));
       case 'leave':
         return done(message.seq, this.rooms.leave(traveler));
       case 'door':
       case 'takeover':
-      case 'answer':
       case 'setting':
         return done(message.seq, { kind: 'not-built' });
       default:

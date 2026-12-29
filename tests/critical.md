@@ -52,8 +52,8 @@ changes no other paragraph. Until then the id is `—`.
 - negative: tests/processes/batch.test.ts > one act is one batch, through real processes and a real socket > the batch with the failed effect left nothing behind: look still shows score 1 and the one coin
 
 **a runaway chain undoes its whole unit** · M1-14
-- positive: —
-- negative: —
+- positive: tests/processes/chain.test.ts > follow-ons, triggers and the effects that end and ask, through real processes and a real socket: up --seed 7 --games hub --fixtures chain > a later look shows the same state — no score, the one coin — with one line counting one server notice more than before
+- negative: modules/server/dispatch/follow.test.ts > a unit may run followOnBudget follow-ons, and one more undoes the whole unit > a chain that ends at the budget is kept whole: with a budget of 1, ping and its one follow-on both stand, and no notice is raised
 
 **one primary per session, both checks** · M1-18
 - positive: —
