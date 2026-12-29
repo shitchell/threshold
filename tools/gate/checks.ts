@@ -13,6 +13,8 @@ export interface Result {
   /** The member's numbers, against its thresholds. */
   detail: string;
   failures: Failure[];
+  /** Set where every failure is printed under the member's line, and not the first three. */
+  every?: true;
 }
 
 export type Status = 'passed' | 'failed' | 'skipped';
@@ -91,20 +93,26 @@ export function excepted(text: string, member: string): string[] {
 /** How a file that could not be loaded is named. */
 const notLoaded = (file: string): string => `not loaded: ${file}`;
 
+/** How a failed test is named with what it said. */
+const red = (id: string, said: ReadonlyMap<string, string>): string => `red: ${id} · ${said.get(id) ?? ''}`;
+
 /** What a run that ended in an error says when its report names nothing red: a run is red whenever Vitest did not exit 0. */
 const unexplained = (run: TestRun): string[] =>
   run.exit !== 0 && run.broken.length === 0 && !run.tests.some((test) => test.status === 'failed')
     ? [`Vitest exited ${run.exit ?? 'on a signal'}, and its report names no failed test`]
     : [];
 
-/** C2: Vitest exited 0, none failed, some ran, no fewer ran than the baseline, and the skipped tests are exactly the excepted ones. */
-export function unit(run: TestRun, baseline: number, exceptions: string[]): Result {
+/**
+ * C2: Vitest exited 0, none failed, some ran, no fewer ran than the baseline, and the skipped tests are exactly the
+ * excepted ones. Given what each failed test said, it names a failed test as `gate test` prints it, with that.
+ */
+export function unit(run: TestRun, baseline: number, exceptions: string[], said?: ReadonlyMap<string, string>): Result {
   const ids = (status: Status): string[] => run.tests.filter((test) => test.status === status).map((test) => test.id);
   const [failed, skipped] = [ids('failed'), ids('skipped')];
   const ranCount = run.tests.length - skipped.length;
   const failures: Failure[] = [
     ...unexplained(run).map((what) => ({ what, rerun: 'pnpm test' })),
-    ...failed.map((id) => ({ what: id, rerun: rerunTest(id) })),
+    ...failed.map((id) => ({ what: said === undefined ? id : red(id, said), rerun: rerunTest(id) })),
     ...run.broken.map((file) => ({ what: notLoaded(file), rerun: `pnpm vitest run ${file.split(':')[0]}` })),
     ...skipped.filter((id) => !exceptions.includes(id)).map((id) => ({ what: `skipped, and no exception names it: ${id}`, rerun: rerunTest(id) })),
     ...exceptions.filter((id) => !skipped.includes(id)).map((id) => ({ what: `an exception names it, and it was not skipped: ${id}`, rerun: 'remove its entry from .ai/gate-exceptions.md' })),
@@ -124,11 +132,11 @@ export function unit(run: TestRun, baseline: number, exceptions: string[]): Resu
  * test ran, nothing is red and Vitest exited 0, and 1 otherwise.
  */
 export function tested(run: TestRun, said: ReadonlyMap<string, string>, seconds: number): { lines: string[]; exit: 0 | 1 } {
-  const red = run.tests.filter((test) => test.status === 'failed');
+  const failed = run.tests.filter((test) => test.status === 'failed');
   const ranCount = count(run.tests, (test) => test.status !== 'skipped');
-  const lines = [...red.map(({ id }) => `red: ${id} · ${said.get(id) ?? ''}`), ...run.broken.map(notLoaded), ...unexplained(run)];
+  const lines = [...failed.map(({ id }) => red(id, said)), ...run.broken.map(notLoaded), ...unexplained(run)];
   return {
-    lines: [...lines, `${red.length} red of ${ranCount} run · ${seconds.toFixed(1)} s`],
+    lines: [...lines, `${failed.length} red of ${ranCount} run · ${seconds.toFixed(1)} s`],
     exit: ranCount > 0 && lines.length === 0 && run.exit === 0 ? 0 : 1,
   };
 }
@@ -160,9 +168,12 @@ export function verdict(results: Result[]): { word: 'pass' | 'FAIL' | 'skipped';
   return skipped > 0 ? { word: 'skipped', exit: 3, failed, skipped } : { word: 'pass', exit: 0, failed, skipped };
 }
 
-/** A member's line — ending in the seconds it ran for, where it ran — then at most three of its failures, each with the command that reruns it. */
+/**
+ * A member's line — ending in the seconds it ran for, where it ran — then its failures, each with the command that
+ * reruns it: at most three of them, or every one where the result asks for that.
+ */
 export function report(id: string, result: Result, seconds?: number): string[] {
   const took = seconds === undefined ? '' : ` · ${seconds.toFixed(1)} s`;
   const line = `${id} ${names[id]}  ${result.state === 'fail' ? 'FAIL' : result.state}  ${result.detail}${took}`;
-  return [line, ...result.failures.slice(0, 3).map((failure) => `   → ${failure.what}   rerun: ${failure.rerun}`)];
+  return [line, ...result.failures.slice(0, result.every ? undefined : 3).map((failure) => `   → ${failure.what}   rerun: ${failure.rerun}`)];
 }

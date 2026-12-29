@@ -37,6 +37,8 @@ interface Ask {
   id: string;
   /** The home folder of the cold player, when one was given. */
   cold?: string;
+  /** Set by `gate member`: no other member runs, so none shares what this one runs. */
+  alone?: true;
 }
 
 /**
@@ -44,7 +46,7 @@ interface Ask {
  * running. P2 has no file: it is the lists of the phase, read after P1, which holds the run they read.
  */
 async function member(id: string, ask: Ask, subjects: Record<string, boolean>): Promise<Member> {
-  if (id === 'P2') return { id, after: ['P1'], run: () => acceptance(ask.id) };
+  if (id === 'P2') return { id, after: ['P1'], run: () => acceptance(ask.id, ask.alone) };
   const file = new URL(`./gate/members/${id}.ts`, import.meta.url);
   const standing = subject(id, subjects, existsSync(file));
   if (standing === 'none') return { id, run: { state: 'skipped-no-subject', detail: id === 'P4' ? 'its checker is not built' : 'switched off in tools/gate.subjects.json', failures: [] } };
@@ -53,18 +55,16 @@ async function member(id: string, ask: Ask, subjects: Record<string, boolean>): 
   return { id, after, run: () => run(ask) };
 }
 
-/** P2: the phase's list and, in the last phase of its milestone, the milestone's list too. It reads the report of C2's run, which P1 holds. */
-async function acceptance(phase: string): Promise<Result> {
+/**
+ * P2: the phase's list and, in the last phase of its milestone, the milestone's list too. It reads the report of C2's
+ * run, which P1 holds — or, asked for alone, of the run it makes.
+ */
+function acceptance(phase: string, alone?: true): Promise<Result> {
   const [milestone = '', number = ''] = phase.split('-P');
   const lists = existsSync(at('tests/acceptance')) ? readdirSync(at('tests/acceptance')) : [];
   const phases = lists.flatMap((file) => new RegExp(`^${milestone}-P(\\d+)\\.list$`).exec(file)?.[1] ?? []);
   const last = Math.max(...phases.map(Number)) === Number(number);
-  const proofs = await Promise.all([listed(`${phase}.list`), ...(last ? [listed(`${milestone}.list`)] : [])]);
-  return {
-    state: proofs.find((each) => each.state !== 'pass')?.state ?? 'pass',
-    detail: proofs.map((each) => each.detail).join(' · '),
-    failures: proofs.flatMap((each) => each.failures),
-  };
+  return listed([`${phase}.list`, ...(last ? [`${milestone}.list`] : [])], alone);
 }
 
 /** Raises the count C2 holds a later run to. It never lowers it, and a failed gate raises nothing. */
@@ -104,7 +104,7 @@ function test(words: string[]): number {
     return 2;
   }
   const started = Date.now();
-  const run = vitest(named, files) ?? { tests: [], broken: [noVitest.detail], exit: null, said: new Map<string, string>() };
+  const run = vitest(named, files) ?? { tests: [], broken: [noVitest.detail], exit: null, said: new Map<string, string>(), files: 0 };
   const { lines, exit } = tested(run, run.said, (Date.now() - started) / 1000);
   console.log(lines.join('\n'));
   return exit;
@@ -123,6 +123,8 @@ function subjectsOf(asked: string): Record<string, boolean> | undefined {
  * It is a report and never the gate: it takes no flag, raises no baseline and writes nothing in the tree, and no
  * Check line and no line of an acceptance list is met by it. C5 reads the list of a chunk and P2 the lists of a
  * phase, so each needs one named; P1 is C1–C4 and is asked for as those, and P4 runs only under `gate phase --cold`.
+ * Two things differ from the gate, which shares one run of every test among its members: C5 and P2 run only the
+ * test files their lists name, and say how many; and C2 prints every failure, a failed test with what it said.
  */
 async function alone(words: string[]): Promise<number> {
   const [id = '', named, ...more] = words;
@@ -134,7 +136,7 @@ async function alone(words: string[]): Promise<number> {
   }
   const subjects = subjectsOf(`member ${id}`);
   if (subjects === undefined) return 2;
-  const ended = await schedule([await member(id, { id: named ?? '' }, subjects)], { serial: true });
+  const ended = await schedule([await member(id, { id: named ?? '', alone: true }, subjects)], { serial: true });
   for (const { result, seconds } of ended) console.log(report(id, result, seconds).join('\n'));
   return verdict(ended.map(({ result }) => result)).exit;
 }

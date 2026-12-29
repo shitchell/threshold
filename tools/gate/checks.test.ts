@@ -134,6 +134,33 @@ describe('unit', () => {
     expect(result.state).toBe('fail');
     expect(result.failures[0]?.what).toContain('b.test.ts');
   });
+
+  describe('given what each failed test said', () => {
+    const said = new Map([['a.test.ts > group > red', 'expected 1 to be 2']]);
+
+    it('names a failed test and a file that did not load as gate test prints them, each with the command that reruns it', () => {
+      const run = ran({ 'a.test.ts > one': 'passed', 'a.test.ts > group > red': 'failed' }, ['b.test.ts: Cannot find module ./gone'], 1);
+      const result = unit(run, 0, [], said);
+      expect(result.failures).toEqual([
+        { what: 'red: a.test.ts > group > red · expected 1 to be 2', rerun: 'pnpm vitest run a.test.ts -t "group red"' },
+        { what: 'not loaded: b.test.ts: Cannot find module ./gone', rerun: 'pnpm vitest run b.test.ts' },
+      ]);
+      expect(result.failures.map((failure) => failure.what)).toEqual(tested(run, said, 1).lines.slice(0, -1));
+    });
+
+    it('names a run that ended in an error as gate test prints it', () => {
+      const run = ran({ 'a.test.ts > one': 'passed' }, [], 1);
+      expect(unit(run, 0, [], said).failures.map((failure) => failure.what)).toEqual(tested(run, said, 1).lines.slice(0, -1));
+      expect(unit(run, 0, [], said).failures).toHaveLength(1);
+    });
+
+    it('decides as it does without: the same state, the same numbers and as many failures', () => {
+      const run = ran({ 'a.test.ts > one': 'passed', 'a.test.ts > group > red': 'failed', 'a.test.ts > idle': 'skipped' }, [], 1);
+      const [named, plain] = [unit(run, 5, [], said), unit(run, 5, [])];
+      expect([named.state, named.detail, named.failures.length]).toEqual([plain.state, plain.detail, plain.failures.length]);
+      expect(named.state).toBe('fail');
+    });
+  });
 });
 
 describe('subject', () => {
@@ -208,6 +235,13 @@ describe('report', () => {
     expect(lines[1]).toContain('failure 1');
     expect(lines[1]).toContain('rerun: rerun 1');
     expect(lines.join('\n')).not.toContain('failure 4');
+  });
+
+  it('prints every failure of a result that asks for every one', () => {
+    const lines = report('C2', { ...many, every: true }, 2);
+    expect(lines).toHaveLength(6);
+    expect(lines[0]).toBe('C2 unit  FAIL  5 failed · 2.0 s');
+    expect(lines[5]).toBe('   → failure 5   rerun: rerun 5');
   });
 
   it('ends the line of a member that ran in its seconds, to one decimal', () => {

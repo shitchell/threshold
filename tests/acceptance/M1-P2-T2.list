@@ -1,9 +1,11 @@
 # The Check lines of M1-P2-T2: the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
 # Of (5), the tests prove all but its last clause: the red line `bite --by` records is the last line the member printed, which is the failure under its own line (the result file says so).
+# Of (1), M1-P2-T3 makes two things differ from the gate: C5 and P2 asked for alone end their numbers in ` · <n> test files run`, and C2 asked for alone prints every failure (M1-P2-T3.list).
 
 (1) `gate member <member id> [<chunk id or phase>]` runs that one member exactly as `gate chunk` or `gate phase` runs it — the same code, the same `tools/gate.subjects.json`, for C2 the same baseline — and writes to stdout the member's one line as the gate prints it, with its seconds, and under it, when the member fails, what the gate prints under a failing member (each failure and the command that reruns it); nothing else goes to stdout: no aggregate line and no progress line
-  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C1, C2 and C5 the line gate chunk prints for that member over the same tree, each ending in its seconds
-  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for P2 the line gate phase prints for it over the same tree, ending in its seconds
+  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C1 and C2 the line gate chunk prints for that member over the same tree, each ending in its seconds
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > prints for C5 the line gate chunk prints for it over the same tree, with the count of test files run before its seconds
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > prints for P2 the line gate phase prints for it over the same tree, both lists judged by one run, with the count of test files run before its seconds
   tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C4, where the tree switches it on, the one line of what the tree's text client accepted and refused, and exits 0
   tools/gate/member.test.ts > gate member > asked for a member that holds > prints that one line and nothing else, as output or as an error: no line of another member, no aggregate, no line as the member ends
   tools/gate/member.test.ts > gate member > asked for a member that tools/gate.subjects.json switches off > prints the line the gate prints for it, skipped-no-subject and no seconds, and nothing else
@@ -56,6 +58,6 @@ example: `gate member C4; echo $?` → one line `C4 load  pass  7 of 7 accepted 
   tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C4, where the tree switches it on, the one line of what the tree's text client accepted and refused, and exits 0
   tools/gate/member.test.ts > gate member > asked for a member that tools/gate.subjects.json switches off > prints the line the gate prints for it, skipped-no-subject and no seconds, and nothing else
   tools/gate/member.test.ts > gate member > asked for a member that tools/gate.subjects.json switches off > exits 3, with a chunk id after the member and with none
-  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C1, C2 and C5 the line gate chunk prints for that member over the same tree, each ending in its seconds
+  tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > prints for C5 the line gate chunk prints for it over the same tree, with the count of test files run before its seconds
   tools/gate/member.test.ts > gate member > asked for a member that holds > exits 0
   tools/gate/member.test.ts > gate member > asked for something it does not do > prints one line, the usage line, which names gate member, and exits 2, given a member id that does not exist

@@ -1,4 +1,4 @@
-import { chmodSync, cpSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, existsSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -12,6 +12,8 @@ const packaged = { 'package.json': '{ "private": true, "type": "module" }\n' };
 const seconds = / · \d+\.\d s$/;
 /** Lines with the seconds taken off each: what two calls over one tree must agree on. */
 const timeless = (lines: string[]): string[] => lines.map((line) => line.replace(seconds, ''));
+/** Those lines without the count of test files, which ends the line of a list that was asked for alone: what is left is the gate's line. */
+const uncounted = (lines: string[]): string[] => timeless(lines).map((line) => line.replace(/ · \d+ test files run$/, ''));
 
 /** What `gate chunk` or `gate phase` printed for one member: its line, and the failures under it. */
 function reported(gate: Printed, id: string): string[] {
@@ -72,6 +74,44 @@ const breaking = once(async () => {
   return { root, chunk, C1, C2, C4, C5 };
 });
 
+/**
+ * A tree with a test file that no list names: when it is loaded it adds a line to the file `LOADED` names, and then
+ * throws. Each call names a file of its own, which is there exactly where that call loaded the test file. The list
+ * `nowhere` names a test file nobody wrote, and a folder that holds every test file of the tree.
+ */
+const unnamed = once(async () => {
+  const root = committedTree({
+    ...packaged,
+    'src/unnamed.spec.ts': "import { appendFileSync } from 'node:fs';\n\nappendFileSync(process.env.LOADED ?? '', 'loaded\\n');\nthrow new Error('no list names this file');\n",
+    'tests/acceptance/nowhere.list': 'a test in a file nobody wrote\n  src/absent.spec.ts > is nowhere\n\na folder, where the file of the test goes\n  src > double > doubles a number\n',
+  });
+  const marks = emptyFolder();
+  const gate = (mark: string, ...args: string[]): Promise<Printed> => call('gate', args, { root, env: { LOADED: join(marks, mark) } });
+  const [chunk, C5, P2, nowhere] = await Promise.all([
+    gate('chunk', 'chunk', 'held'),
+    gate('C5', 'member', 'C5', 'held'),
+    gate('P2', 'member', 'P2', 'M9-P0'),
+    gate('nowhere', 'member', 'C5', 'nowhere'),
+  ]);
+  return { chunk, C5, P2, nowhere, loaded: (mark: string): boolean => existsSync(join(marks, mark)) };
+});
+
+/**
+ * A tree with four red tests and a test file that does not load. One of the red tests is the one the lists `held`
+ * and `M9-P0` name, for `double` triples here; the other three are in a file no list names.
+ */
+const reddened = once(async () => {
+  const root = committedTree({
+    ...packaged,
+    'src/double.ts': 'export const double = (n: number): number => n * 3;\n',
+    'src/five.spec.ts': "import { expect, it } from 'vitest';\n\nit.each([1, 2, 3])('is five, given %i', (n) => {\n  expect(n).toBe(5);\n});\n",
+    'src/unloaded.spec.ts': "throw new Error('it does not load');\n",
+  });
+  const gate = (...args: string[]): Promise<Printed> => call('gate', args, { root });
+  const [chunk, phase, C2, C5, P2] = await Promise.all([gate('chunk', 'held'), gate('phase', 'M9-P0'), gate('member', 'C2'), gate('member', 'C5', 'held'), gate('member', 'P2', 'M9-P0')]);
+  return { chunk, phase, C2, C5, P2 };
+});
+
 /** One cycle of `bite` whose check is `gate member C1`: the break is a type error in the one source file of the fixture tree. */
 const bitten = once(() =>
   call('bite', ['C1 types', '--in', 'src/double.ts', '--replace', 'n * 2', "'two'", '--by', `"${join(repository, 'bin/gate')}" member C1`], { root: committedTree(packaged) }),
@@ -121,22 +161,14 @@ afterAll(removeFolders);
 
 describe('gate member', () => {
   describe('asked for a member that holds', () => {
-    it('prints for C1, C2 and C5 the line gate chunk prints for that member over the same tree, each ending in its seconds', async () => {
+    it('prints for C1 and C2 the line gate chunk prints for that member over the same tree, each ending in its seconds', async () => {
       const ran = await holding();
       expect(ran.C1.out[0]).toContain('C1 types  pass  2 files · 0 errors');
       expect(ran.C2.out[0]).toContain('C2 unit  pass  3 run (baseline 1) · 0 failed · 0 skipped');
-      expect(ran.C5.out[0]).toContain('C5 proof  pass  2 of 2 lines of held.list have a passing test');
-      for (const id of ['C1', 'C2', 'C5'] as const) {
+      for (const id of ['C1', 'C2'] as const) {
         expect(timeless(ran[id].out)).toEqual(timeless(reported(ran.chunk, id)));
         expect(ran[id].out[0]).toMatch(seconds);
       }
-    }, 120_000);
-
-    it('prints for P2 the line gate phase prints for it over the same tree, ending in its seconds', async () => {
-      const ran = await holding();
-      expect(ran.P2.out[0]).toContain('P2 acceptance  pass  1 of 1 lines of M9-P0.list have a passing test');
-      expect(timeless(ran.P2.out)).toEqual(timeless(reported(ran.phase, 'P2')));
-      expect(ran.P2.out[0]).toMatch(seconds);
     }, 120_000);
 
     it('prints for C4, where the tree switches it on, the one line of what the tree\'s text client accepted and refused, and exits 0', async () => {
@@ -157,6 +189,106 @@ describe('gate member', () => {
     it('exits 0', async () => {
       const ran = await holding();
       expect([ran.C1.code, ran.C2.code, ran.C5.code, ran.P2.code]).toEqual([0, 0, 0, 0]);
+    }, 120_000);
+  });
+
+  describe('asked for C5 or P2, which makes a run of its own over the test files its lists name', () => {
+    it('prints for C5 the line gate chunk prints for it over the same tree, with the count of test files run before its seconds', async () => {
+      const ran = await holding();
+      expect(timeless(ran.C5.out)).toEqual(['C5 proof  pass  2 of 2 lines of held.list have a passing test · 1 test files run']);
+      expect(uncounted(ran.C5.out)).toEqual(timeless(reported(ran.chunk, 'C5')));
+      expect(ran.C5.out[0]).toMatch(seconds);
+      expect(ran.C5.code).toBe(0);
+    }, 120_000);
+
+    it('prints for P2 the line gate phase prints for it over the same tree, both lists judged by one run, with the count of test files run before its seconds', async () => {
+      const ran = await holding();
+      expect(timeless(ran.P2.out)).toEqual(['P2 acceptance  pass  1 of 1 lines of M9-P0.list have a passing test · 1 of 1 lines of M9.list have a passing test · 1 test files run']);
+      expect(uncounted(ran.P2.out)).toEqual(timeless(reported(ran.phase, 'P2')));
+      expect(ran.P2.out[0]).toMatch(seconds);
+      expect(ran.P2.code).toBe(0);
+    }, 120_000);
+
+    it('does not run a test file that no id of the list names: one that throws when it is loaded is not loaded, and C5 and P2 pass and exit 0', async () => {
+      const ran = await unnamed();
+      expect([ran.loaded('C5'), ran.loaded('P2')]).toEqual([false, false]);
+      expect(timeless(ran.C5.lines)).toEqual(['C5 proof  pass  2 of 2 lines of held.list have a passing test · 1 test files run']);
+      expect(timeless(ran.P2.lines)).toEqual(['P2 acceptance  pass  1 of 1 lines of M9-P0.list have a passing test · 1 of 1 lines of M9.list have a passing test · 1 test files run']);
+      expect([ran.C5.code, ran.P2.code]).toEqual([0, 0]);
+    }, 120_000);
+
+    it('leaves gate chunk as it was: over that tree it loads the file and fails at C2 and nowhere else, and its C5 line passes with no count of test files', async () => {
+      const ran = await unnamed();
+      expect(ran.loaded('chunk')).toBe(true);
+      expect(reported(ran.chunk, 'C2')[0]).toContain('C2 unit  FAIL  3 run (baseline 1) · 1 failed · 0 skipped');
+      expect(reported(ran.chunk, 'C2')[1]).toContain('not loaded: src/unnamed.spec.ts: no list names this file');
+      expect(timeless(reported(ran.chunk, 'C5'))).toEqual(['C5 proof  pass  2 of 2 lines of held.list have a passing test']);
+      expect(ran.chunk.out.at(-1)).toBe('gate chunk held: FAIL · 1 of 5 failed · 2 skipped');
+      expect(ran.chunk.code).toBe(1);
+    }, 120_000);
+
+    it('fails the line whose id names a file nobody wrote, or a folder, and runs no test file for it', async () => {
+      const ran = await unnamed();
+      expect(timeless(ran.nowhere.lines)).toEqual([
+        'C5 proof  FAIL  0 of 2 lines of nowhere.list have a passing test · 0 test files run',
+        '   → src/absent.spec.ts > is nowhere is not a test that ran   rerun: pnpm vitest run src/absent.spec.ts',
+        '   → src > double > doubles a number is not a test that ran   rerun: pnpm vitest run src',
+      ]);
+      expect(ran.loaded('nowhere')).toBe(false);
+      expect(ran.nowhere.code).toBe(1);
+    }, 120_000);
+
+    it('fails the line whose id names no test in its file, with the line gate chunk prints for it but for the count', async () => {
+      const ran = await breaking();
+      expect(timeless(ran.C5.out)[0]).toBe('C5 proof  FAIL  1 of 2 lines of ghost.list have a passing test · 1 test files run');
+      expect(ran.C5.out[1]).toContain('src/double.spec.ts > double > a test nobody wrote is not a test that ran');
+      expect(uncounted(ran.C5.out)).toEqual(timeless(reported(ran.chunk, 'C5')));
+    }, 120_000);
+
+    it('prints the FAIL line of C5 first where a test its list names is red, then that test and the command that reruns it, and exits 1', async () => {
+      const { C5 } = await reddened();
+      expect(timeless(C5.lines)).toEqual([
+        'C5 proof  FAIL  1 of 2 lines of held.list have a passing test · 1 test files run',
+        '   → src/double.spec.ts > double > doubles a number failed   rerun: pnpm vitest run src/double.spec.ts -t "double doubles a number"',
+      ]);
+      expect(C5.code).toBe(1);
+    }, 120_000);
+
+    it('judges each line under that red test as the gate does: the lines gate chunk prints for C5 and gate phase for P2, but for the count', async () => {
+      const ran = await reddened();
+      expect(uncounted(ran.C5.out)).toEqual(timeless(reported(ran.chunk, 'C5')));
+      expect(timeless(ran.P2.out)[0]).toBe('P2 acceptance  FAIL  0 of 1 lines of M9-P0.list have a passing test · 1 of 1 lines of M9.list have a passing test · 1 test files run');
+      expect(uncounted(ran.P2.out)).toEqual(timeless(reported(ran.phase, 'P2')));
+      expect(ran.P2.code).toBe(1);
+    }, 120_000);
+  });
+
+  describe('asked for C2 when more than three of its tests are red', () => {
+    it('prints under its FAIL line one line for every red test, named as gate test names it, with what it said, and the command that reruns it', async () => {
+      const { C2 } = await reddened();
+      expect(C2.out[0]).toContain('C2 unit  FAIL  6 run (baseline 1) · 5 failed · 0 skipped');
+      expect(C2.out.filter((line) => line.startsWith('   → red: ')).sort()).toEqual([
+        '   → red: src/double.spec.ts > double > doubles a number · expected 12 to be 8   rerun: pnpm vitest run src/double.spec.ts -t "double doubles a number"',
+        '   → red: src/five.spec.ts > is five, given 1 · expected 1 to be 5   rerun: pnpm vitest run src/five.spec.ts -t "is five, given 1"',
+        '   → red: src/five.spec.ts > is five, given 2 · expected 2 to be 5   rerun: pnpm vitest run src/five.spec.ts -t "is five, given 2"',
+        '   → red: src/five.spec.ts > is five, given 3 · expected 3 to be 5   rerun: pnpm vitest run src/five.spec.ts -t "is five, given 3"',
+      ]);
+    }, 120_000);
+
+    it('prints one line for the file that did not load as well, and nothing else: five lines under its own, and it exits 1', async () => {
+      const { C2 } = await reddened();
+      expect(C2.out.filter((line) => line.startsWith('   → not loaded: src/unloaded.spec.ts: it does not load   rerun: '))).toHaveLength(1);
+      expect(C2.out).toHaveLength(6);
+      expect(C2.lines).toEqual(C2.out);
+      expect(C2.code).toBe(1);
+    }, 120_000);
+
+    it('leaves gate chunk as it was: over the same tree it prints the same C2 line, and under it three failures, each a test id with no red: before it', async () => {
+      const ran = await reddened();
+      const gates = reported(ran.chunk, 'C2');
+      expect(timeless(gates)[0]).toBe(timeless(ran.C2.out)[0]);
+      expect(gates).toHaveLength(4);
+      for (const line of gates.slice(1)) expect(line).toMatch(/^   → src\/\w+\.spec\.ts > .*   rerun: pnpm vitest run src\//);
     }, 120_000);
   });
 
@@ -191,7 +323,7 @@ describe('gate member', () => {
       expect(ran.C5.out[1]).toContain('src/double.spec.ts > double > a test nobody wrote is not a test that ran   rerun: pnpm vitest run src/double.spec.ts');
       for (const id of ['C1', 'C2', 'C5'] as const) {
         expect(ran[id].out).toHaveLength(2);
-        expect(timeless(ran[id].out)).toEqual(timeless(reported(ran.chunk, id)));
+        expect(uncounted(ran[id].out)).toEqual(timeless(reported(ran.chunk, id)));
         expect(ran[id].lines).toEqual(ran[id].out);
       }
     }, 120_000);
@@ -236,6 +368,13 @@ describe('gate member', () => {
       expect(reply?.lines).toHaveLength(1);
       expect(reply?.lines[0]).toMatch(/^usage: gate chunk .* · gate member <member id> \[<chunk id or phase>\] · /);
       expect(reply?.code).toBe(2);
+    }, 60_000);
+
+    it('prints the usage line whole, in which gate member takes a member id and a chunk id or phase, and no other word', async () => {
+      const reply = (await misused())[0];
+      expect(reply?.lines[0]).toBe(
+        "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate friction <phase> · gate test <file or folder…> [-t '<part of a test name>']",
+      );
     }, 60_000);
 
     it('exits 2 with one line that names the missing file, as the gate does, in a tree that has no tools/gate.subjects.json', async () => {
