@@ -20,7 +20,8 @@ interface Line {
   /** How deep it stands: 1 in the unit's own list, 2 in a group there, and so on. */
   depth: number;
   effect: string;
-  outcome: Recorded['outcome'];
+  /** How it ended; `undone` where it applied and was undone with its follow-on, which failed. */
+  outcome: Recorded['outcome'] | 'undone';
   reason: string;
   rule: string;
   data: Record<string, unknown>;
@@ -29,11 +30,11 @@ interface Line {
 
 /** The effects of a list as lines, each group's own under it. With `failed`, only those that did not apply, and the groups that hold one. */
 function lines(records: Recorded[], under: string, depth: number, failed: boolean): Line[] {
-  return records.flatMap(({ effect, outcome, reason, rule, data, only, group = [] }, at) => {
+  return records.flatMap(({ effect, outcome, reason, rule, data, only, undone, group = [] }, at) => {
     const id = `${under}.${at + 1}`;
     const inner = lines(group, id, depth + 1, failed);
     if (failed && outcome === 'applied' && inner.length === 0) return [];
-    return [{ id, depth, effect, outcome, reason, rule, data, ...(only === undefined ? {} : { only }) }, ...inner];
+    return [{ id, depth, effect, outcome: undone ? 'undone' : outcome, reason, rule, data, ...(only === undefined ? {} : { only }) }, ...inner];
   });
 }
 

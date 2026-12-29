@@ -15,8 +15,9 @@ function what({ effect, data }: Line): string {
   return [effect, ...Object.entries(data).flatMap(([key, value]) => (key === 'from' || key === 'to' ? [] : [word(key, value)]))].join(' ');
 }
 
-/** Why a unit was refused: the kind of refusal and what it carries, the reason of the effect that failed, and the Game's own wording where it gave one. */
+/** Why a unit was refused: the kind of refusal and what it carries, the reason of the effect that failed, and the Game's own wording where it gave one. Of a unit that ran past its follow-on budget: that all of it was undone, and at what budget. */
 function why({ kind, data, words, ...carried }: NonNullable<Unit['refusal']>): string {
+  if (kind === 'runaway') return `runaway · the whole unit undone at the budget of ${String(carried.budget)} follow-ons`;
   return [kind, ...Object.values(carried).map(String), ...(data?.reason === undefined ? [] : [String(data.reason)]), ...(words === undefined ? [] : [JSON.stringify(words)])].join(' ');
 }
 

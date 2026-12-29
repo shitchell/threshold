@@ -1,23 +1,37 @@
 import type { Room } from '../../rooms';
 import type { Question } from '..';
 
-/** A Room as it is held: its code and Game, its count of committed units, how it stands, and each traveler in it with the values the Room keeps for them. */
-export function roomTruth(room: Room, seed: number) {
+/**
+ * A Room as it is held: its code and Game, its count of committed units, how it stands and, once it has resolved, its
+ * outcome; and each traveler in it with what the Room keeps for them — their values, where they are, their marks. Of a
+ * Room that has ended: everyone who had a seat in it.
+ */
+export function roomTruth(room: Room, seed: number, ended = false) {
+  const kept = (name: string) => {
+    const row = room.things.get(name);
+    return { values: row?.values ?? {}, ...(row?.at === undefined ? {} : { at: row.at }), ...(row?.marks === undefined ? {} : { marks: row.marks.map(({ visual }) => visual) }) };
+  };
+  const here = [...room.present].map(([traveler, presence]) => ({ name: traveler.name, presence: presence as string, ...kept(traveler.name) }));
+  const gone = [...room.things.values()].filter((row) => row.kind === 'traveler').map((row) => ({ name: row.name, presence: 'gone', ...kept(row.id) }));
   return {
     code: room.code,
     game: room.game.id,
     rev: room.rev,
-    status: 'playing',
+    status: room.outcome === undefined ? 'playing' : 'resolved',
     seed,
-    travelers: [...room.present].map(([traveler, presence]) => ({ name: traveler.name, presence, values: room.things.get(traveler.name)?.values ?? {} })),
+    travelers: ended ? gone : here,
+    ...(room.outcome === undefined ? {} : { outcome: room.outcome }),
+    ...(ended ? { ended: true } : {}),
   };
 }
 
-/** `room`: one live Room, by its join code. */
-const room: Question = ({ code = '' }, { rooms, seed }) => {
-  const found = rooms.byCode(code);
-  if (found === undefined) return { refusal: { kind: 'no-such-room', word: code, known: rooms.all().map((each) => `${each.code} ${each.game.id}`) } };
-  return { data: roomTruth(found, seed) };
+/** `room`: one Room, by its join code: the live one, or else the latest that ended with that code. */
+const room: Question = ({ code = '' }, { rooms, seed, gone }) => {
+  const live = rooms.byCode(code);
+  if (live !== undefined) return { data: roomTruth(live, seed) };
+  const ended = [...gone].reverse().find((each) => each.code === code.toUpperCase());
+  if (ended !== undefined) return { data: roomTruth(ended, seed, true) };
+  return { refusal: { kind: 'no-such-room', word: code, known: rooms.all().map((each) => `${each.code} ${each.game.id}`) } };
 };
 
 export default room;

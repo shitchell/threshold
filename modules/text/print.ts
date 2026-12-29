@@ -36,14 +36,20 @@ interface Piece {
 
 const hash = (held: unknown) => createHash('sha256').update(JSON.stringify(held)).digest('hex').slice(0, 16);
 
-/** What a session is shown, piece by piece, in order: the count of diagnostics, then each block of its view — a block is known by its kind, and by its place among the blocks of that kind. */
-function pieces({ session, viewer }: Joined): Piece[] {
+/**
+ * What a session is shown, piece by piece, in order: the count of diagnostics, then each block of its view — a block is
+ * known by its kind, and by its place among the blocks of that kind. A kind with no layout here is laid out by its words
+ * in `shared/words`, under `block/<kind>`.
+ */
+async function pieces({ session, viewer }: Joined): Promise<Piece[]> {
   const counted = new Map<string, number>();
-  const blocks = (session.view()?.blocks ?? []).map((block) => {
+  const blocks: Piece[] = [];
+  for (const block of session.view()?.blocks ?? []) {
     const nth = (counted.get(block.kind) ?? 0) + 1;
     counted.set(block.kind, nth);
-    return { key: `${block.kind}#${nth}`, hash: hash(block), lines: layouts[block.kind]?.(block, viewer.name) ?? [`(a ${block.kind} block, which this client cannot print)`] };
-  });
+    const lines = layouts[block.kind]?.(block, viewer.name) ?? (await say('block', block.kind, block, viewer).catch(() => [`(a ${block.kind} block, which this client cannot print)`]));
+    blocks.push({ key: `${block.kind}#${nth}`, hash: hash(block), lines });
+  }
   const diagnostics = session.welcome.diagnostics;
   return [...(diagnostics === 0 ? [] : [{ key: 'notice', hash: hash(diagnostics), lines: noticeLines(diagnostics) }]), ...blocks];
 }
@@ -52,8 +58,8 @@ function pieces({ session, viewer }: Joined): Piece[] {
  * The view, as the lines to print now: every block where it is asked for `whole`, and otherwise only the blocks that
  * differ from what this name's profile last printed. What it gives is then what the profile last printed.
  */
-export function viewLines(io: Io, joined: Joined, whole: boolean): string[] {
-  const shown = pieces(joined);
+export async function viewLines(io: Io, joined: Joined, whole: boolean): Promise<string[]> {
+  const shown = await pieces(joined);
   const profile = readProfile(io.home, joined.name);
   const kept = profile.servers[joined.url];
   const last = kept?.printed ?? {};
@@ -90,12 +96,12 @@ const refusals: Record<string, (reason: Record<string, unknown>) => string> = {
   'effect-not-built': ({ effect }) => `this server cannot apply the effect ${effect} yet`,
 };
 
-/** Why the server refused, in words: the Game's own where it gave any; for an effect that failed, what that effect says. */
+/** Why the server refused, in words: the Game's own where it gave any; for an effect that failed, what that effect says; for a kind with no words here, its words in `shared/words`, under `refusal/<kind>`. */
 export async function refusalWords(reason: ({ kind: string; words?: string | undefined } & Record<string, unknown>) | undefined, viewer: Viewer): Promise<string> {
   if (reason === undefined) return 'refused';
   if (reason.words !== undefined) return reason.words;
   if (reason.kind === 'effect') return (await say('effect', String(reason.effect), reason.data, viewer)).join(' ');
-  return refusals[reason.kind]?.(reason) ?? `refused: ${reason.kind}`;
+  return refusals[reason.kind]?.(reason) ?? (await say('refusal', reason.kind, reason, viewer).catch(() => [`refused: ${reason.kind}`])).join(' ');
 }
 
 /** What one reply says, besides the view and the commands. */
@@ -118,7 +124,7 @@ export async function printReply(io: Io, joined: Joined, said: Said): Promise<vo
   const backlog = await say('reply', 'backlog', { events: await eventLines(said.missed, joined.viewer) }, joined.viewer);
   const events = await eventLines(said.since, joined.viewer);
   const commands = commandsLine(joined.session.commands());
-  const ending = said.refusal === undefined ? [...viewLines(io, joined, said.whole), commands] : [`${said.refusal} · ${commands}`];
+  const ending = said.refusal === undefined ? [...(await viewLines(io, joined, said.whole)), commands] : [`${said.refusal} · ${commands}`];
   for (const line of [...backlog, ...events, ...ending]) io.out(line);
 }
 

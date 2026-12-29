@@ -2,23 +2,20 @@ import type { Command } from '../../shared/commands';
 import type { Block } from '../../shared/view';
 import type { Refusal, Room } from '../rooms';
 import type { Traveler } from '../sessions';
-import type { Input, Raised } from '../spines';
+import type { Input } from '../spines';
+import { ofSpine, type Action, type Rule } from './action';
 import { applied } from './apply';
 import { context, type About, type Context } from './context';
 import { roomMetrics } from './metrics';
+import { answering } from './question';
 import { decider, failed, type Recorded } from './records';
-import { here } from './table';
-
-/** A rule of a Game: the frozen context in, and out a list of effects, or for a `when` yes or no. */
-type Rule = (c: Context) => unknown;
+import { here, holding } from './table';
 
 /** One batch as it ended: applied whole, or not at all and why. */
 export interface Batched {
   refusal?: Refusal;
   records: Recorded[];
 }
-
-const text = (value: unknown) => (typeof value === 'string' ? value : undefined);
 
 function contextOf(room: Room, about: About): Context {
   return context(room, here(room).flatMap((id) => room.things.get(id) ?? []), about);
@@ -68,18 +65,23 @@ function actionOf(room: Room, name: string) {
 }
 
 /**
- * The gate: what an input is, as the actions it raises, or why it is refused. A spine's input is what the spine says.
- * Anything else is one of the Game's actions, taken from a traveler who plays, while its `when` holds.
+ * The gate: what an input is, as the actions it raises, or why it is refused. An answer to the traveler's open
+ * question is that; a spine's input is what the spine says. Anything else is one of the Game's actions, taken from a
+ * traveler who plays in a Room that has not ended, while its `when` holds.
  */
-export function gate(room: Room, input: Input): { raised: Raised[]; rule?: Rule } | { refusal: Refusal } {
+export function gate(room: Room, input: Input): { actions: Action[] } | { refusal: Refusal } {
+  const answer = answering(room, input);
+  if (answer !== undefined) return { actions: [answer] };
   const spines = room.spines.handle(room, input);
-  if (spines !== undefined) return { raised: spines };
+  if (spines !== undefined) return { actions: spines.map((raised) => ofSpine(room, raised)) };
   const action = actionOf(room, input.name);
-  if (action === undefined || room.present.get(input.who) !== 'playing') return { refusal: { kind: 'no-such-command' } };
-  if (!holds(action.when, contextOf(room, { who: input.who.name }))) {
+  if (action === undefined || room.outcome !== undefined || room.present.get(input.who) !== 'playing') return { refusal: { kind: 'no-such-command' } };
+  const about = { who: input.who.name, target: input.target, choice: input.choice };
+  if (!holds(action.when, contextOf(room, about))) {
     return { refusal: { kind: 'not-now', command: input.name, ...(action.refusal === undefined ? {} : { words: action.refusal }) } };
   }
-  return { raised: [{ name: input.name, who: input.who, data: { target: input.target, choice: input.choice } }], rule: action.do as Rule };
+  const raised = { name: input.name, who: input.who, data: { target: input.target, choice: input.choice } };
+  return { actions: [{ name: input.name, about, raised, answers: [{ label: `actions.${input.name}`, rule: action.do as Rule }] }] };
 }
 
 /** Why a batch that failed is refused: what the effect that stopped it says. */
@@ -91,36 +93,39 @@ function refusalOf(stopped: Recorded, action: string): Refusal {
 }
 
 /**
- * One action as one batch. Judge: the spine's own behaviour and then the Game's rule, both given the frozen context
- * of the Room as it is. Apply: every effect in order, on a copy of what the Room holds. Commit: where no effect
- * failed the copy becomes what the Room holds, and otherwise the Room is as it was. Whatever is thrown on the way —
- * a rule is the Game's code — refuses this batch, and nothing else ends with it.
+ * One action as one batch. Judge: the spine's own behaviour and then each rule that answers the action, all given
+ * the frozen context of the Room as it is. Apply: every effect in order, on a copy of what the Room holds. Commit:
+ * where no effect failed the copy becomes what the Room holds, and otherwise the Room is as it was. Whatever is
+ * thrown on the way — a rule is the Game's code — refuses this batch, and nothing else ends with it.
  */
-export function batch(room: Room, action: Raised, rule: Rule | undefined): Batched {
+export function batch(room: Room, action: Action): Batched {
   try {
-    const c = contextOf(room, { who: action.who?.name, target: text(action.data?.target), choice: text(action.data?.choice) });
-    const own = room.spines.own(room, action);
-    const ruled = rule === undefined ? undefined : answer(rule, c);
+    const c = contextOf(room, action.about);
+    const lists = [
+      { label: `own.${action.name}`, effects: room.spines.own(room, action.raised) as unknown },
+      ...action.answers.map(({ label, rule, effects }) => ({ label, effects: rule === undefined ? effects : answer(rule, c) })),
+    ];
 
-    const held = structuredClone({ state: room.state, things: room.things, once: room.once });
-    const ground = { held, metrics: roomMetrics(room.game.def?.metrics), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id } };
-    const records = applied(own, ground, `own.${action.name}`);
-    if (rule !== undefined && !records.some(failed)) records.push(...applied(ruled, ground, `actions.${action.name}`));
+    const held = holding(room);
+    if (action.closes !== undefined) held.asked.delete(action.closes);
+    const ground = { held, metrics: roomMetrics(room.game.def?.metrics), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
+    const records: Recorded[] = [];
+    for (const { label, effects } of lists) {
+      if (!records.some(failed)) records.push(...applied(effects, ground, label));
+    }
 
     const stopped = records.find(failed);
     if (stopped !== undefined) return { refusal: refusalOf(stopped, action.name), records };
-    room.state = held.state;
-    room.things = held.things;
-    room.once = held.once;
+    Object.assign(room, held);
     return { records };
   } catch (thrown) {
     return { refusal: { kind: 'rule-broke', action: action.name, message: worded(thrown) }, records: [] };
   }
 }
 
-/** The Game's actions as commands, each by its key: those a traveler who plays may take now, because its `when` holds. */
+/** The Game's actions as commands, each by its key: those a traveler who plays may take now, because its `when` holds. A Room that has ended takes none. */
 export function actions(room: Room, traveler: Traveler): Command[] {
-  if (room.present.get(traveler) !== 'playing') return [];
+  if (room.present.get(traveler) !== 'playing' || room.outcome !== undefined) return [];
   const c = contextOf(room, { who: traveler.name });
   return Object.entries(room.game.def?.actions ?? {}).flatMap(([name, action]) => (holds(action.when, c) ? [{ name, label: name, slots: [] }] : []));
 }

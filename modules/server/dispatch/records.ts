@@ -17,6 +17,8 @@ export interface Recorded extends Ended {
   only?: string;
   /** For an effect that holds a group: how each effect of the group ended, as far as the group went. */
   group?: Recorded[];
+  /** It applied, and was undone with the follow-on it was part of, which failed. */
+  undone?: true;
 }
 
 export const failed = (record: Recorded) => record.outcome === 'failed';
