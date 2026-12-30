@@ -1,0 +1,39 @@
+# `c.who.opponent` is "the other seat in a two-seat Game; otherwise the next seat in turn order" (the contract, line
+# 247). The fixture round-tips pays it twice over: a wrong pick does, under the poll's seal, and a tip does, an action
+# of the Game's own that no step seals. With three seats the next seat of ada is bo, of bo cy, and of cy — the last —
+# ada again. Under the two settings of a sealed change as they are by default: what a pick pays the other seat is told
+# to that seat alone, and a tip to the same value is held with it, from the one who tips too. Then the last seat tips
+# as it did in the lobby, now that a poll has put its cards in the Room, and picks wrong.
+seed 7
+games hub round-tips
+ada> enter round-tips
+bo> enter {ada.room}
+cy> enter {ada.room}
+cy> tip                             # in the lobby: the seat after the last is the first
+  + ada: score 0 → 1
+  @ ada.score = 1
+ada> start
+ada> guess B                        # wrong, the card B being worded C: bo is paid under the seal
+  + Wrong
+  - 0 → 1                           # ada, who acted, is told nothing of bo's point
+  bo + score 0 → 1                  # bo, whose point it is, is told at once
+  cy - score
+ada> tip                            # an open change to the value the seal hides is held with it: bo alone is told
+  - 1 → 2
+  bo + score 1 → 2
+  cy - score
+  @ bo.score = 2
+cy> look
+  + scores: ada 1 · bo 0 · cy 0
+bo> tip                             # no seal hides cy's score: everyone is told at once
+  + cy: score 0 → 1
+  ada + cy: score 0 → 1
+cy> tip                             # the last seat again
+  + ada: score 1 → 2
+  bo + ada: score 1 → 2
+  @ ada.score = 2
+cy> guess A                         # wrong, the card A being worded B: the first seat is paid under the seal
+  + Wrong
+  ada + score 2 → 3
+  bo - 2 → 3
+  @ ada.score = 3
