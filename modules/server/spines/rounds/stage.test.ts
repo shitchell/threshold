@@ -37,4 +37,32 @@ describe('what a stage is shown of a round', () => {
     expect(revealed).toContain('REVEAL  B Saturn · ada B right +20 · bo C');
     expect(revealed).toContain('scores: ada 20 · bo 0');
   });
+
+  it('a stage held open through an ask is told and shown how many have answered and no word of an answer; at the reveal it is shown each answer with its author', async () => {
+    const { threshold, holding } = world({ games: ['hub', 'party-prompt'] });
+    const as = (name: string) => (typed: string) => threshold('do', '--as', name, typed);
+    const code = / lobby ([A-Z]{4}) /.exec((await as('ada')('enter party-prompt')).lines.join('\n'))?.[1] ?? '';
+    await as('bo')(`enter ${code}`);
+    await as('cy')(`enter ${code}`);
+    await as('ada')('start');
+
+    const { held } = await holding('stage', code, '--timeout', '1s');
+    await as('ada')('write not again');
+    await as('bo')('write run for it');
+    const told = (await held).lines.join('\n');
+    const during = (await threshold('stage', code, '--timeout', '0s')).lines.join('\n');
+    await as('cy')('write who is she');
+    await as('ada')('vote who is she');
+    await as('bo')('vote who is she');
+    await as('cy')('vote run for it');
+    const revealed = (await threshold('stage', code, '--timeout', '0s')).lines.join('\n');
+
+    expect(told).toContain('2 of 3 answered');
+    expect(told).not.toContain('not again');
+    expect(told).not.toContain('run for it');
+    expect(during).toContain('2 of 3 answered');
+    expect(during).not.toContain('not again');
+    expect(during).not.toContain('run for it');
+    expect(revealed).toMatch(/ — (ada|bo|cy) · picked by /);
+  });
 });

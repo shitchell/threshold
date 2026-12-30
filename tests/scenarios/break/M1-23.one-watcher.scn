@@ -1,0 +1,72 @@
+# The family variant with three who play, one who watches and one who comes late, and then with four who play and
+# the one watcher: "a watcher's vote weighs 0.5 there" and "each `score` moves by the votes its answer got".
+# Round 1: an answer refused twice in the Game's words is no answer and is told to nobody else, a third try is
+# accepted and a fourth is not taken; whoever watches or came late answers nothing; the watcher and the latecomer
+# have one vote each at 0.5, which together are one vote; the cue's line is shown to the watcher too.
+# Round 2: the latecomer plays, so one watcher is left, and their half vote goes to an answer three players voted
+# for. Its author's score must move by those votes — by the three whole ones at the least.
+seed 7
+games hub party-prompt-family
+ada> enter party-prompt-family
+bo> enter {ada.room}
+cy> enter {ada.room}
+di> enter {ada.room} watch
+ada> start
+  + ROUND 1 of 3 · write · 45s
+ed> enter {ada.room}                 # after the start: held out of this round
+  + 0 of 3 answered                  # and not counted among those who answer
+  cannot write me too
+bo! write damn it
+  + Keep it family-friendly. Try another answer.
+bo! write What a load of CRAP!
+  + Keep it family-friendly. Try another answer.
+di - family-friendly                 # a refusal is its author's alone
+di - damn
+ed - family-friendly
+ed - CRAP
+bo> write darn it                    # the third try
+  + Your answer is in: darn it
+  + 1 of 3 answered                  # two refusals were no answer
+bo! write once more
+ed! write me too
+di! write me too
+ada> write fiddlesticks
+  + 2 of 3 answered
+cy> write oh sugar
+  + ROUND 1 of 3 · vote · 30s
+di> vote darn it
+  + You pick
+  cannot vote oh sugar               # one vote a watcher
+di! vote oh sugar
+ed> vote darn it                     # the latecomer votes with the audience
+  cannot vote oh sugar
+ada> vote darn it
+bo> vote oh sugar
+cy> vote darn it
+  + REVEAL
+advance 10s
+  @ bo.score = 3                     # two who play, and two halves
+  @ cy.score = 1
+ada + darn it — bo · picked by di, ed, ada, cy · 3 votes
+di + An envelope tears open on the big screen.
+ed + An envelope tears open on the big screen.
+advance 5s
+ada> write two a
+  + ROUND 2 of 3 · write
+  + 1 of 4 answered                  # the latecomer plays now
+bo> write two b
+cy> write two c
+ed> write two d
+  + ROUND 2 of 3 · vote
+di> vote two b                       # one watcher: half a vote
+ada> vote two b
+cy> vote two b
+ed> vote two b
+bo> vote two c
+  + REVEAL
+advance 15s
+ada> look
+  + two b — bo · picked by di, ada, cy, ed · 3.5 votes
+  + two c — cy · picked by bo
+  @ cy.score = 2
+  @ bo.score > 5                     # 3, and three whole votes and a half: no fewer than 6

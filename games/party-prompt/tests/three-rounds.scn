@@ -1,0 +1,88 @@
+# Three travelers play the party game from its lobby to its results, and a fourth watches. An answer is its author's
+# alone until the reveal: the others are shown how many have answered. In the vote nobody is offered their own
+# answer, and a watcher has no vote in this Game. The reveal names each answer's author and who voted for it, and
+# each score moves by the votes its answer got. The results are in the order of the scores, which is not the seats'.
+seed 7
+games hub party-prompt
+ada> enter party-prompt
+bo> enter {ada.room}
+  + waiting for 1 more
+cy> enter {ada.room}
+di> enter {ada.room} watch
+ada> start
+  + ROUND 1 of 3 · write · 60s
+  ~ ^  (The worst thing to say at a wedding|A rejected name for a pet goldfish|What the dog is really thinking|The least helpful superpower|A terrible slogan for a dentist|What is actually inside a black hole)$
+  + 0 of 3 answered
+  can write not again
+ada> write not again
+  + Your answer is in: not again
+  + 1 of 3 answered
+bo> write run for it
+  + 2 of 3 answered
+ada - run for it                     # the others are shown no word of the answer
+ada + 2 of 3 answered                # and the count
+cy - run for it
+cy - not again
+cy + 2 of 3 answered
+di - run for it
+di - not again
+di + 2 of 3 answered
+di> look
+  cannot write me too                # a watcher answers nothing
+cy> write who is she                 # the step ends once all three have answered
+  + ROUND 1 of 3 · vote · 30s
+  + not again
+  + run for it
+  can vote not again
+  can vote run for it
+  cannot vote who is she             # nobody is offered their own answer
+  cannot write once more             # free text is taken by an ask step alone
+cy! write once more
+ada> look
+  cannot vote not again
+  can vote who is she
+bo> look
+  cannot vote run for it
+di> look
+  cannot vote not again              # the plain Game gives a watcher no vote
+di! vote not again
+ada> vote who is she
+  + You pick
+  - REVEAL
+bo> vote who is she
+  - score                            # a vote pays at the reveal, not before
+cy> vote run for it                  # the last vote ends the step
+  + REVEAL
+advance 10s                          # a reveal with no clock shows one answer each beat
+ada> look
+  + who is she — cy · picked by ada, bo
+  + run for it — bo · picked by cy
+  + not again — ada · picked by nobody
+  @ cy.score = 2
+  @ bo.score = 1
+cy + score 0 → 2
+advance 5s
+ada> look
+  + ROUND 2 of 3 · write
+  + 0 of 3 answered
+ada> write two a
+bo> write two b
+cy> write two c
+ada> vote two b
+bo> vote two c
+cy> vote two b
+advance 15s
+  @ bo.score = 3
+  @ cy.score = 3
+ada> write three a
+  + ROUND 3 of 3 · write
+bo> write three b
+cy> write three c
+ada> vote three c
+bo> vote three a
+cy> vote three a
+advance 15s
+ada> look
+  + RESULTS  1 cy 4 · 2 bo 3 · 3 ada 2
+  + cy wins
+  can rematch

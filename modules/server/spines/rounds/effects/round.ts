@@ -12,8 +12,8 @@ const round: EffectType = ({ round: raised, of }, on) => {
   renew(on.sheet, on.held);
   for (const card of flow.cards) on.held.things.delete(cardId(card));
   for (const row of on.held.things.values()) delete row.marks;
-  const { right: _right, table: _table, clock: _clock, ...kept } = flow;
-  on.held.flow.rounds = { ...kept, round: Number(raised), at: -1, cards: [], picks: {}, done: [], out: [], looking: [], before: {}, answers: [], shown: 0 } satisfies Flow;
+  const { right: _right, table: _table, clock: _clock, poll: _poll, ...kept } = flow;
+  on.held.flow.rounds = { ...kept, round: Number(raised), at: -1, cards: [], picks: {}, weights: {}, weighed: {}, done: [], out: [], looking: [], before: {}, answers: [], shown: 0 } satisfies Flow;
   return { outcome: 'applied', reason: 'raised', data: { round: Number(raised) + 1, of: Number(of) } };
 };
 

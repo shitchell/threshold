@@ -1,0 +1,103 @@
+# Travelers who leave a round of the party game and come back to it, in the plain Game and then in the family
+# variant: what is counted, who is offered what, and what a vote weighs at the reveal.
+# The plain Game, four who play: an author leaves once their answer is in — the count goes on without them and the
+# answer is still a card; the last who had not answered leaves, and the step ends at once; the author comes back
+# held out and the other comes back to watch, and neither has a vote here; the answer of the one who left is paid to
+# them at the reveal, and they play the next round.
+# The family variant, five who play and one who watches: an author who left and came back is held out, votes with
+# the audience and is not offered the answer they wrote; one who voted as a player, left and came back has no second
+# vote at the audience's weight, nor has a watcher who left and came back; and at the reveal each vote weighs what
+# it weighed when it was made — 0.5 + 1 + 0.5 + 1 are 3 votes.
+seed 7
+games hub party-prompt party-prompt-family
+ws
+ada> enter party-prompt
+bo> enter {ada.room}
+cy> enter {ada.room}
+dee> enter {ada.room}
+ada> start
+  + ROUND 1 of 3 · write
+dee> write gone soon
+  + 1 of 4 answered
+dee> leave
+ada> write apple
+  + 1 of 3 answered                  # whoever left is not waited for, and their answer is not counted
+bo> write banana
+  + 2 of 3 answered
+cy> leave                            # the last who had not answered
+ada> look
+  + ROUND 1 of 3 · vote · 30s        # the step ended with them
+  + gone soon                        # the answer of one who left is still a card
+  can vote gone soon
+  cannot vote apple
+dee> enter {ada.room}                # its author comes back, held out of this round
+  + you watch it
+  cannot vote apple                  # the plain Game gives whoever watches no vote
+dee! vote apple
+cy> enter {ada.room} watch
+  cannot vote apple
+cy! vote apple
+ada> vote gone soon
+  - REVEAL
+bo> vote gone soon                   # the two who play have voted
+  + REVEAL
+advance 10s
+ada> look
+  + gone soon — dee · picked by ada, bo
+  + apple — ada · picked by nobody
+  @ dee.score = 2                    # paid to its author
+dee + score 0 → 2
+advance 5s
+dee> look
+  + ROUND 2 of 3 · write
+  + 0 of 3 answered                  # ada, bo and dee
+  can write back again
+cy> look
+  cannot write me too
+eve> enter party-prompt-family
+fay> enter {eve.room}
+gus> enter {eve.room}
+hal> enter {eve.room}
+kim> enter {eve.room}
+ivy> enter {eve.room} watch
+eve> start
+  + ROUND 1 of 3 · write · 45s
+eve> write fiddlesticks
+fay> write darn it
+gus> write heavens
+gus> leave                           # an author leaves before the vote
+hal> write oh sugar
+kim> write goodness me
+  + 4 of 4 answered
+  + ROUND 1 of 3 · vote
+ivy> vote darn it                    # a watcher's half vote, and they leave
+ivy> leave
+hal> vote darn it                    # a whole vote, and they leave
+hal> leave
+gus> enter {eve.room}                # held out: the audience's vote
+  + you watch it
+  can vote darn it
+  cannot vote heavens                # and not offered the answer they wrote before they left
+gus! vote heavens
+hal> enter {eve.room}
+  + you picked C                     # the vote they gave stands
+  cannot vote fiddlesticks           # and they have no second one at the audience's weight
+hal! vote fiddlesticks
+ivy> enter {eve.room} watch
+  + you picked C
+  cannot vote fiddlesticks
+ivy! vote fiddlesticks
+gus> vote darn it                    # half a vote
+kim> vote fiddlesticks
+fay> vote fiddlesticks
+  - REVEAL
+eve> vote darn it                    # the three who play have voted
+  + REVEAL
+advance 20s
+eve> look
+  + darn it — fay · picked by ivy, hal, gus, eve · 3 votes
+  + fiddlesticks — eve · picked by kim, fay
+  + heavens — gus · picked by nobody
+  @ fay.score = 3                    # a half, a whole, a half and a whole
+  @ eve.score = 2
+fay + An envelope tears open on the big screen.

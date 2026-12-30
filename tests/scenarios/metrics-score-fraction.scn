@@ -1,0 +1,21 @@
+# The built-in score takes an amount that is not whole, as it is and rounded nowhere: three and a half votes pay three
+# and a half. A count the Game declares and a budget stay whole (ARCH 4.5; the setting scoreFraction, at its default).
+seed 7
+games hub halves
+ada> enter halves
+ada> three
+  + score 0 → 3
+ada> votes
+  + score 3 → 6.5
+  + score 6.5                       # on the status line as it is held
+  @ ada.score = 6.5
+  @ ada.score > 5
+ada> reset
+  + score 6.5 → 1.5
+ada! chip                           # a count made by int() takes no fraction
+  + whole number
+  @ ada.tally = 0
+ada! shave                          # nor does a budget
+  + whole number
+  @ ada.coins = 3
+  @ ada.score = 1.5

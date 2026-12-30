@@ -5,6 +5,7 @@
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/second-guess.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/five-rounds.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/latecomer.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-22.under-the-other-settings.scn
 
 `threshold run tests/scenarios/sealed-score.scn; echo $?` → `ok`; `0`
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/sealed-score.scn

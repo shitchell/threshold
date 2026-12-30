@@ -1,0 +1,73 @@
+# "In `vote` nobody is offered their own answer", tried by naming it: by its letter, by its words, and where two
+# answers have the same words. Three travelers play the party game and a fourth watches.
+# Round 1: ada and bo write the same words. Each is offered the other's card and not their own, a vote for those
+# words is a vote for the other's card, and the third traveler, for whom the words name two cards, is refused and
+# picks by letter. One's own letter is no vote, and a watcher has none by letter either.
+# Round 2: ada's own answer is the start of bo's ("no", "not again"), and her card's letter is the start of cy's.
+# Naming her own answer, by its words or by its letter, must be refused and must not be a vote for somebody else's.
+seed 7
+games hub party-prompt
+ada> enter party-prompt
+bo> enter {ada.room}
+cy> enter {ada.room}
+di> enter {ada.room} watch
+ada> start
+  + ROUND 1 of 3 · write
+ada> write same
+bo> write same
+cy> write cherry
+  + A same · B same · C cherry
+  can vote A
+  can vote B
+  cannot vote C                      # by its letter too
+cy! vote same                        # the words name two cards: no vote is given to one of them by chance
+  + could be A or B
+ada> look
+  can vote same                      # the other card of those words
+  cannot vote B                      # her own, by its letter
+ada! vote B
+ada> vote same
+  + You pick A.                      # bo's card, not her own
+bo> look
+  cannot vote A
+bo! vote A
+di! vote A                           # the plain Game gives a watcher no vote, by a letter either
+di! write me too
+bo> vote same
+  + You pick B.
+cy> vote A
+  + REVEAL
+advance 10s
+ada> look
+  + A same — bo · picked by ada, cy
+  + B same — ada · picked by bo
+  + C cherry — cy · picked by nobody
+  @ bo.score = 2
+  @ ada.score = 1
+advance 5s
+ada> write no
+  + ROUND 2 of 3 · write
+bo> write not again
+cy> write bless you
+  + A bless you · B no · C not again
+ada> look
+  + ROUND 2 of 3 · vote
+  can vote bless you
+  can vote not again
+  cannot vote no                     # her own answer, in its own words: not the start of bo's
+  cannot vote B                      # her own card, by its letter: not the start of cy's
+ada! vote no
+ada! vote B
+ada> vote bless you                  # the vote she was not given above is still hers to give
+  + You pick A.
+bo> vote bless you
+cy> vote no
+  + REVEAL
+advance 10s
+ada> look
+  + A bless you — cy · picked by ada, bo
+  + B no — ada · picked by cy
+  + C not again — bo · picked by nobody
+  @ cy.score = 2
+  @ ada.score = 2
+  @ bo.score = 2

@@ -37,3 +37,15 @@ describe('the acceptance list of M1-P2', () => {
     expect(entries.filter((entry) => entry.ids.length === 0).map((entry) => entry.line)).toEqual([]);
   });
 });
+
+describe('the acceptance list of M1-P3', () => {
+  const entries = readList(readFileSync(new URL('./acceptance/M1-P3.list', import.meta.url), 'utf8'));
+
+  it('holds the four lines the plan prints under the phase', () => {
+    expect(entries.map((entry) => entry.line.split(' · ').at(-1))).toEqual(['M1-20', 'M1-21', 'M1-22', 'M1-23']);
+  });
+
+  it('names a test under every one of its lines', () => {
+    expect(entries.filter((entry) => entry.ids.length === 0).map((entry) => entry.line)).toEqual([]);
+  });
+});

@@ -1,7 +1,7 @@
 import type { Dimension } from '../../shared/units';
 import type { Ended } from '../dispatch/records';
 import type { Held, Row } from '../dispatch/table';
-import { refused, type Refused, type Value } from './kind';
+import { refused, type At, type Refused, type Value } from './kind';
 import type { Entry, Sheet } from './sheet';
 
 /** How a write to a metric ended, with what the value was and what it is, in the Game's units, and how such an amount is shown. */
@@ -30,8 +30,12 @@ export interface Metrics {
  *   another type or an operation it has none of (`wrong-type`), a fraction of a whole number (`not-whole`), a spend a
  *   budget does not hold (`empty-budget`).
  * - applied: otherwise (`written`).
+ *
+ * The built-in `score` takes an amount that is not whole where `scoreFraction` keeps one; no other metric is told so.
  */
-export function writer(sheet: Sheet, decimals: number): Metrics {
+export function writer(sheet: Sheet, decimals: number, scoreFraction: boolean): Metrics {
+  const at = (entry: Entry): At => (scoreFraction && entry.definition.id === 'score' ? { ...entry.at, fraction: true } : entry.at);
+
   const move = (held: Held, thing: Row | undefined, metric: string, next: (entry: Entry, stored: Value) => Value | Refused): Moved => {
     if (thing === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing' };
     const entry = sheet.entries.get(metric);
@@ -51,9 +55,9 @@ export function writer(sheet: Sheet, decimals: number): Metrics {
 
   return {
     add: (held, thing, metric, by) =>
-      move(held, thing, metric, ({ kind, at }, stored) =>
-        kind.add === undefined || typeof stored !== 'number' || typeof by !== 'number' || !Number.isFinite(by) ? { failed: 'wrong-type' } : kind.add(stored, by, at),
+      move(held, thing, metric, (entry, stored) =>
+        entry.kind.add === undefined || typeof stored !== 'number' || typeof by !== 'number' || !Number.isFinite(by) ? { failed: 'wrong-type' } : entry.kind.add(stored, by, at(entry)),
       ),
-    set: (held, thing, metric, value) => move(held, thing, metric, ({ kind, at }) => kind.set(value, at)),
+    set: (held, thing, metric, value) => move(held, thing, metric, (entry) => entry.kind.set(value, at(entry))),
   };
 }

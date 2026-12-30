@@ -1,0 +1,59 @@
+# The family variant, three travelers from its lobby to its results, and two who watch. An answer with a rude word is
+# refused in the Game's own words, to its author alone, and a second try is accepted. The Game's cue for an answer
+# shown prints its line at the reveal. A watcher's vote weighs 0.5 here: two of them make one vote.
+seed 7
+games hub party-prompt-family
+ada> enter party-prompt-family
+bo> enter {ada.room}
+cy> enter {ada.room}
+di> enter {ada.room} watch
+ed> enter {ada.room} watch
+ada> start
+  + ROUND 1 of 3 · write · 45s
+bo! write damn it
+  + Keep it family-friendly. Try another answer.
+bo> write darn it                    # a second try is accepted
+  + Your answer is in: darn it
+  + 1 of 3 answered                  # the refused answer was no answer
+ada - family-friendly                # and its refusal was its author's alone
+ada + 1 of 3 answered
+ada> write fiddlesticks
+cy> write oh sugar
+  + ROUND 1 of 3 · vote · 30s
+di> look
+  can vote darn it                   # a watcher has a vote here
+di> vote darn it
+  + You pick
+ed> vote darn it
+ada> vote darn it
+bo> vote oh sugar
+  - envelope
+cy> vote darn it
+  + REVEAL
+  + An envelope tears open on the big screen.
+advance 10s
+  @ bo.score = 3                     # two votes of those who play, and two watchers' at 0.5 each
+  @ cy.score = 1
+ada + An envelope tears open on the big screen.
+ada + darn it — bo · picked by di, ed, ada, cy · 3 votes
+ada + oh sugar — cy · picked by bo
+advance 5s
+ada> write two a
+  + ROUND 2 of 3 · write
+bo> write two b
+cy> write two c
+ada> vote two c
+bo> vote two c
+cy> vote two a
+advance 15s
+ada> write three a
+  + ROUND 3 of 3 · write
+bo> write three b
+cy> write three c
+ada> vote three c
+bo> vote three c
+cy> vote three a
+advance 15s
+ada> look
+  + RESULTS  1 cy 5 · 2 bo 3 · 3 ada 2
+  + cy wins
