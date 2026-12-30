@@ -1,0 +1,80 @@
+# What a traveler carries is with them after an entry of every kind the door's fixture makes (G-04: once for each kind
+# of input a unit can hold): one that goes round in a circle and is undone, one whose rule throws, one whose follow-on
+# fails at its last effect, one whose follow-on refuses, and one that ends the Room. The chunk's own test holds the
+# first, in process. Here each is sent through the client, and each traveler then finds in a new Room of the vault the
+# gold, the health and the height they came with, and nobody else's.
+seed 7
+games hub vault tests/break/M1-14/door
+set followOnBudget=20
+zed> enter door
+ada> enter vault
+ada> earn
+ada> bruise
+ada> measure
+bob> enter {ada.room}
+bob> earn
+bob> earn
+bob> measure
+cy> enter {ada.room}
+cy> bruise
+cy> bruise
+cy> bruise
+dee> enter {ada.room}
+dee> earn
+dee> earn
+dee> earn
+eve> enter {ada.room}
+eve> bruise
+eve> measure
+ada> leave
+bob> leave
+cy> leave
+dee> leave
+eve> leave                          # the vault is empty: its Room ends, and what they carry is all they have of it
+ada! enter {zed.room}               # her entry goes round in a circle, and all of it is undone
+  @ ada.room != {zed.room}
+  @ ada.height = 1.8                # in the hub, as she carried it
+bob> enter {zed.room}               # his entry stands, and the rule it raised throws
+  + the door is stuck
+  + height 1.8 m
+  - gold
+  @ bob.coins = 1
+cy> enter {zed.room}                # hers stands, and its follow-on fails at its last effect
+  + No coins left
+  - height
+  @ cy.coins = 1
+dee> enter {zed.room}               # hers stands, and its follow-on refuses
+  + Not today
+  - height
+eve> enter {zed.room}               # hers ends the Room
+  + First in.
+  + height 1.8 m
+ada> enter vault                    # a new Room of the vault
+  + health 2/3
+  + gold 1
+  + height 1.8 m
+bob> leave
+bob> enter {ada.room}
+  + health 3/3
+  + gold 2
+  + height 1.8 m
+cy> leave
+cy> enter {ada.room}
+  + health 0/3
+  + gold 0
+  - height
+dee> leave
+dee> enter {ada.room}
+  + health 3/3
+  + gold 3
+  - height
+eve> leave
+eve> enter {ada.room}
+  + health 2/3
+  + gold 0
+  + height 1.8 m
+  @ ada.gold = 1
+  @ bob.gold = 2
+  @ cy.health = 0
+  @ dee.gold = 3
+  @ eve.height = 1.8

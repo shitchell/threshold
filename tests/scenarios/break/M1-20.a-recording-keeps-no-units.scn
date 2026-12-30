@@ -1,0 +1,19 @@
+# What `threshold record` wrote, line for line, for the session below, and under its lines what that session showed.
+# bo's surface asks for imperial units the one way a person has until M1-36: the key "units": "imperial" in <home>/bo.json.
+#   threshold up --seed 7 --clock manual --games hub --fixtures vault
+#   threshold do --as ada "enter vault"
+#   threshold do --as bo "enter ZKKD"
+#   threshold do --as bo measure            it printed: height 0 in → 5 ft 11 in, and the status line height 5 ft 11 in
+#   threshold do --as bo leave              it printed the hub, and the status line height 5 ft 11 in
+#   threshold record <this file>
+# The recording holds no `units bo imperial`: played again, bo's surface asks for nothing and is shown metres.
+seed 7
+games hub vault
+ada> enter vault
+bo> enter ZKKD
+bo> measure
+  + height 5 ft 11 in
+  - 1.8 m
+  @ bo.height = 1.8                 # one stored value, as before
+bo> leave
+  + height 5 ft 11 in

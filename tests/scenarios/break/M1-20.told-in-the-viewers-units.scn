@@ -1,0 +1,29 @@
+# A length is one stored value, and every line it is on is worded for the surface that reads it (ARCH 4.5, 4.12): the
+# line somebody else in the Room is told, and the status line of the hub and of another Game, where its traveler
+# carries it. The chunk's own file reads each traveler's own measure, in one Room. Through real processes too.
+seed 7
+games hub vault annex
+units bo imperial
+ws
+ada> enter vault
+bo> enter {ada.room}
+ada> measure
+  + height 0 m → 1.8 m
+  bo + ada: height 0 in → 5 ft 11 in    # what bo is told of ada's, in bo's units
+  bo - 1.8 m
+bo> measure
+  + height 0 in → 5 ft 11 in
+  - 1.8 m
+  ada + bo: height 0 m → 1.8 m          # and ada of bo's, in hers
+  ada - 5 ft
+bo> leave
+  + height 5 ft 11 in                   # the hub's status line
+  - 1.8 m
+bo> enter annex
+  + height 5 ft 11 in                   # and the annex's
+  - 1.8 m
+ada> leave
+  + height 1.8 m
+  - 5 ft
+  @ ada.height = 1.8
+  @ bo.height = 1.8
