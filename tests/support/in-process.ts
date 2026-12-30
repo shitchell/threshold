@@ -7,6 +7,7 @@ import { fixtureFolders, once } from '../../modules/server/boot';
 import { diagnosticList } from '../../modules/server/diagnostics';
 import { defaults, diagnose, gameFolders, type Loaded } from '../../modules/server/loader';
 import memoryStore from '../../modules/server/store/memory';
+import { decode } from '../../modules/shared/wire';
 import { call, type Io } from '../../modules/text';
 
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -57,7 +58,8 @@ let worlds = 0;
  * or by the path of its folder, as `threshold up --fixtures` reads them. A Game of a folder other than those two is
  * loaded first, with `loaded`; a name that leads to no game file, and a Game that is not loaded, make no world.
  * `spines` gives each Game's spines as this world has them: the real ones, with what a test adds to them — a clock
- * of its own.
+ * of its own. A test that holds a surface open while others act — a `wait` — starts it with `holding`, which tells
+ * it when that surface is connected.
  */
 export function world(options: { seed?: number; settings?: Record<string, unknown>; home?: string; url?: string; games?: string[]; fixtures?: string[]; spines?: (host: Host) => Host } = {}) {
   const clock = manualClock();
@@ -82,18 +84,47 @@ export function world(options: { seed?: number; settings?: Record<string, unknow
   const home = options.home ?? freshHome();
   const url = options.url ?? `memory:${++worlds}`;
 
+  /** One call of the text client of a home, over the socket `open` gives it. */
+  const run = async (ofHome: string, args: string[], open: Io['open']): Promise<Reply> => {
+    const lines: string[] = [];
+    const print = (text: string) => void lines.push(...text.split('\n'));
+    const [name = '', ...rest] = args;
+    return { code: await call(name, rest, { out: print, err: print, home: ofHome, url, open }), lines };
+  };
+
   /** The text client of one home, joined to this server. */
   const clientOf =
     (ofHome: string) =>
-    async (...args: string[]): Promise<Reply> => {
-      const lines: string[] = [];
-      const print = (text: string) => void lines.push(...text.split('\n'));
-      const io: Io = { out: print, err: print, home: ofHome, url, open: async () => connect() };
-      const [name = '', ...rest] = args;
-      return { code: await call(name, rest, io), lines };
-    };
+    (...args: string[]): Promise<Reply> =>
+      run(ofHome, args, async () => connect());
 
-  return { home, url, clock, server, connect, threshold: clientOf(home), clientOf };
+  /**
+   * Starts a call that keeps its surface open — `holding('wait', '--as', 'bo')` — and gives it, still going, once that
+   * surface is connected: the server has welcomed it, so from here on it is sent what happens where its traveler is,
+   * and a surface of the same traveler that says hello next comes after it. The welcome itself says so, as the call
+   * is handed it: the helper waits for no time and makes no call of its own. A call that ends with no surface
+   * connected is an error, with its exit code and what it printed.
+   */
+  const holding = (...args: string[]): Promise<{ held: Promise<Reply> }> =>
+    new Promise((resolve, reject) => {
+      const going = run(home, args, async () => {
+        const socket = connect();
+        return {
+          ...socket,
+          listen: (to) =>
+            socket.listen({
+              frame: (frame) => {
+                to.frame(frame);
+                if (decode(frame).type === 'welcome') resolve({ held: going });
+              },
+              closed: () => to.closed(),
+            }),
+        };
+      });
+      going.then(({ code, lines }) => reject(new Error(`threshold ${args.join(' ')} ended with no surface connected: exit ${code} · ${lines.join(' · ')}`)), reject);
+    });
+
+  return { home, url, clock, server, connect, threshold: clientOf(home), clientOf, holding };
 }
 
 /** The line of a reply that is the hall block: the one that says who is here. */
