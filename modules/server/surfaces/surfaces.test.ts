@@ -180,6 +180,22 @@ describe('project: one function decides what each surface is told', () => {
     expect(project(room, own(bo)).events(act(bo, 'reveal'))).toEqual([]);
   });
 
+  it.each(['owner', 'actor'])('a sealed change that moved no traveler\'s value — a line said to the Room — reaches its actor\'s surface at once and every other surface on release, under sealedToldTo: %s too', (sealedToldTo) => {
+    const { rooms, enter, act } = realm({ sealedToldTo }, 'surfaces', [{ effect: 'say', text: 'psst' } as Effect]);
+    const ada = enter('ada');
+    const room = rooms.of(ada);
+    const bo = enter('bo', room.code);
+    const gift = act(ada, 'gift');
+    expect(project(room, own(ada)).events(gift)).toMatchObject([{ kind: 'say', audience: 'you', data: { text: 'psst' } }]);
+    expect(project(room, own(bo)).events(gift)).toEqual([]);
+    expect(project(room, stage).events(gift)).toEqual([]);
+
+    const reveal = act(bo, 'reveal');
+    expect(project(room, own(bo)).events(reveal)).toMatchObject([{ kind: 'say', audience: 'room', data: { text: 'psst' } }]);
+    expect(project(room, stage).events(reveal)).toHaveLength(1);
+    expect(project(room, own(ada)).events(reveal)).toEqual([]);
+  });
+
   it('an open change to a value a seal still hides is held with the seal: whoever the seal hides nothing from is told it at once, every other surface on release, after the sealed change, and no view or event tells the hidden value before', () => {
     const { rooms, enter, act } = realm();
     const ada = enter('ada');
