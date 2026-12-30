@@ -13,13 +13,13 @@ import type { Traveler } from '../sessions';
 import memoryStore from '../store/memory';
 import { renew, status, type Line } from './index';
 
-/** The hub, and the two fixture Games of the metrics' own tests: `tests/fixtures/games/vault` and `annex`. */
+/** The hub, and the three fixture Games of the metrics' own tests: `tests/fixtures/games/vault`, `annex` and `halves`. */
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 /** A Game of another chunk's tests, where a second traveler's entry never ends: it runs away, and is undone. */
 const door = fileURLToPath(new URL('../../../tests/break/M1-14/door', import.meta.url));
 /** A Game whose acts write what a traveler carries, one of them in a unit with no end: `tests/fixtures/paths/purse`. */
 const purse = fileURLToPath(new URL('../../../tests/fixtures/paths/purse', import.meta.url));
-const served = await catalogue({ games: ['hub'], fixtures: ['vault', 'annex', door, purse] }, defaults);
+const served = await catalogue({ games: ['hub'], fixtures: ['vault', 'annex', 'halves', door, purse] }, defaults);
 
 /** A Realm that serves them, with the dispatcher's own way in. */
 function realm(set: Record<string, unknown> = {}) {
@@ -95,6 +95,40 @@ describe('a write goes through the metric: its kind, and whose it is', () => {
     enter(ada, 'vault');
     expect(act(ada, 'earn').records).toMatchObject([{ outcome: 'applied', reason: 'written', data: { who: 'ada', metric: 'gold', from: 0, to: 1 } }]);
     expect(act(ada, 'praise').accepted).toBe(true);
+  });
+});
+
+describe('an amount that is not whole, written to the built-in score: the setting scoreFraction decides', () => {
+  /** How an act of `halves` ended that the dispatcher refused: the effect that failed, its metric and why. */
+  const failed = (unit: Unit) => {
+    const { metric, reason } = (unit.refusal?.data ?? {}) as { metric?: string; reason?: string };
+    return [unit.accepted, unit.refusal?.kind, unit.refusal?.effect, metric, reason];
+  };
+
+  it('kept, its default: score takes three and a half as it is, added or set, and nothing is rounded; a count the Game declares and a budget still refuse a fraction', () => {
+    const { arrive, enter, act, shown } = realm();
+    const ada = arrive('ada');
+    enter(ada, 'halves');
+    expect(act(ada, 'three').accepted).toBe(true);
+    expect(act(ada, 'votes').records).toMatchObject([{ outcome: 'applied', reason: 'written', data: { who: 'ada', metric: 'score', from: 3, to: 6.5 } }]);
+    expect(shown(ada).score).toBe(6.5);
+    expect(act(ada, 'reset').records).toMatchObject([{ outcome: 'applied', reason: 'written', data: { metric: 'score', from: 6.5, to: 1.5 } }]);
+    expect(failed(act(ada, 'chip'))).toEqual([false, 'effect', 'add', 'tally', 'not-whole']);
+    expect(failed(act(ada, 'shave'))).toEqual([false, 'effect', 'add', 'coins', 'not-whole']);
+    expect(shown(ada)).toMatchObject({ score: 1.5, tally: 0, coins: 3 });
+  });
+
+  it('refused: a fraction added to score or set as it fails as not-whole, as for every count, and score is as it was; a whole amount is written', () => {
+    const { arrive, enter, act, shown } = realm({ scoreFraction: 'refused' });
+    const ada = arrive('ada');
+    enter(ada, 'halves');
+    expect(act(ada, 'three').accepted).toBe(true);
+    expect(failed(act(ada, 'votes'))).toEqual([false, 'effect', 'add', 'score', 'not-whole']);
+    expect(failed(act(ada, 'reset'))).toEqual([false, 'effect', 'set', 'score', 'not-whole']);
+    expect(failed(act(ada, 'chip'))).toEqual([false, 'effect', 'add', 'tally', 'not-whole']);
+    expect(failed(act(ada, 'shave'))).toEqual([false, 'effect', 'add', 'coins', 'not-whole']);
+    expect(shown(ada)).toMatchObject({ score: 3, tally: 0, coins: 3 });
+    expect(act(ada, 'three').records).toMatchObject([{ outcome: 'applied', data: { metric: 'score', from: 3, to: 6 } }]);
   });
 });
 

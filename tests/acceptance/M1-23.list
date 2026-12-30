@@ -3,6 +3,8 @@
 `threshold run games/party-prompt/tests/ games/party-prompt-family/tests/` → `ok`. With three travelers the files assert: `write <text>` shows the others only `2 of 3 answered`; in `vote` nobody is offered their own answer; the reveal names authors and votes, and each `score` moves by the votes its answer got; in the family variant `write damn it` is refused in the Game's words and a second try is accepted, the envelope cue's line prints at the reveal, and a watcher's vote weighs 0.5 there and nothing in the plain Game
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/party-prompt/tests/three-rounds.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/party-prompt-family/tests/family.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-23.names-their-own-answer.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-23.one-watcher.scn
 
 `gate phase M1-P3` → P2 `pass`: every line of `tests/acceptance/M1-P3.list` has a test that ran and passed (rule 2)
   tests/acceptance.test.ts > the acceptance list of M1-P3 > holds the four lines the plan prints under the phase

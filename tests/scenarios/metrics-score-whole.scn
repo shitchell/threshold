@@ -1,0 +1,18 @@
+# Where scoreFraction is refused the built-in score is a whole number like every other count: a fraction added to it or
+# set as it fails as the count's own refusal says, and the score is as it was (ARCH 4.5's row for count).
+seed 7
+games hub halves
+set scoreFraction=refused
+ada> enter halves
+ada> three
+  + score 0 → 3
+ada! votes
+  + score is a whole number
+  @ ada.score = 3
+ada! reset
+  + score is a whole number
+  @ ada.score = 3
+ada! chip
+  + tally is a whole number
+ada> three                          # a whole amount is still written
+  + score 3 → 6

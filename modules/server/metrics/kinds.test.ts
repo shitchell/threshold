@@ -19,7 +19,14 @@ describe('count: a whole number', () => {
     expect(count.set(7, {})).toBe(7);
   });
 
-  it('takes no fraction and nothing that is no number', () => {
+  it('keeps a fraction as it is, added or set and clamped like any amount, where the write says it takes one — the built-in score where scoreFraction is kept', () => {
+    expect(count.add(3, 3.5, { fraction: true })).toBe(6.5);
+    expect(count.add(6.5, -0.5, { fraction: true })).toBe(6);
+    expect(count.set(1.5, { fraction: true })).toBe(1.5);
+    expect(count.add(9, 1.5, { fraction: true, range: [0, 10] })).toBe(10);
+  });
+
+  it('takes no fraction where the write says nothing of one — a count a Game declares, and score where scoreFraction is refused — and nothing that is no number', () => {
     expect(count.add(2, 0.5, {})).toEqual({ failed: 'not-whole' });
     expect(count.set(1.5, {})).toEqual({ failed: 'not-whole' });
     expect(count.set(true, {})).toEqual({ failed: 'wrong-type' });
@@ -41,6 +48,11 @@ describe('count: a whole number', () => {
 });
 
 describe('budget: a count that cannot go below zero', () => {
+  it('takes no fraction, whatever the write says of one', () => {
+    expect(budget.add(3, -0.5, { fraction: true })).toEqual({ failed: 'not-whole' });
+    expect(budget.set(1.5, { fraction: true })).toEqual({ failed: 'not-whole' });
+  });
+
   it('a spend from an empty budget fails', () => {
     expect(budget.add(0, -1, {})).toEqual({ failed: 'empty-budget' });
     expect(budget.add(2, -3, {})).toEqual({ failed: 'empty-budget' });

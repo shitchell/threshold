@@ -12,6 +12,7 @@ const planets: Option[] = [
   { id: 'D', name: 'Neptune' },
 ];
 const guess = (options: Option[]): Command => ({ name: 'guess', label: 'guess', slots: [{ slot: 'choice', options }] });
+const vote = (options: Option[], own: Option[]): Command => ({ name: 'vote', label: 'vote', slots: [{ slot: 'target', options, own }] });
 const inventory: Command = { name: 'inventory', label: 'inventory', slots: [] };
 const leave: Command = { name: 'leave', label: 'leave', slots: [] };
 const trivia = [guess(planets), inventory, leave];
@@ -208,12 +209,44 @@ describe('a typed line that matches nothing is refused, and the refusal teaches'
   });
 
   it('every kind of refusal is one the grammar can give', () => {
-    const two = [guess([{ id: 'A', name: 'Saturn' }, { id: 'B', name: 'Six' }]), leave];
-    const kinds = ['gues b', 'guess s', 'guess', 'leave now'].map((line) => {
+    const two = [guess([{ id: 'A', name: 'Saturn' }, { id: 'B', name: 'Six' }]), leave, vote([{ id: 'A', name: 'bless you' }], [{ id: 'B', name: 'no' }])];
+    const kinds = ['gues b', 'guess s', 'guess', 'leave now', 'vote no'].map((line) => {
       const result = match(line, two);
       return 'refusal' in result ? result.refusal.kind : 'matched';
     });
     expect([...kinds].sort()).toEqual([...refusals].sort());
+  });
+});
+
+describe("a slot knows the sender's own options, and does not offer them", () => {
+  /** Three cards, of which B is the sender's own: A and C are offered. */
+  const cards = [vote([{ id: 'A', name: 'bless you' }, { id: 'C', name: 'not again' }], [{ id: 'B', name: 'no' }])];
+
+  it("the sender's own, by its letter or by its own words, is refused as theirs and is never the option that starts so", async () => {
+    expect(match('vote no', cards)).toEqual({ refusal: { kind: 'own', word: 'no', option: { id: 'B', name: 'no' } } });
+    expect(match('vote B', cards)).toEqual({ refusal: { kind: 'own', word: 'B', option: { id: 'B', name: 'no' } } });
+    expect(match('vote  No', cards)).toMatchObject({ refusal: { kind: 'own', word: 'No' } });
+    expect(await refused('vote no', cards)).toContain('your own');
+  });
+
+  it('its own words of several words are refused whole, and the first of them alone is the offered option of that name', () => {
+    const two = [vote([{ id: 'A', name: 'darn' }], [{ id: 'B', name: 'darn it' }])];
+    expect(match('vote darn it', two)).toEqual({ refusal: { kind: 'own', word: 'darn it', option: { id: 'B', name: 'darn it' } } });
+    expect(match('vote DARN', two)).toEqual({ act: { name: 'vote', target: 'A' } });
+  });
+
+  it('what is offered is taken as before: by its words, by its letter, by a start that is not the whole of the sender\'s own; and the list shows the offered alone', () => {
+    expect(match('vote not again', cards)).toEqual({ act: { name: 'vote', target: 'C' } });
+    expect(match('vote a', cards)).toEqual({ act: { name: 'vote', target: 'A' } });
+    expect(match('vote n', cards)).toEqual({ act: { name: 'vote', target: 'C' } });
+    expect(match('vote not', cards)).toEqual({ act: { name: 'vote', target: 'C' } });
+    expect(list(cards)).toBe('vote <A|C>');
+  });
+
+  it("an offered option the word names outright is taken, though the word is the letter of the sender's own", () => {
+    const lettered = [vote([{ id: 'A', name: 'C' }, { id: 'B', name: 'apple' }], [{ id: 'C', name: 'cherry' }])];
+    expect(match('vote C', lettered)).toEqual({ act: { name: 'vote', target: 'A' } });
+    expect(match('vote cherry', lettered)).toMatchObject({ refusal: { kind: 'own' } });
   });
 });
 

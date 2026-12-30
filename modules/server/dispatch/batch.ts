@@ -151,7 +151,7 @@ export function batch(room: Room, action: Action, { seen: read, twice }: Judging
 
     const held = holding(room);
     if (action.closes !== undefined) held.asked.delete(action.closes);
-    const ground = { held, sheet: room.sheet, metrics: writer(room.sheet, setting(room.node, 'displayDecimals')), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
+    const ground = { held, sheet: room.sheet, metrics: writer(room.sheet, setting(room.node, 'displayDecimals'), setting(room.node, 'scoreFraction') === 'kept'), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
     const records: Recorded[] = [];
     for (const { label, effects } of lists) {
       if (!records.some(failed)) records.push(...applied(effects, ground, label));

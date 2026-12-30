@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { match } from '../../../shared/commands';
 import { catalogue } from '../../boot';
 import { manualClock } from '../../clock';
 import { settings } from '../../config';
@@ -125,6 +126,24 @@ describe('a round with answers', () => {
     expect(header(cy).step).toBe('vote');
     act(ada, 'vote', { target: cardOf('pear') });
     expect(header(cy).step).toBe('reveal');
+  });
+
+  it('with notOwn the command of a poll knows the card of a traveler’s own answer and does not offer it: typed by its letter or in its own words it is refused as theirs, and is no pick of another answer that starts so', () => {
+    const { rooms, clock, act, ada, bo, cy, cardOf } = started();
+    act(ada, 'write', { text: 'no' });
+    act(bo, 'write', { text: 'not again' });
+    clock.advance(30_000);
+    const commands = (who: Traveler) => rooms.commands(who).commands;
+    const slot = (who: Traveler) => commands(who).find((command) => command.name === 'vote')?.slots[0];
+
+    expect(slot(ada)).toMatchObject({ options: [{ id: cardOf('not again') }], own: [{ id: cardOf('no'), name: 'no' }] });
+    expect(slot(bo)).toMatchObject({ options: [{ id: cardOf('no') }], own: [{ id: cardOf('not again'), name: 'not again' }] });
+    expect(slot(cy)?.options).toHaveLength(2);
+    expect(slot(cy)).not.toHaveProperty('own');
+
+    for (const typed of ['no', 'NO', cardOf('no')]) expect(match(`vote ${typed}`, commands(ada))).toMatchObject({ refusal: { kind: 'own', option: { id: cardOf('no') } } });
+    expect(match('vote not', commands(ada))).toEqual({ act: { name: 'vote', target: cardOf('not again') } });
+    expect(match('vote no', commands(bo))).toEqual({ act: { name: 'vote', target: cardOf('no') } });
   });
 
   it('a poll lays the answers out in an order drawn for it, which is not the order they were sealed in; an ask that has everyone’s answer ends before its clock', () => {

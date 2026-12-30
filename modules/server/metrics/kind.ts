@@ -12,10 +12,11 @@ export interface Opts {
   visible?: 'everyone' | 'owner' | undefined;
 }
 
-/** What an operation is given beside the value: the Game's own scale of a bounded metric, and the range a declaration clamps to. */
+/** What an operation is given beside the value: the Game's own scale of a bounded metric, the range a declaration clamps to, and whether a count takes an amount that is not whole. */
 export interface At {
   readonly ceiling?: number | undefined;
   readonly range?: readonly [number, number] | undefined;
+  readonly fraction?: boolean | undefined;
 }
 
 /** Why an operation wrote nothing. */

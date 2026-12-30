@@ -8,7 +8,7 @@ import { milliseconds } from '../../rooms/settings';
 import type { Traveler } from '../../sessions';
 import answers from '../answers/rounds';
 import type { Effect, Raised, Spine } from '../index';
-import { answered, canPick, cardId, count, drawn, entry, fresh, inPlay, laid, of, open, question, ranked, running, score, steps, weight, type Answered, type StepDef, type Table } from './flow';
+import { answered, canPick, cardId, count, drawn, entry, fresh, inPlay, laid, of, open, ownCard, question, ranked, running, score, steps, weight, type Answered, type StepDef, type Table } from './flow';
 
 const fx = (effect: string, given: Record<string, unknown> = {}): Effect => ({ ...given, effect });
 
@@ -286,13 +286,15 @@ const rounds: Spine = {
   /**
    * The running step's command. An ask's, with its text, for one who plays the round and has not answered it. A poll's,
    * for one whose pick weighs anything, with the cards they have not picked: the Room lists it where its dry run is accepted.
+   * Where nobody may pick their own answer, the card that shows theirs is the slot's `own`: known there, and not offered.
    */
   commands: (room, traveler) => {
     const now = running(room);
     if (now?.def.kind === 'ask') return plays(room, traveler) && !answered(room, traveler.name, now.id) ? [{ name: now.label, label: now.label, slots: [{ slot: 'text' }] }, LOOK] : [LOOK];
     if (now?.def.kind !== 'poll' || weighs(room, traveler, now.def) <= 0) return [LOOK];
     const options = laid(room, open(room, traveler.name, now.def));
-    const command: Command = { name: now.label, label: now.label, slots: [{ slot: 'target', options }] };
+    const own = now.def.notOwn === true ? laid(room, of(room).cards.filter((card) => ownCard(room, traveler.name, card))) : [];
+    const command: Command = { name: now.label, label: now.label, slots: [{ slot: 'target', options, ...(own.length === 0 ? {} : { own }) }] };
     return options.length === 0 ? [LOOK] : [command, LOOK];
   },
 };

@@ -1,8 +1,8 @@
 /** One thing a slot can be filled with. Its id is what an act carries; its name and its letter are other ways to type it. */
 export type Option = { id: string; name?: string; letter?: string };
 
-/** One slot of a command: its options, or only how many there are; a text slot has neither. One that is `optional` may be left out. */
-export type Slot = { slot: 'item' | 'target' | 'choice' | 'text'; options?: Option[]; count?: number; optional?: true };
+/** One slot of a command: its options, or only how many there are; a text slot has neither. One that is `optional` may be left out. Its `own` are the sender's own among what the slot knows: each is named as an option is, and is not theirs to take. */
+export type Slot = { slot: 'item' | 'target' | 'choice' | 'text'; options?: Option[]; own?: Option[]; count?: number; optional?: true };
 
 /** A command possible now. Its label is what is shown and typed; its name is what an act carries. */
 export type Command = { name: string; label: string; slots: Slot[] };
@@ -14,12 +14,13 @@ export type Act = { name: string; item?: string; target?: string; choice?: strin
 export type Refusal =
   | { kind: 'unknown'; word: string; expected: 'command' | Slot['slot']; nearest?: string }
   | { kind: 'ambiguous'; word: string; candidates: Option[] }
+  | { kind: 'own'; word: string; option: Option }
   | { kind: 'missing'; command: Command; slot: Slot['slot'] }
   | { kind: 'extra'; command: Command; words: string };
 
 export type Match = { act: Act } | { refusal: Refusal };
 
-const kinds: Record<Refusal['kind'], true> = { unknown: true, ambiguous: true, missing: true, extra: true };
+const kinds: Record<Refusal['kind'], true> = { unknown: true, ambiguous: true, own: true, missing: true, extra: true };
 
 /** Every kind of refusal `match` can give: the pieces of this module that need words. */
 export const refusals = Object.keys(kinds);
@@ -32,21 +33,27 @@ function plain(text: string): string {
   return text.trim().toLowerCase().split(/\s+/).join(' ');
 }
 
-/** The ways a phrase names an option, strongest first. Only the last can name several. */
-const ways: ((option: Option, phrase: string) => boolean)[] = [
+/** The ways a phrase names an option outright, strongest first. */
+const outright: ((option: Option, phrase: string) => boolean)[] = [
   (option, phrase) => plain(option.id) === phrase,
   (option, phrase) => option.name !== undefined && plain(option.name) === phrase,
   (option, phrase) => option.letter !== undefined && plain(option.letter) === phrase,
-  (option, phrase) => [option.id, option.name].some((handle) => handle !== undefined && plain(handle).startsWith(phrase)),
 ];
 
-/** The options a phrase names, by the strongest way that names any. */
-function named(options: Option[], phrase: string): Option[] {
-  for (const way of ways) {
+/** The last way, and the only one that can name several: the start of an id or a name. */
+const starts = (option: Option, phrase: string): boolean => [option.id, option.name].some((handle) => handle !== undefined && plain(handle).startsWith(phrase));
+
+/**
+ * What a phrase names: the options, by the strongest way that names any — or one of the sender's own. Their own is
+ * named outright or not at all, after any option the phrase names outright and before any that only starts so.
+ */
+function named(options: Option[], phrase: string, own: Option[] = []): { options: Option[] } | { own: Option } {
+  for (const way of outright) {
     const found = options.filter((option) => way(option, phrase));
-    if (found.length > 0) return found;
+    if (found.length > 0) return { options: found };
   }
-  return [];
+  const theirs = own.find((option) => outright.some((way) => way(option, phrase)));
+  return theirs === undefined ? { options: options.filter((option) => starts(option, phrase)) } : { own: theirs };
 }
 
 /** How many single-character edits turn one word into the other. */
@@ -79,9 +86,9 @@ type Filled = { act: Act } | Refused;
 /**
  * A typed line against the commands possible now: the longest label that starts the line, then that command's slots in
  * order. A slot takes the longest run of words that names any of its options — by id, by name, by letter, then by
- * prefix. A slot that may be left out is passed over where the line ends before it. Several commands may carry one
- * label (a verb, once per item): the first that the whole line fits is the match, and otherwise the refusal is that of
- * the one whose slots took the most words.
+ * prefix — and a run that names one of the sender's own is refused as theirs. A slot that may be left out is passed
+ * over where the line ends before it. Several commands may carry one label (a verb, once per item): the first that the
+ * whole line fits is the match, and otherwise the refusal is that of the one whose slots took the most words.
  */
 export function match(line: string, commands: Command[]): Match {
   const words = [...line.matchAll(/\S+/g)].map((found) => ({ text: found[0], at: found.index }));
@@ -112,12 +119,12 @@ export function match(line: string, commands: Command[]): Match {
     const only = slot.options[0];
     const without = slot.slot === 'item' && oneItem && only !== undefined ? fill(command, index + 1, position, { ...act, item: only.id }) : undefined;
     for (let length = words.length - position; length > 0; length -= 1) {
-      const found = named(slot.options, typed.slice(position, position + length).join(' '));
-      const [option] = found;
+      const found = named(slot.options, typed.slice(position, position + length).join(' '), slot.own);
+      const run = rest(position).split(/\s+/).slice(0, length).join(' ');
+      if ('own' in found) return { refusal: { kind: 'own', word: run, option: found.own }, reached: position };
+      const [option] = found.options;
       if (option === undefined) continue;
-      if (found.length > 1) {
-        return { refusal: { kind: 'ambiguous', word: rest(position).split(/\s+/).slice(0, length).join(' '), candidates: found }, reached: position };
-      }
+      if (found.options.length > 1) return { refusal: { kind: 'ambiguous', word: run, candidates: found.options }, reached: position };
       const filled = fill(command, index + 1, position + length, { ...act, [slot.slot]: option.id });
       return 'refusal' in filled && without !== undefined && 'act' in without ? without : filled;
     }
