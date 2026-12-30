@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -146,11 +146,14 @@ describe('threshold record, then run --keep, through real processes and a real s
 
 describe('threshold run --keep, one file after another in one home, through real processes and a real socket', () => {
   const home = folder();
+  /** A file in which bo's surface asks for nothing: played by itself it is ok, bo being shown metres. */
+  const file = join(home, 'asks-for-none.scn');
   const got = {} as Record<'asked' | 'none' | 'stood', Reply>;
 
   beforeAll(() => {
+    writeFileSync(file, ['seed 7', 'games hub vault', 'ada> enter vault', 'bo> enter {ada.room}', 'bo> measure', '  + height 1.8 m', '  - ft', ''].join('\n'));
     got.asked = call(home, ['run', '--keep', 'tests/scenarios/metrics-height.scn']);
-    got.none = call(home, ['run', '--keep', 'tests/fixtures/scn/asks-for-none.scn']);
+    got.none = call(home, ['run', '--keep', file]);
     got.stood = call(home, ['look', '--as', 'bo']);
   }, 240_000);
 

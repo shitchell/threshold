@@ -1,8 +1,0 @@
-# bo's surface asks for nothing here: kept in a home where another kept file gave bo imperial units, bo is shown metres all the same.
-seed 7
-games hub vault
-ada> enter vault
-bo> enter {ada.room}
-bo> measure
-  + height 1.8 m
-  - ft
