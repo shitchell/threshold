@@ -3,7 +3,7 @@ import type { Command } from '../../shared/commands';
 import type { Block } from '../../shared/view';
 import { setting } from '../config';
 import { question, told, type Hidden, type Recorded, type Unit } from '../dispatch';
-import { status } from '../metrics';
+import { status, type Entry, type Value } from '../metrics';
 import type { Room } from '../rooms';
 import type { Told, Traveler } from '../sessions';
 import { stagesOf, type Surface } from './roles';
@@ -19,21 +19,54 @@ export type Offered = {
 /** The one command a companion is offered. */
 const TAKEOVER: Command = { name: 'takeover', label: 'takeover', slots: [] };
 
-/** The sealed changes each Room holds back: everyone but their actor is yet to be told them. In the order they applied. */
+/** The changes each Room holds back, in the order they applied: what a spine sealed, and each open change to a value one of those still hides. */
 const held = new WeakMap<Room, Recorded[]>();
-/** The sealed changes each unit released. */
+/** Each change that is or was held back, with the one traveler who is told it at once: nobody, where there is no such one. */
+const toldTo = new WeakMap<Recorded, string | undefined>();
+/** The held changes each unit released. */
 const released = new WeakMap<Unit, Recorded[]>();
 /** The units whose sealed changes and releases are taken in. */
 const taken = new WeakSet<Unit>();
 
-/** Takes in what one unit sealed and released, once: a unit that was refused sealed nothing. */
+/** Whether two changes moved one value: the same metric of the same thing. */
+const same = (one: Recorded) => (other: Recorded) => typeof one.data.metric === 'string' && one.data.who === other.data.who && one.data.metric === other.data.metric;
+
+/**
+ * Whom a sealed change is told at once, by the setting `sealedToldTo`: the traveler whose value it moved — its actor,
+ * where it moved no traveler's — or its actor, whoever's value it moved.
+ */
+function first(room: Room, { data, sealed }: Recorded): string | undefined {
+  const theirs = setting(room.node, 'sealedToldTo') === 'owner' && typeof data.who === 'string' && room.things.get(data.who)?.kind === 'traveler';
+  return theirs ? (data.who as string) : sealed;
+}
+
+/**
+ * Takes in what one unit sealed and released, once: a unit that was refused sealed nothing. An open change to a value
+ * that a held change still hides is, by the setting `openChangeUnderSeal`, held with it — told at once to whoever the
+ * held changes of that value hide nothing from — or releases the held changes of that one value.
+ */
 function take(room: Room, unit: Unit): void {
   if (taken.has(unit)) return;
   taken.add(unit);
   if (!unit.accepted) return;
-  const waiting = [...(held.get(room) ?? []), ...told(unit).filter((record) => record.sealed !== undefined && record.only === undefined)];
-  released.set(unit, unit.releases === true ? waiting : []);
-  held.set(room, unit.releases === true ? [] : waiting);
+  const waiting = [...(held.get(room) ?? [])];
+  const freed = new Set<Recorded>();
+  for (const record of told(unit)) {
+    if (record.only !== undefined) continue;
+    const hidden = record.sealed === undefined ? waiting.filter((each) => !freed.has(each)).filter(same(record)) : [];
+    if (record.sealed !== undefined) toldTo.set(record, first(room, record));
+    else if (hidden.length === 0) continue;
+    else if (setting(room.node, 'openChangeUnderSeal') === 'releases') {
+      for (const each of hidden) freed.add(each);
+      continue;
+    } else {
+      const [to, ...others] = new Set(hidden.map((each) => toldTo.get(each)));
+      toldTo.set(record, others.length === 0 ? to : undefined);
+    }
+    waiting.push(record);
+  }
+  released.set(unit, unit.releases === true ? waiting : waiting.filter((each) => freed.has(each)));
+  held.set(room, unit.releases === true ? [] : waiting.filter((each) => !freed.has(each)));
 }
 
 /** Takes in every unit the Room's log holds that is not taken in yet, in the order they ran, and then `unit`. */
@@ -56,36 +89,37 @@ function owner(room: Room, { data }: Recorded): string | undefined {
 }
 
 /**
- * The Room as one traveler may read it, or as nobody may: the public view. A value that a sealed change moved is as it
- * was before, for everyone but the actor of that change; a metric marked `visible: 'owner'` is held by its owner
- * alone, in the Room and in what they carry.
+ * The Room as one traveler may read it, or as nobody may: the public view. A value that a held change moved — one the
+ * Room keeps, or one a traveler carries — is as it was before, for everyone but whoever that change was told at once: a
+ * value that is there only once something has written it, and was as one never written reads, is not there. A metric
+ * marked `visible: 'owner'` is held by its owner alone, in the Room and in what they carry.
  */
 function readBy(room: Room, whose: Traveler | undefined): Room {
   const owned = [...room.sheet.entries.values()].filter((entry) => entry.visible === 'owner');
-  const before = new Map<string, Record<string, number | boolean>>();
-  for (const { sealed, outcome, data } of held.get(room) ?? []) {
-    const { who, metric, from } = data;
-    if (sealed === whose?.name || outcome !== 'applied' || typeof who !== 'string' || typeof metric !== 'string') continue;
-    if (typeof from !== 'number' && typeof from !== 'boolean') continue;
-    const was = before.get(who) ?? {};
-    if (!Object.hasOwn(was, metric)) was[metric] = from;
+  const before = new Map<string, Map<Entry, Value>>();
+  for (const record of held.get(room) ?? []) {
+    const { who, metric, from } = record.data;
+    if ((whose !== undefined && toldTo.get(record) === whose.name) || record.outcome !== 'applied' || typeof who !== 'string' || typeof metric !== 'string') continue;
+    const entry = room.sheet.entries.get(metric);
+    const stored = entry?.kind.set(from, entry.at);
+    if (entry === undefined || stored === undefined || typeof stored === 'object') continue;
+    const was = before.get(who) ?? new Map<Entry, Value>();
+    if (!was.has(entry)) was.set(entry, stored);
     before.set(who, was);
   }
   if (owned.length === 0 && before.size === 0) return room;
-  const things = new Map(
-    [...room.things].map(([id, row]) => {
-      const values = { ...row.values, ...before.get(row.name) };
-      if (id !== whose?.name) for (const { where, key } of owned) if (where === 'room') delete values[key];
-      return [id, { ...row, values }] as const;
-    }),
-  );
-  const carried = new Map(
-    [...room.carried].map(([id, record]) => {
-      const kept = { ...record };
-      if (id !== whose?.name) for (const { where, key } of owned) if (where === 'traveler') delete kept[key];
-      return [id, kept] as const;
-    }),
-  );
+  const kept = (id: string, values: Record<string, Value>, where: Entry['where']) => {
+    const read = { ...values };
+    for (const [entry, stored] of before.get(id) ?? []) {
+      if (entry.where !== where) continue;
+      if (!entry.made && stored === (entry.absent ?? entry.start)) delete read[entry.key];
+      else read[entry.key] = stored;
+    }
+    if (id !== whose?.name) for (const entry of owned) if (entry.where === where) delete read[entry.key];
+    return read;
+  };
+  const things = new Map([...room.things].map(([id, row]) => [id, { ...row, values: kept(id, row.values, 'room') }] as const));
+  const carried = new Map([...room.carried].map(([id, record]) => [id, kept(id, record, 'traveler')] as const));
   return { ...room, things, carried };
 }
 
@@ -95,8 +129,11 @@ function readBy(room: Room, whose: Traveler | undefined): Room {
  * shows the public view — so no two surfaces disagree about who sees what.
  *
  * - A line said to one traveler, and a change to a metric only its owner may see, reach that traveler's surfaces.
- * - A sealed change reaches its actor's surfaces at once; every other surface is told it by the unit that releases the
- *   Room's sealed changes, and until then reads the value as it was. What the Room holds is changed at once.
+ * - A sealed change reaches at once the surfaces of one traveler — whose value it moved, or who acted: the setting
+ *   `sealedToldTo` — and every other surface is told it by the unit that releases the Room's sealed changes, and until
+ *   then reads the value as it was. What the Room holds is changed at once.
+ * - No surface is told, by an event or by its view, a value a seal hides from it, and no event disagrees with the
+ *   view: an open change to such a value is held with the seal, or releases it (the setting `openChangeUnderSeal`).
  * - A stage is shown the public view and nothing else. A traveler's own surface is shown their view, with the public
  *   view where its setting says so: a text surface always; any other by what it says itself, or else by the setting
  *   `publicView`. One that does not show it is shown the blocks the public view does not hold.
@@ -129,9 +166,9 @@ export function project(room: Room, surface: Surface) {
         data: { ...record.data, outcome: record.outcome, reason: record.reason },
         ...(record.words === undefined ? {} : { words: record.words }),
       });
-      const open = (record: Recorded) => record.only === undefined && record.sealed === undefined && owner(room, record) === undefined;
-      const late = (released.get(unit) ?? []).filter((record) => may(record) && !mine(record.sealed));
-      const now = told(unit).filter((record) => may(record) && (record.sealed === undefined || record.only !== undefined || mine(record.sealed)));
+      const open = (record: Recorded) => record.only === undefined && !toldTo.has(record) && owner(room, record) === undefined;
+      const late = (released.get(unit) ?? []).filter((record) => may(record) && !mine(toldTo.get(record)));
+      const now = told(unit).filter((record) => may(record) && (!toldTo.has(record) || mine(toldTo.get(record))));
       return [...late.map((record) => event(record, 'room')), ...now.map((record) => event(record, open(record) ? 'room' : 'you'))];
     },
 

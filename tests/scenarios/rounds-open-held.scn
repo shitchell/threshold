@@ -1,0 +1,24 @@
+# An open change to a value that a sealed step still hides is held with the seal: whoever the seal hides it from is told nothing of it, by an event or by their view, until the step ends (the setting openChangeUnderSeal, as it is by default).
+seed 7
+games hub round-pays
+ada> enter round-pays
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> guess A                        # right: the step seals ada's point
+  + score 0 → 1
+  bo - score
+ada> gift                           # an action of the Game's own, which no step seals, moves the same value
+  + score 1 → 2
+  bo - score                        # bo is told nothing: the event would say the sealed point
+  cy - score
+  @ ada.score = 2
+bo> look
+  + ada 0                           # and bo's scoreboard still says 0
+bo> gift                            # a value no seal hides is told to everyone at once
+  ada + bo: score 0 → 1
+bo> guess A
+cy> guess A                         # the step ends: nobody can still act
+  + ada: score 0 → 1
+  + ada: score 1 → 2
+  ~ scores: .*ada 2

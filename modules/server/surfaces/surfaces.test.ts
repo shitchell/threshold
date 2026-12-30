@@ -8,6 +8,7 @@ import { catalogue } from '../boot';
 import { manualClock } from '../clock';
 import { settings } from '../config';
 import type { Unit } from '../dispatch';
+import { players } from '../dispatch/table';
 import { defaults } from '../loader';
 import { node } from '../node';
 import { seeded } from '../random';
@@ -17,29 +18,40 @@ import type { Effect } from '../spines';
 import memoryStore from '../store/memory';
 import { attach, controls, detach, own, place, project, roleOf, takeover, type Connection, type Surface } from './index';
 
-const served = await catalogue({ games: ['hub'], fixtures: [fileURLToPath(new URL('../../../tests/fixtures/games/surfaces', import.meta.url))] }, defaults);
+const fixture = (name: string) => fileURLToPath(new URL(`../../../tests/fixtures/games/${name}`, import.meta.url));
+const served = await catalogue({ games: ['hub'], fixtures: [fixture('surfaces'), fixture('vault')] }, defaults);
+
+/** What `gift` moves, of bo's, where a test says nothing else: a point. */
+const POINT: Effect[] = [{ effect: 'add', to: 'bo', metric: 'score', by: 5 } as Effect];
 
 /**
- * A Realm that serves the hub and the fixture Game `surfaces`, with the dispatcher's own way in. Over the Game's spines
- * stands a step as `rounds` will have one: `pick` is an action its spine marks sealed, `reveal` one that releases, and
- * its view holds a block of every thing's values, as a scoreboard does.
+ * A Realm that serves the hub and two fixture Games, `surfaces` and `vault`, with the dispatcher's own way in. Over the
+ * spines of the one a test plays stands a step as `rounds` has one: `pick` is an action its spine marks sealed, which
+ * moves its actor's score; `gift` another, which moves what the test says of bo's, whoever acts; `reveal` one that
+ * releases. Its view holds a block of every thing's values, as a scoreboard does: what the Room keeps for each under
+ * its id, and each traveler as a Game reads them — with what they carry — under `<id>, read`.
  */
-function realm(set: Record<string, unknown> = {}) {
-  const host = served.hosts.get('surfaces');
-  if (host === undefined) throw new Error('surfaces did not load');
+function realm(set: Record<string, unknown> = {}, game = 'surfaces', gift = POINT) {
+  const host = served.hosts.get(game);
+  if (host === undefined) throw new Error(`${game} did not load`);
+  const sealed = ['pick', 'gift'];
   const stepped: typeof host = {
     ...host,
     handle: (room, input) =>
-      input.name === 'pick' ? [{ name: 'pick', who: input.who, sealed: true }] : input.name === 'reveal' ? [{ name: 'reveal', releases: true }] : host.handle(room, input),
-    own: (room, action) => (action.name === 'pick' && action.who !== undefined ? [{ effect: 'add', to: action.who.name, metric: 'score', by: 20 } as Effect] : host.own(room, action)),
-    view: (room, traveler) => [...host.view(room, traveler), { kind: 'scores', rows: [...room.things.values()].map(({ id, values }) => ({ id, ...values })) }],
+      sealed.includes(input.name) ? [{ name: input.name, who: input.who, sealed: true }] : input.name === 'reveal' ? [{ name: 'reveal', releases: true }] : host.handle(room, input),
+    own: (room, action) =>
+      action.name === 'gift' ? gift : action.name === 'pick' && action.who !== undefined ? [{ effect: 'add', to: action.who.name, metric: 'score', by: 20 } as Effect] : host.own(room, action),
+    view: (room, traveler) => [
+      ...host.view(room, traveler),
+      { kind: 'scores', rows: [...[...room.things.values()].map(({ id, values }) => ({ id, ...values })), ...players(room).map(({ id, values }) => ({ id: `${id}, read`, ...values }))] },
+    ],
   };
   const at = node({ id: 'lan', type: 'realm' });
   for (const [name, { default: value }] of Object.entries(settings)) at.state.set(name, value);
   for (const [name, value] of Object.entries(set)) at.state.set(name, value);
-  const rooms = new Rooms(at, { ...served, hosts: new Map(served.hosts).set('surfaces', stepped) }, seeded(7), memoryStore(), manualClock());
+  const rooms = new Rooms(at, { ...served, hosts: new Map(served.hosts).set(game, stepped) }, seeded(7), memoryStore(), manualClock());
 
-  const enter = (name: string, code = 'surfaces'): Traveler => {
+  const enter = (name: string, code = game): Traveler => {
     const traveler = { name };
     rooms.arrive(traveler);
     expect(rooms.enter(traveler, code, 'play')).toBeUndefined();
@@ -98,8 +110,38 @@ describe('project: one function decides what each surface is told', () => {
     expect(row(room, stage, 'ada')).toEqual({ id: 'ada' });
   });
 
-  it('a change a spine marks sealed reaches its actor\'s surface at once and every other surface only on release, and the stored value is already changed', () => {
+  it('a change a spine marks sealed reaches at once the surfaces of the traveler whose value it moved, and every other surface — its actor\'s too — only on release; the stored value is already changed', () => {
     const { rooms, enter, act } = realm();
+    const ada = enter('ada');
+    const room = rooms.of(ada);
+    const bo = enter('bo', room.code);
+    act(bo, 'poke');
+    const gift = act(ada, 'gift');
+    expect(project(room, own(bo)).events(gift)).toMatchObject([{ kind: 'add', audience: 'you', data: { who: 'bo', metric: 'score', from: 1, to: 6 } }]);
+    expect(project(room, own(ada)).events(gift)).toEqual([]);
+    expect(project(room, stage).events(gift)).toEqual([]);
+    expect(room.things.get('bo')?.values.score).toBe(6);
+    expect(row(room, own(bo), 'bo').score).toBe(6);
+    expect(row(room, own(ada), 'bo').score).toBe(1);
+    expect(row(room, stage, 'bo').score).toBe(1);
+
+    const open = act(ada, 'poke');
+    expect(project(room, own(bo)).events(open).map((event) => event.data.who)).toEqual(['ada']);
+    expect(row(room, own(ada), 'bo').score).toBe(1);
+
+    const reveal = act(bo, 'reveal');
+    const released = [{ rev: reveal.rev, kind: 'add', audience: 'room', data: { who: 'bo', metric: 'score', from: 1, to: 6 } }];
+    expect(project(room, own(ada)).events(reveal)).toMatchObject(released);
+    expect(project(room, own(ada)).events(reveal)).toHaveLength(1);
+    expect(project(room, stage).events(reveal)).toMatchObject(released);
+    expect(project(room, own(bo)).events(reveal)).toEqual([]);
+    expect(row(room, own(ada), 'bo').score).toBe(6);
+    expect(row(room, stage, 'bo').score).toBe(6);
+    expect(project(room, own(ada)).events(act(bo, 'reveal'))).toEqual([]);
+  });
+
+  it('under sealedToldTo: actor, a change a spine marks sealed reaches its actor\'s surface at once and every other surface only on release — also the surface of the traveler whose value it moved', () => {
+    const { rooms, enter, act } = realm({ sealedToldTo: 'actor' });
     const ada = enter('ada');
     const room = rooms.of(ada);
     const bo = enter('bo', room.code);
@@ -117,15 +159,133 @@ describe('project: one function decides what each surface is told', () => {
     expect(project(room, own(ada)).events(open).map((event) => event.data.who)).toEqual(['bo']);
     expect(row(room, own(bo), 'ada').score).toBe(1);
 
+    const gift = act(ada, 'gift');
+    expect(project(room, own(ada)).events(gift)).toMatchObject([{ kind: 'add', audience: 'you', data: { who: 'bo', metric: 'score', from: 1, to: 6 } }]);
+    expect(project(room, own(bo)).events(gift)).toEqual([]);
+    expect(row(room, own(ada), 'bo').score).toBe(6);
+    expect(row(room, own(bo), 'bo').score).toBe(1);
+
     const reveal = act(bo, 'reveal');
-    const released = [{ rev: reveal.rev, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', from: 1, to: 21 } }];
+    const released = [
+      { rev: reveal.rev, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', from: 1, to: 21 } },
+      { rev: reveal.rev, kind: 'add', audience: 'room', data: { who: 'bo', metric: 'score', from: 1, to: 6 } },
+    ];
     expect(project(room, own(bo)).events(reveal)).toMatchObject(released);
-    expect(project(room, own(bo)).events(reveal)).toHaveLength(1);
+    expect(project(room, own(bo)).events(reveal)).toHaveLength(2);
     expect(project(room, stage).events(reveal)).toMatchObject(released);
     expect(project(room, own(ada)).events(reveal)).toEqual([]);
     expect(row(room, own(bo), 'ada').score).toBe(21);
+    expect(row(room, own(bo), 'bo').score).toBe(6);
     expect(row(room, stage, 'ada').score).toBe(21);
     expect(project(room, own(bo)).events(act(bo, 'reveal'))).toEqual([]);
+  });
+
+  it('an open change to a value a seal still hides is held with the seal: whoever the seal hides nothing from is told it at once, every other surface on release, after the sealed change, and no view or event tells the hidden value before', () => {
+    const { rooms, enter, act } = realm();
+    const ada = enter('ada');
+    const room = rooms.of(ada);
+    const bo = enter('bo', room.code);
+    act(ada, 'poke');
+    act(ada, 'pick');
+    const open = act(ada, 'poke');
+    expect(project(room, own(ada)).events(open)).toMatchObject([{ kind: 'add', audience: 'you', data: { who: 'ada', metric: 'score', from: 21, to: 22 } }]);
+    expect(project(room, own(bo)).events(open)).toEqual([]);
+    expect(project(room, stage).events(open)).toEqual([]);
+    expect(row(room, own(ada), 'ada').score).toBe(22);
+    expect(row(room, own(bo), 'ada').score).toBe(1);
+    expect(row(room, stage, 'ada').score).toBe(1);
+
+    const other = act(bo, 'poke');
+    expect(project(room, own(ada)).events(other)).toMatchObject([{ audience: 'room', data: { who: 'bo', from: 0, to: 1 } }]);
+
+    const reveal = act(bo, 'reveal');
+    const released = [
+      { rev: reveal.rev, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', from: 1, to: 21 } },
+      { rev: reveal.rev, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', from: 21, to: 22 } },
+    ];
+    expect(project(room, own(bo)).events(reveal)).toMatchObject(released);
+    expect(project(room, own(bo)).events(reveal)).toHaveLength(2);
+    expect(project(room, stage).events(reveal)).toMatchObject(released);
+    expect(project(room, own(ada)).events(reveal)).toEqual([]);
+    expect(row(room, own(bo), 'ada').score).toBe(22);
+    expect(row(room, stage, 'ada').score).toBe(22);
+  });
+
+  it('under openChangeUnderSeal: releases, an open change to a value a seal still hides releases the seal of that value and of no other: every surface is told the sealed change and then the open one, and reads the value as it is', () => {
+    const { rooms, enter, act } = realm({ openChangeUnderSeal: 'releases' });
+    const ada = enter('ada');
+    const room = rooms.of(ada);
+    const bo = enter('bo', room.code);
+    act(ada, 'poke');
+    act(bo, 'poke');
+    act(ada, 'pick');
+    act(bo, 'pick');
+    const open = act(ada, 'poke');
+    const both = [
+      { rev: open.rev, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', from: 1, to: 21 } },
+      { rev: open.rev, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', from: 21, to: 22 } },
+    ];
+    expect(project(room, own(bo)).events(open)).toMatchObject(both);
+    expect(project(room, own(bo)).events(open)).toHaveLength(2);
+    expect(project(room, stage).events(open)).toMatchObject(both);
+    expect(project(room, own(ada)).events(open)).toMatchObject([{ audience: 'room', data: { who: 'ada', from: 21, to: 22 } }]);
+    expect(project(room, own(ada)).events(open)).toHaveLength(1);
+    expect(row(room, own(bo), 'ada').score).toBe(22);
+    expect(row(room, stage, 'ada').score).toBe(22);
+    expect(row(room, own(ada), 'bo').score).toBe(1);
+    expect(row(room, stage, 'bo').score).toBe(1);
+
+    const reveal = act(bo, 'reveal');
+    expect(project(room, own(ada)).events(reveal)).toMatchObject([{ audience: 'room', data: { who: 'bo', from: 1, to: 21 } }]);
+    expect(project(room, own(ada)).events(reveal)).toHaveLength(1);
+    expect(project(room, own(bo)).events(reveal)).toEqual([]);
+    expect(row(room, own(ada), 'bo').score).toBe(21);
+  });
+
+  it.each([
+    { sealedToldTo: 'owner', told: 'bo', kept: 'ada' },
+    { sealedToldTo: 'actor', told: 'ada', kept: 'bo' },
+  ])('a sealed change to a value a traveler carries is told as one to a value the Room keeps, side by side: under sealedToldTo: $sealedToldTo both reach $told at once and $kept on release, in the events, in what a Game reads of them and in their own status block', ({ sealedToldTo, told, kept }) => {
+    const moves = ['tally', 'gold'].map((metric) => ({ effect: 'add', to: 'bo', metric, by: 1 }) as Effect);
+    const { rooms, enter, act } = realm({ sealedToldTo }, 'vault', [...moves, { effect: 'add', to: 'bo', metric: 'health', by: -1 } as Effect]);
+    const ada = enter('ada');
+    const room = rooms.of(ada);
+    const bo = enter('bo', room.code);
+    const surfaces = { ada: own(ada), bo: own(bo) };
+    const [first, last] = [surfaces[told as 'ada' | 'bo'], surfaces[kept as 'ada' | 'bo']];
+    const read = (surface: Surface) => {
+      const { tally, gold, health } = row(room, surface, 'bo, read');
+      return { tally, gold, health };
+    };
+    const shown = () => {
+      const block = project(room, own(bo)).view().blocks.find((each) => each.kind === 'status') as { lines: { name: string; value: unknown }[] };
+      return Object.fromEntries(block.lines.filter(({ name }) => ['tally', 'gold', 'health'].includes(name)).map(({ name, value }) => [name, value]));
+    };
+    const [before, after] = [{ tally: 0, gold: 0, health: 3 }, { tally: 1, gold: 1, health: expect.closeTo(2, 6) as unknown }];
+    expect(read(first)).toEqual(before);
+
+    const gift = act(ada, 'gift');
+    const moved = [
+      { kind: 'add', data: { who: 'bo', metric: 'tally', from: 0, to: 1 } },
+      { kind: 'add', data: { who: 'bo', metric: 'gold', from: 0, to: 1 } },
+      { kind: 'add', data: { who: 'bo', metric: 'health', from: 3, to: expect.closeTo(2, 6) as unknown } },
+    ];
+    expect(project(room, first).events(gift)).toMatchObject(moved);
+    expect(project(room, last).events(gift)).toEqual([]);
+    expect(project(room, stage).events(gift)).toEqual([]);
+    expect(room.carried.get('bo')).toMatchObject({ 'vault:gold': 1 });
+    expect(read(first)).toEqual(after);
+    expect(read(last)).toEqual(before);
+    expect(read(stage)).toEqual(before);
+    expect(shown()).toEqual(told === 'bo' ? after : before);
+
+    const reveal = act(ada, 'reveal');
+    expect(project(room, last).events(reveal)).toMatchObject(moved);
+    expect(project(room, stage).events(reveal)).toMatchObject(moved);
+    expect(project(room, first).events(reveal)).toEqual([]);
+    expect(read(last)).toEqual(after);
+    expect(read(stage)).toEqual(after);
+    expect(shown()).toEqual(after);
   });
 
   it('a surface shows the public view where its setting says so: text always, a stage nothing else, a browser by its own word or else by the setting publicView', () => {
