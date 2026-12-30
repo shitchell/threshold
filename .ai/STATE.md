@@ -6,7 +6,7 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-29 ~21:35 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+**Last updated**: 2026-12-29 ~21:27 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
 (milestone 1: M1-P0, M1-P1 and M1-P2 proven; **M1-P3 not launched** — the PM handed over; relaunch it to go on)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
@@ -101,7 +101,7 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P2 proven 2026-12-29 21:35; M1-P3 not launched — the PM handed over** (its context at its bound).
+- **Status**: **M1-P2 proven 2026-12-29 21:27; M1-P3 not launched — the PM handed over** (its context at its bound).
   Nothing is running; no pause file. **Next: relaunch the PM**; its successor launches M1-P3's manager 1 in `start` mode.
 - **Phases proven**: 3 of 7 — M1-P0, M1-P1, M1-P2 (gate exit 0 in series, the reference: 1132 tests, 14 scenario files,
   8 through real processes; side by side one test went red under another project's load — `.ai/gates.md` section 1).
