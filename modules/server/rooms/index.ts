@@ -474,7 +474,7 @@ export class Rooms {
     return unit;
   }
 
-  /** The spines' commands and then the Game's actions, each where its dry run is accepted — a spine's command that takes a target is tried with its first — the others are `hidden`, each with why it would be refused; then the stock ones: `yes` and `no` while a question is open for this traveler; the Room's own, `start` or `rematch`; in the hub, where there is anything to enter, `door`, for the door card, and `enter`, with `watch` after it to enter as a watcher or `confirm` to enter past the card's warnings; `leave` anywhere else. */
+  /** The spines' commands and then the Game's actions, each where its dry run is accepted — a spine's command that takes a target is tried with its first, and one that takes free text is offered as the spine gives it, for no dry run has the words — the others are `hidden`, each with why it would be refused; then the stock ones: `yes` and `no` while a question is open for this traveler; the Room's own, `start` or `rematch`; in the hub, where there is anything to enter, `door`, for the door card, and `enter`, with `watch` after it to enter as a watcher or `confirm` to enter past the card's warnings; `leave` anywhere else. */
   commands(traveler: Traveler) {
     const room = this.of(traveler);
     const doors = [...this.doors().filter((game) => game.accepted).map((game) => game.id), ...[...this.live.keys()].filter((code) => code !== this.hub.code)];
@@ -492,7 +492,8 @@ export class Rooms {
     const offered: Command[] = [];
     for (const command of room.spines.commands(room, traveler)) {
       const target = command.slots.find(({ slot }) => slot === 'target')?.options?.[0]?.id;
-      const reason = dryRun(room, { name: command.name, who: traveler, ...(target === undefined ? {} : { target }) });
+      const typed = command.slots.some(({ slot }) => slot === 'text');
+      const reason = typed ? undefined : dryRun(room, { name: command.name, who: traveler, ...(target === undefined ? {} : { target }) });
       if (reason === undefined) offered.push(command);
       else hidden.unshift({ ...command, reason });
     }

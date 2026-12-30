@@ -101,7 +101,7 @@ function actionOf(room: Room, name: string) {
 /**
  * The gate: what an input is, as the actions it raises, or why it is refused. An answer to the traveler's open
  * question is that; a spine's input is what the spine says. Anything else is one of the Game's actions, taken from a
- * traveler who plays in a Room that has not ended, while its `when` holds of what its rules read.
+ * traveler who plays in a Room that has not ended and whom no spine holds out, while its `when` holds of what its rules read.
  */
 export function gate(room: Room, input: Input, read: Seen): { actions: Action[] } | { refusal: Refusal } {
   const answer = answering(room, input);
@@ -109,7 +109,7 @@ export function gate(room: Room, input: Input, read: Seen): { actions: Action[] 
   const spines = room.spines.handle(room, input);
   if (spines !== undefined) return { actions: spines.map((raised) => ofSpine(room, raised)) };
   const action = actionOf(room, input.name);
-  if (action === undefined || room.outcome !== undefined || room.present.get(input.who) !== 'playing') return { refusal: { kind: 'no-such-command' } };
+  if (action === undefined || room.outcome !== undefined || room.present.get(input.who) !== 'playing' || room.spines.out(room, input.who)) return { refusal: { kind: 'no-such-command' } };
   const about = { who: input.who.name, target: input.target, choice: input.choice };
   if (!holds(action.when, context(room, read, about))) {
     return { refusal: { kind: 'not-now', command: input.name, ...(action.refusal === undefined ? {} : { words: action.refusal }) } };
@@ -185,13 +185,13 @@ export function dryRun(room: Room, input: Input): Refusal | undefined {
 }
 
 /**
- * The Game's actions as commands, each by its key, for a traveler who plays in a Room that has not ended: listed
+ * The Game's actions as commands, each by its key, for a traveler who plays in a Room that has not ended and whom no spine holds out: listed
  * where its dry run is accepted, and otherwise hidden, with why it would be refused.
  */
 export function actions(room: Room, traveler: Traveler): { listed: Command[]; hidden: Hidden[] } {
   const listed: Command[] = [];
   const hidden: Hidden[] = [];
-  if (room.present.get(traveler) !== 'playing' || room.outcome !== undefined) return { listed, hidden };
+  if (room.present.get(traveler) !== 'playing' || room.outcome !== undefined || room.spines.out(room, traveler)) return { listed, hidden };
   for (const name of Object.keys(room.game.def?.actions ?? {})) {
     const command = { name, label: name, slots: [] };
     const reason = dryRun(room, { name, who: traveler });

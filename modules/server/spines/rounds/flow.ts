@@ -16,13 +16,16 @@ export interface StepDef {
   costs?: string;
   of?: string;
   notOwn?: boolean;
+  audience?: number;
+  accept?: unknown;
   interpret?: Record<string, unknown>;
 }
 
-/** One answer of the round, as an `ask` step sealed it: its author, its text, and the letter of the card that shows it once a poll of the round has laid the answers out. */
+/** One answer of the round, as an `ask` step sealed it: its author, its text, the id of the step, and the letter of the card that shows it while the cards of a poll over that step are laid out. */
 export interface Answered {
   who: string;
   text: string;
+  step: string;
   card?: string;
 }
 
@@ -30,8 +33,8 @@ export interface Answered {
 export interface Table {
   right?: { id: string; name: string };
   rows: { who: string; cards: string[]; right?: boolean; gained: number }[];
-  /** The round's answers, each with its author and who picked it, where the round has any. */
-  answers?: (Answered & { picks: string[] })[];
+  /** The round's answers, each with its author, who picked it and what those picks weigh together, where the round has any. */
+  answers?: (Answered & { picks: string[]; weight: number })[];
 }
 
 /** The clock of the running step, as data: the Room starts the real one once the unit that began the step is kept. */
@@ -59,6 +62,12 @@ export interface Flow {
   right?: string;
   /** The letters of the cards each traveler picked in the round's poll, by their name, in the order they picked. */
   picks: Record<string, string[]>;
+  /** What each traveler's pick in the round's poll weighed as they made it, by their name: 1 for one who plays the round, the poll's `audience` for one who watches it. */
+  weights: Record<string, number>;
+  /** What `weigh` has multiplied each traveler's pick in the round's poll by, by their name. */
+  weighed: Record<string, number>;
+  /** The id of the poll that runs, while one does. */
+  poll?: string;
   /** Who has finished the running step. */
   done: string[];
   /** Who is held out until the next round: they came while this one ran. */
@@ -67,7 +76,7 @@ export interface Flow {
   looking: string[];
   /** Each traveler's score as the round's poll began. */
   before: Record<string, number>;
-  /** The round's answers: in the order they were sealed, and once a poll has laid them out, in the order of their cards. */
+  /** The round's answers: in the order they were sealed, and those a poll has laid out first, in the order of their cards. */
   answers: Answered[];
   /** How many of the round's answers the running reveal has shown. */
   shown: number;
@@ -131,7 +140,7 @@ export function fresh(room: Room): Flow {
       [order[at], order[other]] = [order[other] as number, order[at] as number];
     }
   }
-  return { round: -1, order, at: -1, cards: [], picks: {}, done: [], out: [], looking: [], before: {}, answers: [], shown: 0, seed: Math.floor(room.random() * 2 ** 31), clocks: 0 };
+  return { round: -1, order, at: -1, cards: [], picks: {}, weights: {}, weighed: {}, done: [], out: [], looking: [], before: {}, answers: [], shown: 0, seed: Math.floor(room.random() * 2 ** 31), clocks: 0 };
 }
 
 export const score = (row: Row): number => (typeof row.values.score === 'number' ? row.values.score : 0);
@@ -142,17 +151,41 @@ export const inPlay = (room: Room): Row[] => players(room).filter((row) => !of(r
 /** Those who play, the highest score first; of two with one score, the one who sat down first. */
 export const ranked = (room: Room): Row[] => [...players(room)].sort((a, b) => score(b) - score(a));
 
-/** The round's answers in the order a poll at this place lays them out: drawn from the flow's seed, the round and the place, so the same poll draws the same order however often it is asked. */
-export function drawn(room: Room, at: number): Answered[] {
-  const flow = of(room);
-  const dice = seeded(flow.seed + flow.round * 1009 + at);
-  const order = [...flow.answers];
+/** A list in an order these dice draw. */
+function shuffled<Each>(list: readonly Each[], dice: () => number): Each[] {
+  const order = [...list];
   for (let place = order.length - 1; place > 0; place -= 1) {
     const other = Math.floor(dice() * (place + 1));
-    [order[place], order[other]] = [order[other] as Answered, order[place] as Answered];
+    [order[place], order[other]] = [order[other] as Each, order[place] as Each];
   }
   return order;
 }
+
+/** The answers that the step of this id sealed this round, in the order a poll at this place lays them out: drawn from the flow's seed, the round and the place, so the same poll draws the same order however often it is asked. */
+export function drawn(room: Room, at: number, step: string): Answered[] {
+  const flow = of(room);
+  return shuffled(flow.answers.filter((answer) => answer.step === step), seeded(flow.seed + flow.round * 1009 + at));
+}
+
+/** Whether this traveler has answered the step of this id this round. */
+export const answered = (room: Room, who: string, step: string): boolean => of(room).answers.some((answer) => answer.who === who && answer.step === step);
+
+/**
+ * What the step at this place asks: its own question — where it gives a list to draw from, one of the list, in an
+ * order drawn from the flow's seed and the place, so that no question comes again before each was asked — and with
+ * none of its own, the question of the round's entry.
+ */
+export function question(room: Room, at: number, step: StepDef): string | undefined {
+  const flow = of(room);
+  if (typeof step.question === 'string') return step.question;
+  const list: unknown = (step.question as { draw?: unknown } | undefined)?.draw;
+  if (Array.isArray(list) && list.length > 0) return String(shuffled(list, seeded(flow.seed + (at + 1) * 7919))[Math.max(0, flow.round) % list.length]);
+  const asked = entry(room)?.question;
+  return typeof asked === 'string' ? asked : undefined;
+}
+
+/** What this traveler's pick weighs in the round's poll: what it weighed as they made it, times what `weigh` gave it; nothing, where they made none. */
+export const weight = (flow: Flow, who: string): number => (flow.weights[who] ?? 0) * (flow.weighed[who] ?? 1);
 
 /** Whether a card shows this traveler's own answer. */
 export const ownCard = (room: Room, who: string, card: string): boolean => of(room).answers.some((answer) => answer.card === card && answer.who === who);

@@ -91,6 +91,8 @@ export interface Spine {
   clocks?(room: Room): Timed[];
   /** What it raises once a traveler has gone away or has left the Room: whatever waited for them alone waits no longer. */
   gone?(room: Room): Raised[];
+  /** Whether it holds this traveler out of what runs now: they have a seat and watch until its next round, and until then use no action of the Game, as one who watches uses none. */
+  out?(room: Room, traveler: Traveler): boolean;
 }
 
 /** The spines of one Game, called as one: its world first, then `rounds` or `turns`. */
@@ -110,6 +112,7 @@ export interface Host {
   now(room: Room, who: string | undefined): Moment;
   clocks(room: Room): Timed[];
   gone(room: Room): Raised[];
+  out(room: Room, traveler: Traveler): boolean;
 }
 
 /** The host of a loaded Game's spines, or nothing while one of them has no server half. */
@@ -136,5 +139,6 @@ export async function host(game: Loaded): Promise<Host | undefined> {
     now: (room, who) => spines.find((spine) => spine.now !== undefined)?.now?.(room, who) ?? { round: 0, step: '', entry: undefined, left: Infinity },
     clocks: (room) => spines.flatMap((spine) => spine.clocks?.(room) ?? []),
     gone: (room) => spines.flatMap((spine) => spine.gone?.(room) ?? []),
+    out: (room, traveler) => spines.some((spine) => spine.out?.(room, traveler) === true),
   };
 }

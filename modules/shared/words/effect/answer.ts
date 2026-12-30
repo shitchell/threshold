@@ -6,7 +6,7 @@ type Told = { outcome: string; reason: string; text?: string };
 const answer: Words<Told> = ({ outcome, reason, text }) => {
   if (outcome === 'applied') return [`Your answer is in: ${text ?? ''}`];
   if (outcome !== 'failed') return [];
-  return [reason === 'answered' ? 'You have answered this round already.' : 'An answer needs some words.'];
+  return [reason === 'answered' ? 'You have answered already.' : 'An answer needs some words.'];
 };
 
 export default answer;

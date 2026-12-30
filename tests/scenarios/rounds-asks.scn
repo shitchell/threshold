@@ -1,0 +1,81 @@
+# What an ask step and a vote on its answers are, beside the party game: a question drawn for the step, an answer the
+# Game turns away and one its `accept` breaks at, an ask that ends when all have answered and one that ends on its
+# clock, a second answer step in the same round, a vote over the first step's answers alone, a pick that pays the
+# author of its card at once by what it weighs, a watcher's pick and a latecomer's, and a latecomer who is held out of
+# the Game's own action for the round they watch.
+seed 4
+games hub round-asks
+ada> enter round-asks
+bo> enter {ada.room}
+cy> enter {ada.room} watch
+ada> start
+  + ROUND 1 of 3 · write
+  + Name a bird.                     # the step's question is drawn from its list, in an order that is not the list's
+  + 0 of 2 answered
+  can write plum
+  cannot caption sweet
+cy> look
+  cannot write plum                  # a watcher answers nothing
+cy! write plum
+ada! write no
+  + Not that one.
+  @ ada.nods = 0
+bo> look
+  - Not that one                     # the Game's words went to the author alone
+  + 0 of 2 answered
+ada! write boom                      # an accept that breaks refuses that one answer, and ends nothing
+  + broke
+bo> write pear
+  + Your answer is in: pear
+  + 1 of 2 answered
+  cannot write peach                 # one answer a step
+ada - pear                           # the other is told the count, and no word of the answer
+ada + 1 of 2 answered
+ada> write plum                      # the step has no clock: it ends when both have answered
+  + ROUND 1 of 3 · caption
+  + Say a word about it.
+  can caption sweet                  # a second answer in the same round, to another step
+ada> caption sweet
+  + Your answer is in: sweet
+bo> caption green
+  + ROUND 1 of 3 · vote
+  ~ ^  A (plum|pear) · B (plum|pear)$
+                                     # the vote is over the first step's answers alone: two cards, and no caption
+  cannot caption red                 # free text is taken by an ask step alone
+bo! caption red
+di> enter {ada.room}                 # a latecomer: held out of the round that runs
+  + from the next round
+  cannot wave
+di! wave
+  @ di.nods = 0
+cy> vote plum                        # a watcher's pick weighs 2 here, and pays the author of the card at once
+  + You pick
+  @ ada.nods = 2
+di> vote pear                        # the latecomer watches this round, so theirs weighs as a watcher's
+  @ bo.nods = 2
+bo> vote plum
+  @ ada.nods = 3
+ada> vote pear
+  @ bo.nods = 3
+  + REVEAL
+  + plum — ada · picked by cy, bo · 3 votes
+  + pear — bo · picked by di, ada · 3 votes
+  + sweet — ada
+  - sweet — ada · picked
+advance 5s
+di> look
+  + ROUND 2 of 3 · write
+  + Name a fruit.                    # and none comes again before each was asked
+  + 0 of 3 answered
+  can wave                           # from the next round the latecomer plays
+di> wave
+  @ di.nods = 10
+ada> write kiwi
+bo> write lime
+di> write fig
+  + ROUND 2 of 3 · caption
+ada> caption tart
+advance 40s                          # the second ask has a clock: it ends on it, with two captions missing
+ada> look
+  + ROUND 2 of 3 · vote
+  + kiwi

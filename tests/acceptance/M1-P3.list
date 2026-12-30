@@ -13,5 +13,8 @@ a lobby offers `start` at its minimum, and a door with a warning is entered only
 two text clients play trivia from lobby to results, and a score stays sealed until its step ends · M1-22
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/five-rounds.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/sealed-score.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-22.under-the-other-settings.scn
 
 three text clients play the party game and its family variant from lobby to results · M1-23
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/party-prompt/tests/three-rounds.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/party-prompt-family/tests/family.scn

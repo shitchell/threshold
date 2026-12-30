@@ -8,7 +8,7 @@ import { milliseconds } from '../../rooms/settings';
 import type { Traveler } from '../../sessions';
 import answers from '../answers/rounds';
 import type { Effect, Raised, Spine } from '../index';
-import { canPick, cardId, count, drawn, entry, fresh, inPlay, laid, of, open, ranked, running, score, steps, type Answered, type StepDef, type Table } from './flow';
+import { answered, canPick, cardId, count, drawn, entry, fresh, inPlay, laid, of, open, question, ranked, running, score, steps, weight, type Answered, type StepDef, type Table } from './flow';
 
 const fx = (effect: string, given: Record<string, unknown> = {}): Effect => ({ ...given, effect });
 
@@ -25,9 +25,23 @@ const LOOK: Command = { name: 'look', label: 'look', slots: [] };
 /** Whether a sealed step runs: a poll or an ask, whose scoreboard would tell the Room who was right. */
 const sealed = (room: Room) => ['poll', 'ask'].includes(running(room)?.def.kind ?? '');
 
+/** Whether the flow holds this traveler out until its next round: they came to play while this one ran. */
+const heldOut = (room: Room, traveler: Traveler): boolean => room.present.get(traveler) === 'playing' && of(room).out.includes(traveler.name);
+
 /** Whether this traveler plays the round that runs: they play in a Room that has begun and not ended, and are not held out of the round. */
 function plays(room: Room, traveler: Traveler): boolean {
-  return status(room) === 'playing' && room.present.get(traveler) === 'playing' && !of(room).out.includes(traveler.name);
+  return status(room) === 'playing' && room.present.get(traveler) === 'playing' && !heldOut(room, traveler);
+}
+
+/** Whether this traveler watches the round that runs: they watch the Room, or are held out of the round. */
+function watches(room: Room, traveler: Traveler): boolean {
+  return status(room) === 'playing' && (room.present.get(traveler) === 'watching' || heldOut(room, traveler));
+}
+
+/** What this traveler's pick weighs in a poll: 1 for one who plays the round; for one who watches it the poll's `audience`, which is 0 where the poll has none — no vote. */
+function weighs(room: Room, traveler: Traveler, poll: StepDef): number {
+  if (plays(room, traveler)) return 1;
+  return watches(room, traveler) && typeof poll.audience === 'number' ? Math.max(0, poll.audience) : 0;
 }
 
 /** The action that moves the flow on from where it stands now: it does nothing once the flow has moved. The end of a sealed step releases what the step sealed. */
@@ -36,36 +50,47 @@ function next(room: Room): Raised {
   return { name: 'next', data: { round, at, shown }, ...(sealed(room) ? { releases: true as const } : {}) };
 }
 
-/** Whether the running step is over before its clock: its `until` holds, or it is a poll and nobody who is here can still pick. */
+/** Whether the running step is over before its clock: its `until` holds, or of those who play the round and are here, nobody can still make its own act — an ask has everyone's answer, a poll nobody who can still pick. */
 function over(room: Room): boolean {
   const now = running(room);
   if (now === undefined) return false;
   const playing = inPlay(room);
   if (now.def.until !== undefined && holds(now.def.until, playing)) return true;
   const away = new Set([...room.away].map((traveler) => traveler.name));
-  return now.def.kind === 'poll' && !playing.some((row) => !away.has(row.id) && canPick(room, row, now.def));
+  const here = playing.filter((row) => !away.has(row.id));
+  if (now.def.kind === 'ask') return !here.some((row) => !answered(room, row.id, now.id));
+  return now.def.kind === 'poll' && !here.some((row) => canPick(room, row, now.def));
 }
 
-/** Who picked the card that shows an answer, in seat order. */
+/** How many of those who play the round have answered the step of this id, and how many they are. */
+function tally(room: Room, step: string): { answered: number; of: number } {
+  const playing = inPlay(room);
+  return { answered: playing.filter((row) => answered(room, row.id, step)).length, of: playing.length };
+}
+
+/** Who picked the card that shows an answer, in the order the flow holds their picks. */
 const pickers = (room: Room, { card }: Answered): string[] => Object.entries(of(room).picks).flatMap(([who, cards]) => (card !== undefined && cards.includes(card) ? [who] : []));
+
+/** What the picks an answer got weigh together. */
+const votes = (room: Room, answer: Answered): number => pickers(room, answer).reduce((sum, who) => sum + weight(of(room), who), 0);
 
 /** The beat of a reveal that paces itself, in milliseconds. */
 const beat = (room: Room) => milliseconds(setting(room.node, 'revealBeat')) ?? 0;
 
-/** `shown`, raised about the author of each of these answers, with the picks it got as the amount. */
+/** `shown`, raised about the author of each of these answers, with the weight of the picks it got as the amount. */
 function showing(room: Room, answers: Answered[]): Raised[] {
   return answers.map((answer) => {
     const who = named(room, answer.who);
-    return { name: 'shown', ...(who === undefined ? {} : { who }), data: { amount: pickers(room, answer).length } };
+    return { name: 'shown', ...(who === undefined ? {} : { who }), data: { amount: votes(room, answer) } };
   });
 }
 
-/** What a reveal shows of the round: the right card, each traveler's picks with what the round brought them, and the round's answers, each with who picked it. */
+/** What a reveal shows of the round: the right card, each traveler's picks with what the round brought them, and the round's answers, each with who picked it and what those picks weigh. */
 function table(room: Room): Table {
   const flow = of(room);
   const [right] = flow.right === undefined ? [] : laid(room, [flow.right]);
   return {
-    ...(flow.answers.length === 0 ? {} : { answers: flow.answers.map((answer) => ({ ...answer, picks: pickers(room, answer) })) }),
+    ...(flow.answers.length === 0 ? {} : { answers: flow.answers.map((answer) => ({ ...answer, picks: pickers(room, answer), weight: votes(room, answer) })) }),
     ...(right === undefined ? {} : { right }),
     rows: players(room).map((row) => {
       const cards = flow.picks[row.id] ?? [];
@@ -74,7 +99,7 @@ function table(room: Room): Table {
   };
 }
 
-/** What the effect `step` is given for the step at this place: its cards — a poll over an earlier step's answers has one for each, in a drawn order, unsigned — its table, and its clock where it has one. A reveal with no clock of its own holds one beat for each answer, and shows the first as it begins; one with a clock shows them all. */
+/** What the effect `step` is given for the step at this place: its cards — a poll over an earlier `ask` step's answers has one for each, in a drawn order, unsigned — its table, and its clock where it has one. A reveal with no clock of its own holds one beat for each answer, and shows the first as it begins; one with a clock shows them all. */
 function beginning(room: Room, at: number, id: string, def: StepDef): Record<string, unknown> {
   const base = { at, step: id, kind: def.kind ?? 'bare', time: room.time() };
   const waited = inPlay(room).flatMap((row) => named(room, row.id) ?? []);
@@ -91,8 +116,9 @@ function beginning(room: Room, at: number, id: string, def: StepDef): Record<str
     ...base,
     cards:
       typeof def.choices === 'string'
-        ? drawn(room, at).map(({ who, text }, place) => ({ id: letter(place), name: text, by: who }))
+        ? drawn(room, at, def.choices).map(({ who, text }, place) => ({ id: letter(place), name: text, by: who }))
         : (Array.isArray(choices) ? choices : []).map((name, place) => ({ id: letter(place), name: String(name) })),
+    from: typeof def.choices === 'string' ? def.choices : undefined,
     of: def.of,
     right: typeof right === 'number' ? letter(right) : undefined,
     before: Object.fromEntries(players(room).map((row) => [row.id, score(row)])),
@@ -118,6 +144,14 @@ function advance(room: Room): Effect[] {
   return [fx('step', { at: all.length, step: '', time: room.time() }), fx('resolve', { outcome })];
 }
 
+/** What the spine does about an answer to the running ask: the step's `accept` is asked first, and what it turns away is refused in its words; else the answer is sealed. What `accept` throws refuses this one batch, as a rule's does. */
+function answering(who: Traveler, id: string, def: StepDef, given: unknown): Effect[] {
+  const text = typeof given === 'string' ? given.trim() : '';
+  const verdict: unknown = text === '' || typeof def.accept !== 'function' ? true : (def.accept as (text: string) => unknown)(text);
+  if (verdict !== true) return [fx('refuse', typeof verdict === 'string' ? { message: verdict } : {})];
+  return [fx('answer', { who: who.name, text, step: id })];
+}
+
 /** The seconds the running step's clock has left for this traveler: theirs starts late by their allowance. Infinity with no clock. */
 function left(room: Room, traveler: Traveler | undefined, capped: boolean): number {
   const { clock } = of(room);
@@ -130,7 +164,7 @@ function left(room: Room, traveler: Traveler | undefined, capped: boolean): numb
 /**
  * `rounds`: a lobby, then round after round, each its steps in order, each step on its own clock; after the last round
  * the result, ranked by score. What it knows of a Room is in that Room's `flow`, and only its own effects change it:
- * `round`, `step`, `beat`, `answer`, `pick`, `out`, `look`. Its scoreboard is on every surface but while a sealed step runs: then a
+ * `round`, `step`, `beat`, `answer`, `pick`, `weigh`, `out`, `look`; `answered` changes nothing and says how many have. Its scoreboard is on every surface but while a sealed step runs: then a
  * traveler's surface shows their prompt, and `look` puts the scoreboard on it, as that surface may read it.
  */
 const rounds: Spine = {
@@ -141,20 +175,29 @@ const rounds: Spine = {
     room.flow = { ...room.flow, rounds: fresh(room) };
   },
 
+  /** The running step's own input: an ask's from whoever plays the round, a poll's from whoever's pick weighs anything. */
   inputs: (room, traveler) => {
     const now = running(room);
-    return [...(now?.def.kind === 'poll' && plays(room, traveler) ? [now.label] : []), LOOK.name];
+    const takes = now !== undefined && (now.def.kind === 'ask' ? plays(room, traveler) : now.def.kind === 'poll' && weighs(room, traveler, now.def) > 0);
+    return [...(takes ? [now.label] : []), LOOK.name];
   },
 
-  /** A pick in the running poll: `right` or `wrong` where the poll has a right card, and otherwise `pick`. It is about the thing the card of that letter is. What it does is sealed until the step ends. */
+  /**
+   * An answer to the running ask, or a pick in the running poll: `right` or `wrong` where the poll has a right card,
+   * about the thing the card of that letter is; and otherwise `pick`, about the author of the answer the card shows —
+   * the card's thing, where it shows none — with what the pick weighs as its amount. What it does is sealed until the step ends.
+   */
   handle: (room, input) => {
     const now = running(room);
     if (input.name === LOOK.name) return sealed(room) ? [{ name: 'look', who: input.who }] : [];
     if (now === undefined) return [];
-    const { right } = of(room);
+    if (now.def.kind === 'ask') return [{ name: 'answer', who: input.who, data: { text: input.text, ask: now.id }, sealed: true }];
+    const { right, answers: sealedSoFar } = of(room);
     const card = input.target;
-    const name = right === undefined ? 'pick' : card === right ? 'right' : 'wrong';
-    return [{ name, who: input.who, data: { target: card === undefined ? undefined : cardId(card), card, poll: now.id }, sealed: true }];
+    const thing = card === undefined ? undefined : cardId(card);
+    if (right !== undefined) return [{ name: card === right ? 'right' : 'wrong', who: input.who, data: { target: thing, card, poll: now.id }, sealed: true }];
+    const author = sealedSoFar.find((answer) => answer.card !== undefined && answer.card === card)?.who;
+    return [{ name: 'pick', who: input.who, data: { target: author ?? thing, amount: weighs(room, input.who, now.def), card, poll: now.id }, sealed: true }];
   },
 
   own: (room, { name, who, data = {} }) => {
@@ -162,14 +205,18 @@ const rounds: Spine = {
     if (name === 'next') return data.round === flow.round && data.at === flow.at && data.shown === flow.shown ? advance(room) : [];
     if (name === 'look') return who !== undefined && sealed(room) ? [fx('look', { who: who.name })] : [];
     if (name === 'enter') return who !== undefined && flow.round >= 0 && room.outcome === undefined ? [fx('out', { who: who.name })] : [];
+    if (name === 'shown') return [fx('cue', { name: 'shown' })];
     const now = running(room);
-    if (who === undefined || now?.def.kind !== 'poll' || data.poll !== now.id) return [];
-    const { costs } = now.def;
-    const pick = fx('pick', { who: who.name, card: data.card, again: costs !== undefined, notOwn: now.def.notOwn === true, ...(flow.right === undefined ? {} : { right: data.card === flow.right }) });
+    if (name === 'answered') return now?.def.kind === 'ask' ? [fx('answered', tally(room, now.id))] : [];
+    if (who === undefined || now === undefined) return [];
+    if (now.def.kind === 'ask') return data.ask === now.id ? answering(who, now.id, now.def, data.text) : [];
+    if (now.def.kind !== 'poll' || data.poll !== now.id) return [];
+    const costs = plays(room, who) ? now.def.costs : undefined;
+    const pick = fx('pick', { who: who.name, card: data.card, again: costs !== undefined, notOwn: now.def.notOwn === true, weight: weighs(room, who, now.def), ...(flow.right === undefined ? {} : { right: data.card === flow.right }) });
     return [...(costs === undefined ? [] : [fx('add', { to: who.name, metric: costs, by: -1 })]), pick];
   },
 
-  /** What follows a batch. A step ends, too, when the Room gets its result while it runs: so a sealed step releases what it sealed. */
+  /** What follows a batch. A step ends, too, when the Room gets its result while it runs: so a sealed step releases what it sealed. An answer that was sealed is followed by `answered`, which no step seals: the Room is told how many have answered, and no word of the answer. */
   after: (room, { action, applied }) => {
     if (status(room) !== 'playing') return status(room) === 'resolved' && running(room) !== undefined ? [next(room)] : [];
     const flow = of(room);
@@ -179,6 +226,7 @@ const rounds: Spine = {
     if (action.name === 'next' && running(room)?.def.kind === 'reveal') return did('step') ? showing(room, flow.answers.slice(0, flow.shown)) : did('beat') ? showing(room, flow.answers.slice(flow.shown - 1, flow.shown)) : [];
     if (action.name === 'next') return did('step') && over(room) ? [next(room)] : [];
     if (action.name === 'round') return flow.at === -1 ? [next(room)] : [];
+    if (action.name === 'answer') return did('answer') ? [{ name: 'answered' }] : [];
     return over(room) ? [next(room)] : [];
   },
 
@@ -202,6 +250,8 @@ const rounds: Spine = {
   /** A step that waited only for whoever has gone away or has left is over. */
   gone: (room) => (status(room) === 'playing' && over(room) ? [next(room)] : []),
 
+  out: (room, traveler) => status(room) === 'playing' && heldOut(room, traveler),
+
   view: (room, traveler) => {
     const flow = of(room);
     const [min = 1, max] = room.game.players ?? [];
@@ -217,21 +267,30 @@ const rounds: Spine = {
     const timed = clock === undefined ? {} : { lasts: clock.ms / 1000, left: Math.ceil(left(room, traveler, false)), ...(late > 0 ? { late: late / 1000 } : {}) };
     const header: Block = { kind: 'round', round: flow.round + 1, of: count(room), ...(now === undefined ? {} : { step: now.label }), ...timed };
     const blocks: Block[] = [];
+    if (now?.def.kind === 'ask') {
+      const asked = question(room, flow.at, now.def);
+      const yours = traveler === undefined ? undefined : flow.answers.find((answer) => answer.step === now.id && answer.who === traveler.name)?.text;
+      blocks.push({ kind: 'ask', ...(asked === undefined ? {} : { question: asked }), ...tally(room, now.id), ...(yours === undefined ? {} : { yours }) });
+    }
     if (now?.def.kind === 'poll') {
-      const question = now.def.question ?? entry(room)?.question;
+      const asked = now.def.question ?? entry(room)?.question;
       const cards = laid(room, flow.cards);
       const picked = traveler === undefined ? [] : (flow.picks[traveler.name] ?? []);
-      blocks.push({ kind: 'poll', ...(typeof question === 'string' ? { question } : {}), cards, ...(now.def.of === undefined ? {} : { of: now.def.of }), picked });
+      blocks.push({ kind: 'poll', ...(typeof asked === 'string' ? { question: asked } : {}), cards, ...(now.def.of === undefined ? {} : { of: now.def.of }), picked });
     }
     if (now?.def.kind === 'reveal' && flow.table !== undefined) blocks.push({ kind: 'reveal', ...flow.table, ...(flow.table.answers === undefined ? {} : { answers: flow.table.answers.slice(0, flow.shown) }) });
     const board = !sealed(room) || traveler === undefined || flow.looking.includes(traveler.name);
     return [header, ...blocks, ...(board ? [{ kind: 'scores', rows: scores }] : [])];
   },
 
-  /** The running poll's command for one who plays the round, with the cards they have not picked: the Room lists it where its dry run is accepted. */
+  /**
+   * The running step's command. An ask's, with its text, for one who plays the round and has not answered it. A poll's,
+   * for one whose pick weighs anything, with the cards they have not picked: the Room lists it where its dry run is accepted.
+   */
   commands: (room, traveler) => {
     const now = running(room);
-    if (now?.def.kind !== 'poll' || !plays(room, traveler)) return [LOOK];
+    if (now?.def.kind === 'ask') return plays(room, traveler) && !answered(room, traveler.name, now.id) ? [{ name: now.label, label: now.label, slots: [{ slot: 'text' }] }, LOOK] : [LOOK];
+    if (now?.def.kind !== 'poll' || weighs(room, traveler, now.def) <= 0) return [LOOK];
     const options = laid(room, open(room, traveler.name, now.def));
     const command: Command = { name: now.label, label: now.label, slots: [{ slot: 'target', options }] };
     return options.length === 0 ? [LOOK] : [command, LOOK];
