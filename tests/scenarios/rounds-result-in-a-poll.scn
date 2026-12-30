@@ -10,7 +10,10 @@ ada> guess A                        # right: her point is sealed
 bo> finish                          # the Game's own result, while the poll runs
   + ada: score 0 → 1                # what the poll sealed is told with it
   + RESULTS  1 ada 1 · 2 bo 0
+  + bo wins                         # the Game's result stands
+  - ROUND                           # and no step or round begins after it
   @ ada.score = 1
+  @ ada.guesses = 0                 # no new round gave her guess back
 bo> rematch
 ada> gift                           # no seal of the play before hides her score in the next
   + score 0 → 1
