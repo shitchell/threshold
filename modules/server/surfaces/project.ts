@@ -43,7 +43,9 @@ function first(room: Room, { data, sealed }: Recorded): string | undefined {
 /**
  * Takes in what one unit sealed and released, once: a unit that was refused sealed nothing. An open change to a value
  * that a held change still hides is, by the setting `openChangeUnderSeal`, held with it — told at once to whoever the
- * held changes of that value hide nothing from — or releases the held changes of that one value.
+ * held changes of that value hide nothing from — or releases the held changes of that one value. A sealed change to
+ * such a value is held as that open one is: told at once to the one `sealedToldTo` names only where the held changes
+ * of that value hide nothing from them, and otherwise to nobody.
  */
 function take(room: Room, unit: Unit): void {
   if (taken.has(unit)) return;
@@ -53,16 +55,16 @@ function take(room: Room, unit: Unit): void {
   const freed = new Set<Recorded>();
   for (const record of told(unit)) {
     if (record.only !== undefined) continue;
-    const hidden = record.sealed === undefined ? waiting.filter((each) => !freed.has(each)).filter(same(record)) : [];
-    if (record.sealed !== undefined) toldTo.set(record, first(room, record));
-    else if (hidden.length === 0) continue;
-    else if (setting(room.node, 'openChangeUnderSeal') === 'releases') {
-      for (const each of hidden) freed.add(each);
-      continue;
-    } else {
-      const [to, ...others] = new Set(hidden.map((each) => toldTo.get(each)));
-      toldTo.set(record, others.length === 0 ? to : undefined);
+    const hidden = waiting.filter((each) => !freed.has(each)).filter(same(record));
+    if (record.sealed === undefined) {
+      if (hidden.length === 0) continue;
+      if (setting(room.node, 'openChangeUnderSeal') === 'releases') {
+        for (const each of hidden) freed.add(each);
+        continue;
+      }
     }
+    const [to, ...others] = new Set([...hidden.map((each) => toldTo.get(each)), ...(record.sealed === undefined ? [] : [first(room, record)])]);
+    toldTo.set(record, others.length === 0 ? to : undefined);
     waiting.push(record);
   }
   released.set(unit, unit.releases === true ? waiting : waiting.filter((each) => freed.has(each)));
@@ -133,7 +135,8 @@ function readBy(room: Room, whose: Traveler | undefined): Room {
  *   `sealedToldTo` — and every other surface is told it by the unit that releases the Room's sealed changes, and until
  *   then reads the value as it was. What the Room holds is changed at once.
  * - No surface is told, by an event or by its view, a value a seal hides from it, and no event disagrees with the
- *   view: an open change to such a value is held with the seal, or releases it (the setting `openChangeUnderSeal`).
+ *   view: an open change to such a value is held with the seal, or releases it (the setting `openChangeUnderSeal`),
+ *   and a sealed change to it is told at once to nobody the seal hides it from.
  * - A stage is shown the public view and nothing else. A traveler's own surface is shown their view, with the public
  *   view where its setting says so: a text surface always; any other by what it says itself, or else by the setting
  *   `publicView`. One that does not show it is shown the blocks the public view does not hold.
