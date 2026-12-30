@@ -1,0 +1,161 @@
+# Both Check lines of M1-22 once more, with each of the two settings of a sealed change at the value that is not its
+# default: sealedToldTo=actor and openChangeUnderSeal=releases, a pair no test of the chunk runs together.
+# First trivia, where the one who picks is the one who is paid, so neither setting may change a line: the lobby and
+# its start, a pick late on the clock, a latecomer under a seal, a guess at no card, the step's end on its clock, a
+# second guess, five rounds to results in an order that is not the order of the seats, a latecomer who never played,
+# and a rematch. Then the fixture round-tips, where the two are different travelers: who is told a sealed point at
+# once, what an open change to it releases and to whom, the seal of the next round, and a card that went with a round.
+seed 7
+games hub trivia round-tips
+ws
+set sealedToldTo=actor
+set openChangeUnderSeal=releases
+ada> enter trivia
+  + waiting for 1 more
+  cannot start
+ada! start                          # a lobby under its minimum does not start
+  @ room.status = lobby
+bo> enter {ada.room}
+bo> start                           # anyone here may start it
+  ~ ROUND 1 of 5 · guess · 20s \(\+10s for you\)
+advance 25s                         # the 10s a text traveler's clock starts late, and 15s of the step's 20s
+bo> guess b
+  + Right
+  + score 0 → 5                     # paid by the clock as it stood: 5s left
+  ada - score
+cy> enter {ada.room}                # a latecomer, while bo's score is sealed
+  + from the next round
+  cannot guess B
+cy> look
+  + scores: ada 0 · bo 0 · cy 0     # the scoreboard a latecomer gets does not say it either
+ada! guess E                        # no such card
+  @ ada.guesses = 1                 # and nothing was spent
+advance 4s
+ada> look
+  ~ ROUND 1 of 5 · guess .* 1s left # 29s: the step still runs
+  can guess B
+advance 1s                          # 30s: it ends on its clock
+ada> look
+  ~ REVEAL +B Saturn · ada — · bo B right \+5 · cy —
+  + scores: bo 5 · ada 0 · cy 0     # by score: bo sits second
+advance 5s
+cy> look
+  + ROUND 2 of 5
+  can guess B
+bo> guess A
+  + Wrong
+bo! guess B                         # a second guess
+  + No guesses left
+  @ bo.guesses = 0
+cy> guess B
+  + score 0 → 20
+  ada - score
+ada> guess B                        # nobody can still pick
+  ~ REVEAL +B Eight · ada B right \+20 · bo A · cy B right \+20
+  + scores: ada 20 · cy 20 · bo 5
+advance 5s
+ada> guess D                        # round 3
+bo> guess D
+cy> guess D
+advance 5s
+advance 20s                         # round 4: 10s left on a text traveler's clock
+bo> guess A
+  + score 25 → 35
+ada> guess B
+cy> guess A
+  + score 40 → 50
+  + scores: cy 50 · ada 40 · bo 35
+advance 5s
+dee> enter {ada.room}               # a latecomer in the last round never plays it
+  + from the next round
+bo> guess C
+ada> guess A
+cy> guess B
+advance 5s
+dee> look
+  ~ RESULTS +1 bo 55 · 2 cy 50 · 3 ada 40 · 4 dee 0
+  + bo wins
+  can rematch
+  cannot guess C
+  @ room.status = resolved
+dee> rematch                        # whoever is seated may call it, and it holds nobody out
+  + ROUND 1 of 5
+  - from the next round
+  can guess B
+  @ bo.score = 0
+dee> guess B
+  + Right
+  + score 0 → 20
+  ada - 0 → 20                      # sealed in the rematch as in the first play
+  @ dee.score = 20
+ada> look
+  + scores: ada 0 · bo 0 · cy 0 · dee 0
+eve> enter round-tips               # the fixture: three seats, and the last of them neither tips nor picks wrong
+fay> enter {eve.room}
+gus> enter {eve.room}
+eve> start
+eve> guess B                        # wrong, the card B being worded C: fay is paid under the seal
+  + Wrong
+  + fay: score 0 → 1                # eve, who acted, is told at once
+  fay - score                       # fay, whose point it is, is told nothing
+  gus - score
+fay> look
+  + scores: eve 0 · fay 0 · gus 0
+fay> gift                           # an open change to the value the seal hides from fay releases that seal
+  + score 0 → 1                     # fay is told the sealed point, then the gift
+  + score 1 → 2
+  eve + fay: score 1 → 2
+  eve - 0 → 1                       # eve is not told the sealed point a second time
+  gus + fay: score 0 → 1
+  gus + fay: score 1 → 2
+fay> guess B                        # wrong: gus is paid under the seal
+  + gus: score 0 → 1
+  gus - score
+  eve - score
+eve> tip                            # no seal hides fay's score now: everyone is told at once
+  + fay: score 2 → 3
+  gus + fay: score 2 → 3
+eve> look
+  + scores: fay 3 · eve 0 · gus 0   # gus's point is still sealed from eve
+fay> tip                            # an open change to gus's sealed score releases it
+  + gus: score 1 → 2
+  - 0 → 1                           # fay was told the sealed point as she made it
+  gus + score 0 → 1
+  gus + score 1 → 2
+  eve + gus: score 0 → 1
+  eve + gus: score 1 → 2
+gus> guess C                        # right, the card C being worded A
+  + Right
+  + score 2 → 5
+  eve - score
+eve> guess C                        # right, with her second guess
+  + score 0 → 3
+  gus - score
+fay> look
+  - gus 5                           # neither sealed score has moved fay's scoreboard
+  - eve 3
+advance 30s                         # the step ends on its clock: fay has a guess left
+fay> look
+  + gus: score 2 → 5
+  + eve: score 0 → 3
+  ~ REVEAL +C A · eve B,C right \+3 · fay B \+3 · gus C right \+5
+  + scores: gus 5 · eve 3 · fay 3
+advance 5s
+eve> guess A                        # round 2: right, and sealed as in round 1
+  + ROUND 2 of 3
+  + score 3 → 6
+  fay - 3 → 6
+fay! guess C                        # round 2 has two cards: the third went with round 1
+  cannot guess C
+  @ fay.guesses = 2
+fay> look
+  - eve 6                           # eve's sealed score is not on the scoreboard fay asks for
+fay> gift                           # fay's own score is under no seal
+  + score 3 → 4
+  + scores: gus 5 · fay 4 · eve 3   # and eve's 6 is still hidden from fay
+  eve + fay: score 3 → 4
+eve> gift                           # an open change to her own sealed score releases it to the others
+  + score 6 → 7
+  fay + eve: score 3 → 6
+  fay + eve: score 6 → 7
+  gus + eve: score 3 → 6

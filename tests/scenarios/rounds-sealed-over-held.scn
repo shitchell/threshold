@@ -1,0 +1,29 @@
+# Under sealedToldTo=actor two actors move one value under the seal. The second change is held as an open one is: its actor was not told the first, so they are not told the second at once either, and no event of theirs disagrees with their scoreboard.
+seed 7
+games hub round-pays
+set sealedToldTo=actor
+ada> enter round-pays
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> guess B                        # wrong: the next seat, bo, is paid, and ada, who acted, is told
+  + bo: score 0 → 1
+  bo - score
+bo> guess A                         # right: bo pays bo, whose score the first change still hides from bo
+  + Right
+  - score                           # bo is not told 1 → 2: the 1 is hidden from bo
+  ada - 1 → 2                       # nor ada, who was told the first: it is held with it
+  cy - score
+  @ bo.score = 2
+bo> look
+  + scores: ada 0 · bo 0 · cy 0
+ada> look
+  + bo 1                            # what ada was told
+cy> guess A                         # right; the step ends: each is told what they were not
+  + bo: score 0 → 1
+  + bo: score 1 → 2
+  bo + score 0 → 1
+  bo + score 1 → 2
+  ada - bo: score 0 → 1
+  ada + bo: score 1 → 2
+  + scores: bo 2 · cy 1 · ada 0

@@ -5,6 +5,7 @@ const rounds: SpineAnswers = {
   alone: { enter: 'lobby', exit: 'leave', eliminate: 'na', acquire: 'na', vitality: 'na', resolve: 'by-score' },
   keep: 'until-empty',
   many: true,
+  late: true,
   overWorld: { enter: 'lobby', eliminate: 'out-until-next-round', resolve: 'by-score' },
   withVitality: { eliminate: 'spectate' },
 };

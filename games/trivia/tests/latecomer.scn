@@ -1,0 +1,21 @@
+# A latecomer watches the round that runs and plays from the next one.
+seed 7
+games hub trivia
+ada> enter trivia
+bo> enter {ada.room}
+ada> start
+cy> enter {ada.room}
+  + ROUND 1 of 5
+  + from the next round
+  cannot guess B
+cy! guess B
+ada> guess B
+bo> guess B                         # the step does not wait for the latecomer
+  ~ REVEAL +B Saturn
+advance 5s
+cy> look
+  + ROUND 2 of 5
+  can guess B
+cy> guess B
+  + Right
+  @ cy.score = 20

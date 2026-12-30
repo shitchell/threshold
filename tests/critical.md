@@ -27,8 +27,8 @@ changes no other paragraph. Until then the id is `—`.
 - negative: —
 
 **outcome 5** · M1-22 · A score earned by a right pick reaches the other client only when the step ends.
-- positive: —
-- negative: —
+- positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/sealed-score.scn
+- negative: modules/server/spines/rounds/stage.test.ts > what a stage is shown of a round > a score that a right pick moved stays as it was on the stage until the step ends, and is there with the reveal
 
 **outcome 6** · M1-18 · A companion's and a stage's attempts to act are rejected.
 - positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-refused.scn
@@ -68,8 +68,8 @@ changes no other paragraph. Until then the id is `—`.
 - negative: modules/server/metrics/bounded.test.ts > above zero is not zero: eleven hits on twelve points leave one point, and a sliver the snap does not reach stays
 
 **a sealed value stays sealed** · M1-22
-- positive: —
-- negative: —
+- positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/sealed-score.scn
+- negative: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-open-change.scn
 
 **a Game with an unwritten core answer is refused** · M1-09
 - positive: modules/text/subcommands/check.test.ts > threshold check, given a text Game that leaves vitality unwritten > refuses it as core-unwritten, naming vitality

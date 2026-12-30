@@ -1,0 +1,37 @@
+# What `rounds` builds and trivia does not use: a bare step that ends when its `until` holds, a step's label as its command, a step's `on` before the Game's, a watcher's look, entries drawn without repeats, and more rounds than entries (ARCH 7, rounds; ARCH 2, item 15).
+seed 1
+games hub round-kinds
+ada> enter round-kinds
+bo> enter {ada.room}
+dee> enter {ada.room} watch
+ada> start
+  + ROUND 1 of 3 · warm
+  cannot answer A                   # a bare step has no act of its own
+ada> nod
+  cannot answer A                   # bo has not nodded: its `until` does not hold yet
+bo> nod                             # everyone has: the step ends, and the poll begins under its label
+  + ROUND 1 of 3 · answer
+  + Second?                         # the entries are drawn: the second comes first
+  can answer A
+ada> answer A                       # right: the step's own rule answers, and then the Game's
+  + score 0 → 1
+  + score 1 → 2
+  @ ada.score = 2
+dee> look                           # a watcher asks for the scoreboard, and is shown what everyone may read
+  + scores: ada 0 · bo 0
+  cannot answer A
+bo> answer B                        # wrong: the step ends, nobody can still pick
+  + REVEAL
+  + scores: ada 2 · bo 0
+advance 1s
+ada> nod
+bo> nod
+  + ROUND 2 of 3 · answer
+  + First?                          # drawn without repeats: the other entry
+ada> answer B
+bo> answer B
+advance 1s
+ada> nod
+bo> nod
+  + ROUND 3 of 3 · answer
+  + Second?                         # more rounds than entries: the draw goes round again

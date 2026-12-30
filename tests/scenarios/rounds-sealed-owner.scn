@@ -1,0 +1,21 @@
+# What a sealed step changes about a traveler is told at once to that traveler, and to everyone else — whoever acted, too — when the step ends (ARCH 2, item 8; the setting sealedToldTo, as it is by default).
+seed 7
+games hub round-pays
+ada> enter round-pays
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> guess B                        # wrong: the next seat, bo, is paid
+  - score                           # ada, who acted, is told nothing of bo's point
+  bo + score 0 → 1                  # bo, whose point it is, is told at once
+  cy - score
+  @ bo.score = 1
+ada> look
+  + bo 0                            # ada's scoreboard still says 0
+bo> look
+  + bo 1                            # bo's own says 1
+bo> guess A
+cy> guess A                         # the step ends: nobody can still act
+  ~ scores: (bo|cy) 2
+ada> look
+  + bo 2

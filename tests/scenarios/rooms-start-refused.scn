@@ -1,0 +1,23 @@
+# A start or a rematch that the Game's own rule refuses leaves the Room as it was, and can be said again (ARCH 2, item 14; G-04).
+seed 7
+games hub not-yet
+ada> enter not-yet
+bo> enter {ada.room}
+ada! start
+  + Not yet.
+  can start                         # the lobby waits still
+  @ room.status = lobby
+ada! start                          # and is refused again, the same way
+  @ room.status = lobby
+ada> open
+ada> start
+  + Play begins.
+  @ room.status = playing
+ada> point
+ada> finish
+  @ room.status = resolved
+bo! rematch                         # a rematch puts the state back, so the new play's start is refused: the result stands
+  + Not yet.
+  can rematch
+  @ room.status = resolved
+  @ ada.score = 1

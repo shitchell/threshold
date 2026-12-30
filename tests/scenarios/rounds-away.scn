@@ -1,0 +1,15 @@
+# A step that waited only for one who goes away ends as they go: an away traveler holds no step open (ARCH 7, rounds; 6.4).
+seed 7
+games hub round-pays
+ada> enter round-pays
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+advance 100s
+ada> guess A                        # 100s in: ada and bo are inside their lease again
+bo> guess A
+  ada - score                       # cy can still pick: the step runs, and bo's point is sealed
+advance 30s                         # 130s after cy's last command: cy is away
+  @ cy.presence = away
+  ada + bo: score 0 → 1
+  ada + ROUND 2 of 2                # the step ended 10s ago; its reveal has held its beat

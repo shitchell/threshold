@@ -1,0 +1,10 @@
+# The Check lines of M1-22, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold run games/trivia/tests/` → `ok`. The files assert the session of TESTING §1.2 (`waiting for 1 more`; `start`; `ROUND 1 of 5 · guess · 20s (+10s for you)`; `guess b` → `Right`, `guesses 1 → 0`); a second guess is refused with the stock none-left line; `advance 30s` brings the reveal and the scores; five rounds end in results ranked by score; `rematch`; a latecomer watches round 1 and plays round 2
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/session.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/second-guess.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/five-rounds.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/latecomer.scn
+
+`threshold run tests/scenarios/sealed-score.scn; echo $?` → `ok`; `0`
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/sealed-score.scn

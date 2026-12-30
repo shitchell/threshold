@@ -38,7 +38,8 @@ export interface Seen {
 
 /**
  * Everything a rule may read, frozen: the state it sees as a copy, the things it sees in seat order, and whom the
- * action is about. What the action does not carry reads as the thing `nothing`, as 0 or as ''. The id of `nothing` is the empty
+ * action is about. A thing's `opponent` is a seat and never another kind of thing: of a traveler the next traveler in
+ * seat order, and after the last the first. What the action does not carry reads as the thing `nothing`, as 0 or as ''. The id of `nothing` is the empty
  * text, the one id no thing of a Room has — a traveler's is their name, and no name is empty — so that an effect on
  * it finds nobody.
  */
@@ -47,10 +48,15 @@ export function context(room: Room, { state, rows }: Seen, about: About) {
   const basics = { ...lacking, health: 0, height: 0, score: 0, contents: frozen([]), is: () => false };
 
   const nothing: Thing = Object.freeze({ ...basics, id: '', kind: 'nothing', name: 'nothing', get opponent() { return nothing; } });
-  const things: Thing[] = rows.map((row, seat) =>
-    Object.freeze({ ...basics, ...row.values, id: row.id, kind: row.kind, name: row.name, get opponent() { return rows.length < 2 ? nothing : (things[(seat + 1) % rows.length] as Thing); } }),
-  );
+  const things: Thing[] = rows.map((row, at) => Object.freeze({ ...basics, ...row.values, id: row.id, kind: row.kind, name: row.name, get opponent() { return other(at); } }));
+  const seats = things.filter((each) => each.kind === 'traveler');
+  /** The seat after the seat of the thing at this place: nothing, where it has no seat or its seat is the only one. */
+  const other = (at: number): Thing => {
+    const seat = seats.indexOf(things[at] as Thing);
+    return seat < 0 || seats.length < 2 ? nothing : (seats[(seat + 1) % seats.length] as Thing);
+  };
   const thing = (id: string | undefined) => things.find((each) => each.id === id) ?? nothing;
+  const flow = room.spines.now(room, about.who);
 
   return Object.freeze({
     who: thing(about.who),
@@ -59,10 +65,10 @@ export function context(room: Room, { state, rows }: Seen, about: About) {
     amount: about.amount ?? 0,
     choice: about.choice ?? '',
     state: frozen(structuredClone(state)),
-    round: 0,
-    step: '',
-    entry: undefined,
-    left: Infinity,
+    round: flow.round,
+    step: flow.step,
+    entry: frozen(structuredClone(flow.entry)),
+    left: flow.left,
     world: Object.freeze({
       travelers: Object.freeze(things.filter((each) => each.kind === 'traveler')),
       things: (kind?: string) => (kind === undefined ? [...things] : things.filter((each) => each.id === kind || each.kind === kind)),

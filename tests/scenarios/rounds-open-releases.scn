@@ -1,0 +1,21 @@
+# Under openChangeUnderSeal=releases, an open change to a value that a sealed step still hides releases the seal of that value, and of no other: everyone is told the sealed change and then the open one.
+seed 7
+games hub round-pays
+set openChangeUnderSeal=releases
+ada> enter round-pays
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> guess A                        # right: the step seals ada's point
+  bo - score
+bo> guess A                         # and bo's
+  ada - score
+ada> gift                           # an action of the Game's own moves ada's score: its seal is released
+  + score 1 → 2
+  bo + ada: score 0 → 1
+  bo + ada: score 1 → 2
+  cy + ada: score 0 → 1
+bo> look
+  + ada 2
+ada> look
+  + bo 0                            # bo's point is still sealed

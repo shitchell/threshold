@@ -1,5 +1,5 @@
-import { readdirSync } from 'node:fs';
-import type { Metrics } from '../metrics';
+import { existsSync, readdirSync } from 'node:fs';
+import type { Metrics, Sheet } from '../metrics';
 import { failed, type Recorded } from './records';
 import type { Held, Row } from './table';
 
@@ -9,6 +9,8 @@ export type Given = { readonly effect: string } & Record<string, unknown>;
 /** What a batch applies its effects on: its own copy of what the Room holds, and what the Room and the action are. */
 export interface Ground {
   readonly held: Held;
+  /** The Game's metrics: what renews with a round is read from it. */
+  readonly sheet: Sheet;
   readonly metrics: Metrics;
   /** The Game's state as it declared it: what a patch is checked against. */
   readonly declared: unknown;
@@ -37,12 +39,17 @@ export interface Applying extends Ground {
 /** One effect type, the default export of `effects/<name>.ts`: it applies the effect, and says which of its conditions decided how it ended. */
 export type EffectType = (given: Given, on: Applying) => Omit<Recorded, 'effect' | 'rule'>;
 
-const folder = new URL('./effects/', import.meta.url);
+const spines = new URL('../spines/', import.meta.url);
+
+/** The folders that hold effect types: the contract's effects here, and under each spine the effects that are its own, which only it returns. */
+const folders = [new URL('./effects/', import.meta.url), ...readdirSync(spines).sort().map((spine) => new URL(`${spine}/effects/`, spines)).filter((folder) => existsSync(folder))];
 
 /** Every effect type, found by its file: adding one adds a file there and edits none. */
 const types = new Map<string, EffectType>();
-for (const file of readdirSync(folder).filter((name) => name.endsWith('.ts')).sort()) {
-  types.set(file.slice(0, -'.ts'.length), ((await import(new URL(file, folder).href)) as { default: EffectType }).default);
+for (const folder of folders) {
+  for (const file of readdirSync(folder).filter((name) => name.endsWith('.ts') && !name.endsWith('.test.ts')).sort()) {
+    types.set(file.slice(0, -'.ts'.length), ((await import(new URL(file, folder).href)) as { default: EffectType }).default);
+  }
 }
 
 /**

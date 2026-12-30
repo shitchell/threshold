@@ -49,6 +49,11 @@ export interface Waiting {
    * came in to play, `start` where play begins, `exit` about who is leaving.
    */
   raises?: () => Raised[];
+  /**
+   * Where what the Room's own action raises is refused, the action is taken back too: a `start` or a `rematch` that
+   * is refused did not happen, and can be said again. A joining is not so: whatever its rules do, the traveler is in.
+   */
+  revocable?: true;
   ended(unit: Unit): void;
 }
 
@@ -57,6 +62,7 @@ interface Part {
   who: string;
   action: string;
   entry?: Waiting['entry'];
+  revocable?: true;
   ended?: Waiting['ended'];
   gated(read: Seen): { actions: Action[] } | { refusal: Refusal };
 }
@@ -81,16 +87,16 @@ const running = new WeakSet<Room>();
 const ticks = new WeakMap<Room, number>();
 
 /** An input joins its Room's queue, behind what waits there already, and waits: for the unit that runs, or for the Room's tick. */
-export function wait(room: Room, input: Input, ended: Waiting['ended'], entry?: Waiting['entry'], raises?: Waiting['raises']): void {
-  room.queue.push({ input, ended, ...(entry === undefined ? {} : { entry }), ...(raises === undefined ? {} : { raises }) });
+export function wait(room: Room, input: Input, ended: Waiting['ended'], entry?: Waiting['entry'], raises?: Waiting['raises'], revocable = false): void {
+  room.queue.push({ input, ended, ...(entry === undefined ? {} : { entry }), ...(raises === undefined ? {} : { raises }), ...(revocable ? { revocable: true as const } : {}) });
 }
 
 /**
  * Intake: an input joins its Room's queue, and the Room runs what waits at once, one unit at a time, each to its end.
  * So an input that arrives while a unit runs waits for it.
  */
-export function intake(room: Room, input: Input, store: Store, ended: Waiting['ended'], entry?: Waiting['entry'], raises?: Waiting['raises']): void {
-  wait(room, input, ended, entry, raises);
+export function intake(room: Room, input: Input, store: Store, ended: Waiting['ended'], entry?: Waiting['entry'], raises?: Waiting['raises'], revocable = false): void {
+  wait(room, input, ended, entry, raises, revocable);
   if (!running.has(room)) run(room, store, []);
 }
 
@@ -122,10 +128,11 @@ function run(room: Room, store: Store, world: Raised[]): Unit[] {
   running.add(room);
   try {
     do {
-      const waiting: Part[] = room.queue.splice(0).map(({ input, entry, raises, ended: told }) => ({
+      const waiting: Part[] = room.queue.splice(0).map(({ input, entry, raises, revocable, ended: told }) => ({
         who: input.who.name,
         action: input.name,
         ended: told,
+        ...(revocable === true ? { revocable } : {}),
         ...(entry === undefined ? { gated: (read: Seen) => gate(room, input, read) } : { entry, gated: () => ({ actions: (raises?.() ?? []).map((each) => ofSpine(room, each)) }) }),
       }));
       const parts = [...waiting, ...raised];
@@ -168,7 +175,8 @@ function alone({ refusal, records }: Batched, action: Action): Recorded[] {
  * it raises as a batch of its own — or, of an entry, the joining — judged by what the Room's `judge` lets its rules
  * read: the Room as it is, or as it was when the unit began. Then every follow-on those cause, first come first
  * served, each a batch of its own against the Room as it then is. A follow-on that fails is undone alone. An action
- * that is refused is undone alone too, with what it queued, and whatever else the unit holds stands. One follow-on
+ * that is refused is undone alone too, with what it queued — and with the Room's own action that raised it, where that
+ * is a `start` or a `rematch` — and whatever else the unit holds stands. One follow-on
  * more than `followOnBudget` refuses the whole unit: then the Room is as it was before the unit, who entered is where
  * they were, and of each action the log keeps its own effects and those of the unit's first follow-on, which show the
  * circle. A unit that kept a batch moves the Room's `rev` by one and keeps what the Room now holds; every action that
@@ -176,7 +184,7 @@ function alone({ refusal, records }: Batched, action: Action): Recorded[] {
  */
 function unit(room: Room, parts: Part[], store: Store): Unit[] {
   return store.transaction((tx) => {
-    const holds = () => ({ state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) });
+    const holds = () => ({ state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) });
     const before = holds();
     const reads = sight(room);
     const twice = setting(room.node, 'strictRules');
@@ -208,6 +216,10 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
           own.refusal = ended.refusal;
           Object.assign(room, was);
           queue.length = queued;
+          if (unjoin !== undefined && own.part.revocable === true) {
+            unjoin();
+            unjoins.shift();
+          }
           break;
         }
         own.releases ||= action.raised.releases === true;

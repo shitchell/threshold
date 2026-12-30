@@ -1,0 +1,28 @@
+# A traveler may be called by any name, and a poll calls its cards A, B, C and D. Here a traveler called B sits down in
+# trivia beside ada and plays as she does: a right pick costs her a guess and pays her the score it pays ada, the
+# reveal and the scoreboard have her row, and in the next round her second guess is refused as anybody's is.
+# M1-22's result names the cause on a `residue:` line (a card and a traveler are ids of one map) and no test of the
+# chunk says what a player meets.
+seed 7
+games hub trivia
+ada> enter trivia
+B> enter {ada.room}
+ada> start
+B> guess b                          # the right card, picked by the traveler whose name it has
+  + Right
+  + guesses 1 → 0
+  + score 0 → 20
+  cannot guess C
+  @ B.score = 20
+  @ B.guesses = 0
+ada> guess b                        # nobody can still pick
+  + Right
+  + score 0 → 20
+  ~ REVEAL +B Saturn · ada B right \+20 · B B right \+20
+  + scores: ada 20 · B 20
+advance 5s
+B> guess A                          # round 2: wrong
+  + Wrong
+  cannot guess C
+B! guess C                          # a second guess
+  + No guesses left

@@ -13,6 +13,8 @@ export interface Row {
   values: Record<string, Value>;
   /** Where it is, once something has placed it: the id of a place, a zone, a cell or a thing. */
   at?: string;
+  /** The material it is made of, where it is made of one: a poll's card is. */
+  of?: string;
   /** The marks that stay on it, in the order they were made. */
   marks?: { visual: string; tint?: string }[];
 }
@@ -23,7 +25,7 @@ export interface Asked {
   yes: unknown[];
 }
 
-/** Everything a batch may change: the Room's state, its things, what each traveler here carries, the marks of what has applied once, the open questions, and how the Room ended. */
+/** Everything a batch may change: the Room's state, its things, what each traveler here carries, the marks of what has applied once, the open questions, how the Room ended, and its spines' flow. */
 export interface Held {
   state: unknown;
   things: Map<string, Row>;
@@ -34,11 +36,13 @@ export interface Held {
   asked: Map<string, Asked>;
   /** How the Room ended, once it has. */
   outcome: Outcome | undefined;
+  /** What the Room's spines keep of their flow, by the spine's name. */
+  flow: Record<string, unknown>;
 }
 
 /** A copy of everything a batch may change, for the batch to apply its effects on. */
 export function holding(room: Room): Held {
-  return structuredClone({ state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome });
+  return structuredClone({ state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow });
 }
 
 /**

@@ -1,0 +1,17 @@
+# A traveler who is away when the others pick holds no poll open: the step ends with the last pick of those who are here (ARCH 7, rounds; 6.4).
+seed 7
+games hub round-pays
+ada> enter round-pays
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+advance 100s
+ada> look
+bo> look
+advance 30s                         # 130s after cy's last command: cy is away
+  @ cy.presence = away
+ada> guess A
+  + ROUND 1 of 2 · guess            # bo is here and can still pick
+bo> guess A                         # the last of those who are here
+  + REVEAL
+  + ada: score 0 → 1
