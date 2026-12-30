@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-29 ~21:27 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0, M1-P1 and M1-P2 proven; **M1-P3 not launched** — the PM handed over; relaunch it to go on)
+**Last updated**: 2026-12-29 21:30 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0, M1-P1 and M1-P2 proven; **M1-P3 running** — its manager 1 was launched at 21:30)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,11 +101,12 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P2 proven 2026-12-29 21:27; M1-P3 not launched — the PM handed over** (its context at its bound).
-  Nothing is running; no pause file. **Next: relaunch the PM**; its successor launches M1-P3's manager 1 in `start` mode.
+- **Status**: **M1-P3 running since 2026-12-29 21:30** — manager 1, `start` mode, launched by the successor PM
+  (M1-P2 proven at 21:27). No pause file. If the PM is gone, relaunch it: it goes on from the ledger's last line.
 - **Phases proven**: 3 of 7 — M1-P0, M1-P1, M1-P2 (gate exit 0 in series, the reference: 1132 tests, 14 scenario files,
   8 through real processes; side by side one test went red under another project's load — `.ai/gates.md` section 1).
-- **Tip**: `build/v0` — manager 4's `46168c4`, the PM's commit on top (`git log -1`). No worktree but the root.
+- **Tip**: `build/v0` — `a5b8154` at M1-P3's launch (pushed by the top session), the PM's launch commit on top; the
+  phase's own commits follow (`git log -1`). Worktrees are the manager's while it runs.
 - **M1-P2**: four managers (one ended by the usage limit at 10:23 on 2026-12-29, not counted; one handover), four tool
   changes, every Open chunk dispatched and reviewed twice: `.ai/reports/M1-P2.md`. M1-P1: `.ai/reports/M1-P1.md`.
 - **Before M1-P3's first chunk** (the PM's, `.ai/residue.md` C): `M1-P3-C1`, a deadline in the text client's one-shot
