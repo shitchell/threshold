@@ -39,10 +39,16 @@ export interface Unit {
 export interface Waiting {
   input: Input;
   /**
-   * Where the input is a traveler's entry, the joining: it is the unit's action — the Game has none for it — and it
-   * gives how it is undone. After it, the triggers whose tests are true of them already raise.
+   * Where the input is the Room's own to act on — a traveler's entry, which is the joining; a lobby's `start`; a
+   * `rematch` — what the Room does about it: it is the unit's action — the Game has none for it — and it gives how it
+   * is undone. After it, the triggers whose tests are true already raise.
    */
   entry?: (tx: Transaction) => () => void;
+  /**
+   * What the Room's own action raises once it is done, each an action of the same unit, in order: `enter` about who
+   * came in to play, `start` where play begins, `exit` about who is leaving.
+   */
+  raises?: () => Raised[];
   ended(unit: Unit): void;
 }
 
@@ -75,16 +81,16 @@ const running = new WeakSet<Room>();
 const ticks = new WeakMap<Room, number>();
 
 /** An input joins its Room's queue, behind what waits there already, and waits: for the unit that runs, or for the Room's tick. */
-export function wait(room: Room, input: Input, ended: Waiting['ended'], entry?: Waiting['entry']): void {
-  room.queue.push({ input, ended, ...(entry === undefined ? {} : { entry }) });
+export function wait(room: Room, input: Input, ended: Waiting['ended'], entry?: Waiting['entry'], raises?: Waiting['raises']): void {
+  room.queue.push({ input, ended, ...(entry === undefined ? {} : { entry }), ...(raises === undefined ? {} : { raises }) });
 }
 
 /**
  * Intake: an input joins its Room's queue, and the Room runs what waits at once, one unit at a time, each to its end.
  * So an input that arrives while a unit runs waits for it.
  */
-export function intake(room: Room, input: Input, store: Store, ended: Waiting['ended'], entry?: Waiting['entry']): void {
-  wait(room, input, ended, entry);
+export function intake(room: Room, input: Input, store: Store, ended: Waiting['ended'], entry?: Waiting['entry'], raises?: Waiting['raises']): void {
+  wait(room, input, ended, entry, raises);
   if (!running.has(room)) run(room, store, []);
 }
 
@@ -116,11 +122,11 @@ function run(room: Room, store: Store, world: Raised[]): Unit[] {
   running.add(room);
   try {
     do {
-      const waiting: Part[] = room.queue.splice(0).map(({ input, entry, ended: told }) => ({
+      const waiting: Part[] = room.queue.splice(0).map(({ input, entry, raises, ended: told }) => ({
         who: input.who.name,
         action: input.name,
         ended: told,
-        ...(entry === undefined ? { gated: (read: Seen) => gate(room, input, read) } : { entry, gated: () => ({ actions: [] }) }),
+        ...(entry === undefined ? { gated: (read: Seen) => gate(room, input, read) } : { entry, gated: () => ({ actions: (raises?.() ?? []).map((each) => ofSpine(room, each)) }) }),
       }));
       const parts = [...waiting, ...raised];
       raised = [];

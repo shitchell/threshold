@@ -13,7 +13,7 @@ ada> look
   can shoot
   cannot fail
   bo + No change                      # no dry run of call echoed, and none of shoot was told
-  @ room.rev = 2
+  @ room.rev = 4
   @ ada.out = false
   @ bo.out = false
 ada> grab

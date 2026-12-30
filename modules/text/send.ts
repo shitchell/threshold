@@ -6,9 +6,10 @@ import type { Io } from './io';
 import type { Joined } from './join';
 import { refusalWords } from './print';
 
-/** The stock commands that are a message of their own on the wire. Every other command is an `act`. Who enters asks to play, or with the word `watch` to watch; `yes` and `no` answer the question that is open; `takeover` is what a companion is offered. */
+/** The stock commands that are a message of their own on the wire. Every other command is an `act`. `door` asks for the door card of a Game or a Room. Who enters asks to play, or with the word `watch` to watch, and with `confirm` says yes to the warnings of the door card; `yes` and `no` answer the question that is open; `takeover` is what a companion is offered. */
 const messages: Record<string, (seq: number, act: Act) => ClientMessage> = {
-  enter: (seq, { target = '', choice }) => ({ type: 'enter', seq, to: target, as: choice === 'watch' ? 'watch' : 'play' }),
+  door: (seq, { target = '' }) => ({ type: 'door', seq, to: target }),
+  enter: (seq, { target = '', choice }) => ({ type: 'enter', seq, to: target, as: choice === 'watch' ? 'watch' : 'play', ...(choice === 'confirm' ? { confirm: true } : {}) }),
   leave: (seq) => ({ type: 'leave', seq }),
   yes: (seq) => ({ type: 'answer', seq, yes: true }),
   no: (seq) => ({ type: 'answer', seq, yes: false }),

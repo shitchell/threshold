@@ -1,0 +1,16 @@
+# A lobby starts when the minimum is in and anyone in it says start (ARCH 2, item 14): nobody hosts.
+seed 7
+games hub lobby
+ada> enter lobby
+  cannot start                      # one of the two it waits for
+  @ room.status = lobby
+bo> enter lobby
+  can start
+ada> look
+  can start                         # anyone in it may say so
+ada> start
+  + Play begins.
+  cannot start
+  @ room.status = playing
+bo> look
+  cannot start

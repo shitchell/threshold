@@ -5,6 +5,7 @@ import { declared as dispatchSettings } from './dispatch/settings';
 import { declared as loaderSettings } from './loader/settings';
 import { declared as metricSettings } from './metrics/settings';
 import { read, type Node } from './node';
+import { declared as roomSettings } from './rooms/settings';
 import { declared as surfaceSettings } from './surfaces/settings';
 
 /** The settings of `threshold.config.ts`: each one's default, what it means, and its values where only some are built. */
@@ -16,6 +17,7 @@ export const settings = {
   ...loaderSettings,
   ...dispatchSettings,
   ...metricSettings,
+  ...roomSettings,
   ...surfaceSettings,
   ...clientSettings,
 } satisfies Record<string, { default: string | boolean | number; meaning: string; oneOf?: string[] }>;

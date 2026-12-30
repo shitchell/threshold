@@ -1,0 +1,14 @@
+# At the maximum a lobby starts by itself, and past the maximum an arrival watches (ARCH 2, item 14; the contract's `players`).
+seed 7
+games hub trio
+ada> enter trio
+bo> enter trio
+  @ room.status = lobby
+cy> enter trio                      # the third of three: nobody says start
+  + Play begins.
+  cannot start
+  @ room.status = playing
+  @ cy.presence = playing
+dee> enter trio
+  @ dee.presence = watching
+  @ dee.room = {ada.room}

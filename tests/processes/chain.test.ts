@@ -31,7 +31,7 @@ describe('follow-ons, triggers and the effects that end and ask, through real pr
   beforeAll(() => {
     const ada = (...commands: string[]) => call(home, ['do', '--as', 'ada', ...commands]);
     call(home, ['up', '--seed', '7', '--games', 'hub', '--fixtures', 'chain']);
-    code = codeOf(ada('enter chain'));
+    code = codeOf(ada('enter chain confirm'));
     got.ping = ada('ping');
     got.before = call(home, ['look', '--as', 'ada']);
     got.loop = ada('loop');
@@ -42,7 +42,7 @@ describe('follow-ons, triggers and the effects that end and ask, through real pr
     got.dare = ada('dare');
     got.yes = ada('yes');
     got.crash = ada('crash');
-    got.bob = call(home, ['do', '--as', 'bob', `enter ${code}`, 'leave']);
+    got.bob = call(home, ['do', '--as', 'bob', `enter ${code} confirm`, 'leave']);
     got.finish = ada('finish');
     got.room = call(home, ['inspect', 'room', code]);
     got.left = ada('leave');

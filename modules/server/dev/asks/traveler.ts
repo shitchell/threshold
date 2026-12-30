@@ -1,10 +1,11 @@
 import type { Question } from '..';
 import { read } from '../../metrics';
+import { standing } from '../../rooms';
 
 /** `traveler`: one traveler by name — the Room they are in and how, and the values each live Room keeps for them; where they are, also what they carry, as that Room's Game reads it. */
 const traveler: Question = ({ name = '' }, { rooms }) => {
   const live = rooms.all();
-  const here = live.flatMap((room) => [...room.present].flatMap(([each, presence]) => (each.name === name ? [{ room, presence }] : [])))[0];
+  const here = live.flatMap((room) => [...room.present.keys()].flatMap((each) => (each.name === name ? [{ room, presence: standing(room, each) }] : [])))[0];
   if (here === undefined) {
     return { refusal: { kind: 'no-such-traveler', word: name, known: live.flatMap((room) => [...room.present.keys()].map((each) => each.name)) } };
   }

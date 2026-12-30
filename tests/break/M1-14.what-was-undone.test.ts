@@ -38,8 +38,8 @@ const holds = (reply: Reply) => reply.lines.map((line) => line.replace(/ · r\d+
 async function room() {
   const { threshold } = world({ games: ['hub'], fixtures: await loaded(`${games}/undone`), settings });
   const as = (name: string) => (...typed: string[]) => threshold('do', '--as', name, ...typed);
-  const code = codeOf(await as('ada')('enter undone'));
-  await as('bob')(`enter ${code}`);
+  const code = codeOf(await as('ada')('enter undone confirm'));
+  await as('bob')(`enter ${code} confirm`);
   await threshold('look', '--as', 'bob');
   const held = async () => holds(await threshold('inspect', 'room', code));
   return { threshold, code, ada: as('ada'), bob: as('bob'), held };
@@ -142,14 +142,14 @@ describe('an entry is a unit too', () => {
   /** The real server with the hub and `door`: zed in a Room of it, whose own entry came to an end, and ada in the hub. */
   async function door() {
     const { threshold } = world({ games: ['hub'], fixtures: await loaded(`${games}/door`), settings });
-    const first = await threshold('do', '--as', 'zed', 'enter door');
+    const first = await threshold('do', '--as', 'zed', 'enter door confirm');
     await threshold('do', '--as', 'ada', 'look');
     return { threshold, first, code: codeOf(first) };
   }
 
   it('whoever enters with a unit that never ends is told nothing happened, and the exit code is 1', async () => {
     const { threshold, first, code } = await door();
-    const entered = await threshold('do', '--as', 'ada', `enter ${code}`);
+    const entered = await threshold('do', '--as', 'ada', `enter ${code} confirm`);
 
     expect(first.code).toBe(0);
     expect(first.lines).toContain('welcome, zed');
@@ -161,7 +161,7 @@ describe('an entry is a unit too', () => {
   it('that entry is undone with its unit: a later look shows them in the hub, the server holds the Room as it was, and who was in it saw nobody come', async () => {
     const { threshold, code } = await door();
     const before = await threshold('inspect', 'room', code);
-    await threshold('do', '--as', 'ada', `enter ${code}`);
+    await threshold('do', '--as', 'ada', `enter ${code} confirm`);
     const after = await threshold('look', '--as', 'ada');
     const seen = await threshold('look', '--as', 'zed');
 
@@ -174,7 +174,7 @@ describe('an entry is a unit too', () => {
   it('whatever became of that entry, who was in the Room goes on playing: their next act is answered and kept, as the one before it was', async () => {
     const { threshold, code } = await door();
     const before = await threshold('do', '--as', 'zed', 'poke');
-    await threshold('do', '--as', 'ada', `enter ${code}`);
+    await threshold('do', '--as', 'ada', `enter ${code} confirm`);
     const next = await threshold('do', '--as', 'zed', 'poke');
 
     expect(before.code).toBe(0);

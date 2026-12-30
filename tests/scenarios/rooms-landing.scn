@@ -1,0 +1,21 @@
+# Landing in the hub is an entry like any other (ARCH 4.2: "It applies however the traveler arrives"): at first contact and after `leave`, missing metrics are created, `on.enter` runs and the triggers are checked.
+seed 7
+games porch kept
+ada> look                           # first contact: she lands in the hub
+  + ada is greeted.
+  + ada holds no pass.              # the trigger is true of her as she lands
+  @ ada.visits = 1
+  @ ada.pass = 0                    # a metric she lacked, made at its start
+bo> look
+  + bo is greeted.
+  - ada is greeted.                 # what happened before he came is not his to be told
+ada> look
+  + bo is greeted.                  # who is in the hub is told of who lands there
+ada> enter kept
+ada> leave                          # back from a Room: she lands again
+  + ada is greeted.
+  + ada holds no pass.
+  @ room.game = porch
+  @ ada.visits = 2
+bo> look
+  + ada is greeted.

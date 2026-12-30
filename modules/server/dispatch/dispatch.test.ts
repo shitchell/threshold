@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loaded, world } from '../../../tests/support/in-process';
 import { catalogue } from '../boot';
+import { manualClock } from '../clock';
 import { settings } from '../config';
 import { defaults } from '../loader';
 import { node } from '../node';
@@ -27,7 +28,7 @@ function realm(set: Record<string, unknown> = {}) {
   const kept = memoryStore();
   let transactions = 0;
   const store: Store = { ...kept, transaction: (unit) => ((transactions += 1), kept.transaction(unit)) };
-  const rooms = new Rooms(at, served, seeded(7), store);
+  const rooms = new Rooms(at, served, seeded(7), store, manualClock());
 
   /** A traveler of this name, in a new Room of `batch`, or in the Room with this code. */
   const enter = (name: string, code = 'batch'): Traveler => {
@@ -85,8 +86,9 @@ describe('each effect ends applied, not applicable or failed, and is recorded wi
     act(ada, 'spend');
     act(ada, 'spend');
     expect(rooms.of(ada).log).toMatchObject([
-      { who: 'ada', action: 'spend', accepted: true, rev: 2 },
-      { who: 'ada', action: 'spend', accepted: false, rev: 2, records: [{ outcome: 'failed', reason: 'empty-budget' }] },
+      { who: 'ada', action: 'enter', accepted: true, rev: 2 },
+      { who: 'ada', action: 'spend', accepted: true, rev: 3 },
+      { who: 'ada', action: 'spend', accepted: false, rev: 3, records: [{ outcome: 'failed', reason: 'empty-budget' }] },
     ]);
   });
 
@@ -299,7 +301,7 @@ describe('what each traveler is told of a unit', () => {
   it('one event for each effect of a committed batch, for the whole Room, with how it ended', () => {
     const { enter, act, events } = realm();
     const unit = act(enter('ada'), 'gain');
-    expect(events(unit, 'ada')).toEqual([{ type: 'event', rev: unit.rev, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', by: 2, from: 0, to: 2, outcome: 'applied', reason: 'written' } }]);
+    expect(events(unit, 'ada')).toEqual([{ type: 'event', rev: unit.rev, time: 0, kind: 'add', audience: 'room', data: { who: 'ada', metric: 'score', by: 2, from: 0, to: 2, outcome: 'applied', reason: 'written' } }]);
     expect(events(unit, 'bo')).toEqual(events(unit, 'ada'));
   });
 

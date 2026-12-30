@@ -12,13 +12,13 @@ export interface ManualClock extends Clock {
   advance(ms: number): void;
 }
 
-/** The clock of the machine. */
+/** The clock of the machine. A timer of it never keeps the process alive: a server lives for as long as it listens. */
 export function realClock(): Clock {
   const started = Date.now();
   return {
     now: () => Date.now() - started,
     after: (ms, run) => {
-      const timer = setTimeout(run, ms);
+      const timer = setTimeout(run, ms).unref();
       return () => clearTimeout(timer);
     },
   };

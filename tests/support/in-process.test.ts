@@ -61,3 +61,25 @@ describe('world, given fixture Games', () => {
     expect(byPath.lines[0]?.replaceAll('bare', 'sealed-door')).toBe(byName.lines[0]);
   });
 });
+
+describe('holding, given a call that keeps its surface open', () => {
+  it("gives a wait once its surface is connected: a look of the same traveler made next is a companion's, and the wait ends with what happens after", async () => {
+    const { threshold, holding } = world({ games: ['hub'], fixtures: ['kept'] });
+    const code = / ([A-Z]{4}) · here:/.exec(hall(await threshold('do', '--as', 'bo', 'enter kept')))?.[1] ?? '';
+    await threshold('do', '--as', 'ada', `enter ${code}`);
+    const { held } = await holding('wait', '--as', 'bo', '--timeout', '30s');
+    const looked = await threshold('look', '--as', 'bo');
+    await threshold('do', '--as', 'ada', 'leave');
+    const waited = await held;
+
+    expect(looked.lines.at(-1)).toBe('commands: takeover');
+    expect(waited.code).toBe(0);
+    expect(waited.lines).toContain('ada waves goodbye.');
+  }, 60_000);
+
+  it('is an error where the call ends and no surface of it was connected: it gives the exit code and what the call printed', async () => {
+    const { holding } = world({ games: ['hub'] });
+
+    await expect(holding('wait', '--as', 'bo', '--for', 'nothing')).rejects.toThrow(/ended with no surface connected: exit 2 · usage: threshold wait /);
+  });
+});

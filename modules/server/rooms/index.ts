@@ -1,22 +1,61 @@
 import type { Act, Command } from '../../shared/commands';
+import type { Card, Warning } from '../../shared/wire/messages/card';
 import { joinCode } from '../../shared/ids';
 import type { Catalogue } from '../boot';
+import type { Clock } from '../clock';
 import { ConfigError, setting } from '../config';
-import { actions, answers, intake, seat, type Asked, type Outcome, type Row, type Unit, type Waiting } from '../dispatch';
+import { actions, answers, intake, seat, tick, type Asked, type Outcome, type Row, type Unit, type Waiting } from '../dispatch';
+import { meets } from '../dispatch/when';
 import type { Loaded } from '../loader/judge';
 import { nearest } from '../loader/nearest';
-import { registry, sheet, type Carried, type Sheet } from '../metrics';
+import { worded } from '../loader/table';
+import { made, read, registry, sheet, type Carried, type Sheet, type Value } from '../metrics';
 import { node, type Node } from '../node';
 import { seeded } from '../random';
 import type { Traveler } from '../sessions';
-import type { Host } from '../spines';
+import { moments } from '../spines/answers';
+import type { Host, Raised } from '../spines';
 import type { Store, Transaction } from '../store';
+import { clocks, type Clocks } from './clocks';
+import { milliseconds } from './settings';
 
-/** How a traveler is in a Room. */
+/** How a traveler is in a Room: they play, or they watch. */
 export type Presence = 'playing' | 'watching';
+
+/**
+ * How a traveler stands with a Room, as it is told: as they are in it; `away` once nothing of theirs has been
+ * connected for as long as their place is held; `gone` from a Room that still keeps what they left.
+ */
+export type Standing = Presence | 'away' | 'gone';
+
+/** Where a Room is in its life: a lobby until play begins, then playing, and resolved once it has a result — from where a rematch plays again, or it closes. */
+export type Status = 'lobby' | 'playing' | 'resolved';
+
+const START: Command = { name: 'start', label: 'start', slots: [] };
+const REMATCH: Command = { name: 'rematch', label: 'rematch', slots: [] };
+
+/** Whether a Game waits in a lobby for its minimum of players. */
+const lobby = (game: Loaded): boolean => game.answers?.enter.answer === 'lobby';
+
+/** How many of a Room's travelers are in it this way. */
+const count = (room: Room, presence: Presence): number => [...room.present.values()].filter((each) => each === presence).length;
+
+/** Where a Room is in its life. */
+export function status(room: Room): Status {
+  if (room.outcome !== undefined) return 'resolved';
+  return lobby(room.game) && !room.started ? 'lobby' : 'playing';
+}
+
+/** How a traveler stands with a Room. */
+export function standing(room: Room, traveler: Traveler): Standing {
+  return room.away.has(traveler) ? 'away' : (room.present.get(traveler) ?? 'gone');
+}
 
 /** Why a request is refused, as data: its kind, and what its words are built from. */
 export type Refusal = { kind: string } & Record<string, unknown>;
+
+/** Who is given a unit of a Room that did something there, to tell the Room of it. */
+export type Told = (room: Room, unit: Unit) => void;
 
 /** One live instance of a Game, with its own state, queue and dice. Its join code is the id of its node. */
 export interface Room {
@@ -50,6 +89,16 @@ export interface Room {
   rev: number;
   /** Who is here, in the order they came, and how. */
   readonly present: Map<Traveler, Presence>;
+  /** Who of those here is away: nothing of theirs has been connected for as long as their place is held. They keep it. */
+  readonly away: Set<Traveler>;
+  /** Whether play has begun: a lobby waits until it has. */
+  started: boolean;
+  /** The Room's time: milliseconds since it opened. */
+  readonly time: () => number;
+  /** Its clocks: a spine starts one for a step, a turn or a condition, and what it raises when it runs out is a tick of this Room. */
+  readonly clocks: Clocks;
+  /** How late a clock that waits for this traveler starts, in milliseconds: `textAllowance` where they are on a text surface, and otherwise not at all. */
+  readonly allowance: (traveler: Traveler) => number;
 }
 
 /** The live Rooms of one Realm, and which of them each traveler is in: exactly one, and at first the hub. */
@@ -63,6 +112,10 @@ export class Rooms {
   private readonly sheets = new Map<Loaded, Sheet>();
   /** Told of each Room that ends, where somebody keeps them: the dev channel does. */
   ended: (room: Room) => void = () => {};
+  /** Told of each unit a Room's clock raised, where somebody tells the Room of it: the server does. */
+  ticked: (room: Room, unit: Unit) => void = () => {};
+  /** Whether a traveler is on a text surface, as whoever knows the surfaces says: the server does. */
+  onText: (traveler: Traveler) => boolean = () => false;
 
   /** `random` is the Realm's generator: it draws each Room's join code and the seed of each Room's own generator. */
   constructor(
@@ -70,6 +123,7 @@ export class Rooms {
     private readonly catalogue: Catalogue,
     private readonly random: () => number,
     private readonly store: Store,
+    private readonly clock: Clock,
   ) {
     for (const each of catalogue.games) if (each.accepted) this.sheetOf(each);
     const game = this.hubGame();
@@ -116,24 +170,98 @@ export class Rooms {
     return this.live.get(code.toUpperCase());
   }
 
-  /** A traveler's first contact: they land in the hub. */
-  arrive(traveler: Traveler): void {
-    this.store.transaction((tx) => this.move(traveler, this.hub, 'playing', tx));
+  /** A traveler's first contact: they land in the hub. `told` is given the unit of their landing where it did anything. */
+  arrive(traveler: Traveler, told: Told = () => {}): void {
+    this.land(traveler, told);
+  }
+
+  /**
+   * What is behind `to`: the live Room with that code, or the Game with that id — with its one Room where that is open,
+   * and with none where entering opens one. Or why there is nothing to enter.
+   */
+  private behind(to: string): { game: Loaded; spines: Host; room?: Room } | Refusal {
+    const live = this.live.get(to.toUpperCase());
+    if (live !== undefined) return { game: live.game, spines: live.spines, room: live };
+    const doors = this.doors();
+    const game = doors.find((each) => each.id === to);
+    if (game === undefined) return { kind: 'no-such-door', word: to, nearest: nearest(to, doors.map((each) => each.id)) };
+    if (!game.accepted) return { kind: 'sealed', game: game.id, code: game.code };
+    const spines = this.catalogue.hosts.get(game.id);
+    if (spines === undefined) return { kind: 'not-built' };
+    const many = game.def?.room?.many ?? spines.many;
+    const room = many ? undefined : [...this.live.values()].find((each) => each.game === game);
+    return { game, spines, ...(room === undefined ? {} : { room }) };
+  }
+
+  /**
+   * The triggers of a Game that would raise at once about this traveler if they came in to play now (`v0:D46`): each
+   * whose test is true of what they carry — what they lack, at its start — and of what the Room keeps for them, or
+   * else would give them.
+   */
+  private warnings(traveler: Traveler, game: Loaded, room: Room | undefined): Warning[] {
+    const metrics = this.sheetOf(game);
+    const carried = new Map([[traveler.name, { ...made(metrics, 'traveler'), ...this.of(traveler).carried.get(traveler.name) }]]);
+    const kept = room?.things.get(traveler.name) ?? { id: traveler.name, kind: 'traveler', name: traveler.name, values: made(metrics, 'room') };
+    const row = read(metrics, carried, kept);
+    return (game.def?.triggers ?? []).flatMap(({ raise, ...test }) => (meets(test, row) ? [{ raise, metric: test.metric, value: row.values[test.metric] ?? 0 }] : []));
+  }
+
+  /**
+   * The door card of a Game or a Room, for this traveler (ARCH 6.5): its name, blurb and seats, the six answers in
+   * words, how long its Room is kept, a warning for each trigger their present values would fire, and its live Rooms.
+   * Or why there is no such door.
+   */
+  card(traveler: Traveler, to: string): { card: Card['card'] } | { refusal: Refusal } {
+    const behind = this.behind(to);
+    if ('kind' in behind) return { refusal: behind };
+    const { game } = behind;
+    const [min = 1, max = min] = game.players ?? [];
+    const rooms = behind.room === undefined ? this.all().filter((room) => room.game === game) : [behind.room];
+    const card: Card['card'] = {
+      name: game.def?.name ?? game.id,
+      game: game.id,
+      ...(game.def?.blurb === undefined ? {} : { blurb: game.def.blurb }),
+      players: [min, max],
+      answers: moments.flatMap((moment): [string, string][] => (game.answers === undefined ? [] : [[moment, worded(moment, game.answers[moment].answer)]])),
+      keep: game.keep ?? '',
+      warnings: this.seat(game, behind.room, 'play') === 'playing' ? this.warnings(traveler, game, behind.room) : [],
+      rooms: rooms.map((room) => ({ code: room.code, status: status(room), playing: count(room, 'playing'), watching: count(room, 'watching') })),
+    };
+    return { card };
   }
 
   /**
    * A traveler in the hub enters `to`: the code of a live Room, or the id of a Game — whose one Room they join, or,
-   * where the Game has many Rooms at once, a new Room. Gives why not, or nothing once they are there. Their entry is a
-   * unit of that Room, and the joining is its action: after it the triggers whose test is true of them already raise,
-   * and `told` is given the unit where it did anything. A unit that is refused — it ran away — undoes the joining as
-   * it undoes everything else: they are in the hub as they were, and its refusal is why not.
+   * where the Game has many Rooms at once, a new Room. Gives why not, or nothing once they are there. Where a trigger
+   * would raise about them at once, they are refused until they `confirm`, and no Room is opened for them. Their
+   * entry is a unit of that Room (see `entry`), and the joining is its action. A unit that is refused because it ran
+   * away undoes the joining as it undoes everything else: they are in the hub as they were, play has not begun, and
+   * its refusal is why not.
    */
-  enter(traveler: Traveler, to: string, as: 'play' | 'watch', told: (room: Room, unit: Unit) => void = () => {}): Refusal | undefined {
+  enter(traveler: Traveler, to: string, as: 'play' | 'watch', confirm = false, told: Told = () => {}): Refusal | undefined {
     const from = this.of(traveler);
     if (from !== this.hub) return { kind: 'no-such-command' };
-    const room = this.store.transaction((tx) => this.live.get(to.toUpperCase()) ?? this.door(to, tx));
-    if ('kind' in room) return room;
-    if (room === from) return { kind: 'already-here' };
+    const behind = this.behind(to);
+    if ('kind' in behind) return behind;
+    if (behind.room === from) return { kind: 'already-here' };
+    const presence = this.seat(behind.game, behind.room, as);
+    const warnings = presence === 'playing' ? this.warnings(traveler, behind.game, behind.room) : [];
+    if (warnings.length > 0 && !confirm) return { kind: 'warned', to, warnings };
+    const room = behind.room ?? this.store.transaction((tx) => this.open(behind.game, behind.spines, tx));
+    const refusal = this.entry(traveler, room, presence, told, (tx) => this.join(traveler, room, presence, tx));
+    return this.of(traveler) === room ? undefined : refusal;
+  }
+
+  /**
+   * A traveler comes into a Room, as one unit of it, however they arrive (ARCH 4.2): by a door, or landing in the
+   * hub. `joins` is the unit's action, and gives how it is undone. With it play begins, where they are the first to
+   * play in a Game with no lobby or bring a lobby to its maximum; after it `enter` is raised about who came in to
+   * play, then `start` where play began, the triggers whose test is true of them already raise, and `told` is given
+   * the unit where it did anything. Gives why the unit was refused, where it was.
+   */
+  private entry(traveler: Traveler, room: Room, presence: Presence, told: Told, joins: (tx: Transaction) => () => void): Refusal | undefined {
+    const [, seats = Infinity] = room.game.players ?? [];
+    const begins = presence === 'playing' && !room.started && (!lobby(room.game) || count(room, 'playing') + 1 >= seats);
     let refusal: Refusal | undefined;
     intake(
       room,
@@ -143,9 +271,30 @@ export class Rooms {
         refusal = this.noted(room, unit).refusal;
         if (unit.records.length > 0) told(room, unit);
       },
-      (tx) => this.join(traveler, room, this.seat(room, as), tx),
+      (tx) => {
+        const unjoin = joins(tx);
+        room.started ||= begins;
+        return () => {
+          if (begins) room.started = false;
+          unjoin();
+        };
+      },
+      () => [...(presence === 'playing' ? [{ name: 'enter', who: traveler }] : []), ...(begins ? [{ name: 'start' }] : [])],
     );
     return refusal;
+  }
+
+  /**
+   * A traveler lands in the hub, at first contact or from the Room they leave: an entry like any other, but that it
+   * is never refused, for there is nowhere else to be. Where its unit runs away, all that its rules did is undone and
+   * the landing stands: they are in the hub, with their seat and each metric they lacked at its start.
+   */
+  private land(traveler: Traveler, told: Told): void {
+    const { hub } = this;
+    this.entry(traveler, hub, 'playing', told, (tx) => {
+      this.move(traveler, hub, 'playing', tx);
+      return () => {};
+    });
   }
 
   /**
@@ -176,17 +325,92 @@ export class Rooms {
     };
   }
 
-  /** A traveler leaves the Room they are in and lands in the hub. Gives why not, or nothing once they are there. */
-  leave(traveler: Traveler): Refusal | undefined {
-    if (this.of(traveler) === this.hub) return { kind: 'no-such-command' };
-    this.store.transaction((tx) => this.move(traveler, this.hub, 'playing', tx));
+  /**
+   * A traveler leaves the Room they are in and lands in the hub. Gives why not, or nothing once they are there. Of
+   * one who played, `exit` is raised about them first, as a unit of that Room, while they are still in it: `told` is
+   * given the unit where it did anything, and then the unit of their landing. Whatever the rules of either do, they
+   * leave.
+   */
+  leave(traveler: Traveler, told: Told = () => {}): Refusal | undefined {
+    const room = this.of(traveler);
+    if (room === this.hub) return { kind: 'no-such-command' };
+    if (room.present.get(traveler) === 'playing') {
+      const ended = (unit: Unit) => {
+        this.noted(room, unit);
+        if (unit.records.length > 0) told(room, unit);
+      };
+      intake(room, { name: 'exit', who: traveler }, this.store, ended, () => () => {}, () => [{ name: 'exit', who: traveler }]);
+    }
+    this.land(traveler, told);
     return undefined;
   }
 
-  /** Hands a traveler's act to their Room, where it waits its turn and runs as one unit; `ended` is told how that unit ended. */
+  /**
+   * Hands a traveler's act to their Room, where it waits its turn and runs as one unit; `ended` is told how that unit
+   * ended. A command of the Room's own that it offers them now — `start`, `rematch` — is the Room's to act on.
+   */
   act(traveler: Traveler, act: Act, ended: (unit: Unit) => void): void {
     const room = this.of(traveler);
-    intake(room, { ...act, who: traveler }, this.store, (unit) => ended(this.noted(room, unit)));
+    const own = this.stock(room, traveler).some((command) => command.name === act.name) ? this.own(room, act.name) : undefined;
+    intake(room, { ...act, who: traveler }, this.store, (unit) => ended(this.noted(room, unit)), own?.does, own?.raises);
+  }
+
+  /** The Room's own commands for this traveler now: for one who plays, `start` in a lobby that has its minimum, and `rematch` once the Room has resolved. */
+  private stock(room: Room, traveler: Traveler): Command[] {
+    if (room.present.get(traveler) !== 'playing') return [];
+    if (room.outcome !== undefined) return [REMATCH];
+    const [min = 1] = room.game.players ?? [];
+    return status(room) === 'lobby' && count(room, 'playing') >= min ? [START] : [];
+  }
+
+  /**
+   * What the Room does about a command of its own, as the action of that command's unit, with how it is undone, and
+   * what it raises once that is done. `start`: play begins, and `start` is raised. `rematch`: see `again`.
+   */
+  private own(room: Room, name: string): { does: (tx: Transaction) => () => void; raises: () => Raised[] } {
+    const starts = () => (room.started ? [{ name: 'start' }] : []);
+    if (name === 'rematch') return { does: (tx) => this.again(room, tx), raises: starts };
+    return {
+      does: () => {
+        room.started = true;
+        return () => void (room.started = false);
+      },
+      raises: starts,
+    };
+  }
+
+  /**
+   * A rematch (ARCH 2, item 14): the Room, its code, its seats and its watchers stay, and everything the Room owns is
+   * as a new Room has it — its state, its world, each value it keeps for a traveler, what applied once, the open
+   * questions, the result. What a traveler carries is not the Room's, and is left alone. Play begins again at once,
+   * unless the Game has a lobby and fewer than its minimum are in. Gives how it is undone.
+   */
+  private again(room: Room, tx: Transaction): () => void {
+    const was = { state: room.state, things: room.things, once: room.once, asked: room.asked, outcome: room.outcome, met: room.met, started: room.started, rev: room.rev };
+    const fresh = (values: Record<string, Value>) => [...room.sheet.entries.values()].flatMap((entry) => (entry.where === 'room' && (entry.made || Object.hasOwn(values, entry.key)) ? [[entry.key, entry.start] as const] : []));
+    room.state = structuredClone(room.game.def?.state);
+    room.things = new Map([...room.things.values()].flatMap((row) => (row.kind === 'traveler' ? [[row.id, { id: row.id, kind: row.kind, name: row.name, values: Object.fromEntries(fresh(row.values)) }] as const] : [])));
+    room.once = new Set();
+    room.asked = new Map();
+    room.outcome = undefined;
+    room.met = new Map();
+    room.spines.start(room);
+    const [min = 1] = room.game.players ?? [];
+    room.started = !lobby(room.game) || count(room, 'playing') >= min;
+    room.rev += 1;
+    tx.set(`room/${room.code}/state`, room.state);
+    for (const [id, { values }] of room.things) tx.set(`room/${room.code}/thing/${id}`, values);
+    return () => void Object.assign(room, was);
+  }
+
+  /** A traveler with nothing connected for as long as their place is held is away, and keeps it; `back` when something of theirs connects. Gives the Room where that changed how they stand. */
+  absent(traveler: Traveler, away: boolean): Room | undefined {
+    const room = this.of(traveler);
+    if (room.away.has(traveler) === away) return undefined;
+    if (away) room.away.add(traveler);
+    else room.away.delete(traveler);
+    room.rev += 1;
+    return room;
   }
 
   /**
@@ -209,7 +433,7 @@ export class Rooms {
     return unit;
   }
 
-  /** The spines' commands, then the Game's actions whose dry run is accepted — the others are `hidden`, each with why it would be refused — then the stock ones: `yes` and `no` while a question is open for this traveler; in the hub `enter`, with `watch` after it to enter as a watcher; `leave` anywhere else. */
+  /** The spines' commands, then the Game's actions whose dry run is accepted — the others are `hidden`, each with why it would be refused — then the stock ones: `yes` and `no` while a question is open for this traveler; the Room's own, `start` or `rematch`; in the hub, where there is anything to enter, `door`, for the door card, and `enter`, with `watch` after it to enter as a watcher or `confirm` to enter past the card's warnings; `leave` anywhere else. */
   commands(traveler: Traveler) {
     const room = this.of(traveler);
     const doors = [...this.doors().filter((game) => game.accepted).map((game) => game.id), ...[...this.live.keys()].filter((code) => code !== this.hub.code)];
@@ -218,10 +442,11 @@ export class Rooms {
       label: 'enter',
       slots: [
         { slot: 'target', options: doors.map((id) => ({ id })) },
-        { slot: 'choice', options: [{ id: 'watch' }], optional: true },
+        { slot: 'choice', options: [{ id: 'watch' }, { id: 'confirm' }], optional: true },
       ],
     };
-    const stock: Command[] = [...answers(room, traveler), ...(room === this.hub ? [enter] : [{ name: 'leave', label: 'leave', slots: [] }])];
+    const door: Command = { name: 'door', label: 'door', slots: [{ slot: 'target', options: doors.map((id) => ({ id })) }] };
+    const stock: Command[] = [...answers(room, traveler), ...this.stock(room, traveler), ...(room !== this.hub ? [{ name: 'leave', label: 'leave', slots: [] }] : doors.length === 0 ? [] : [door, enter])];
     const { listed, hidden } = actions(room, traveler);
     return { type: 'commands' as const, rev: room.rev, commands: [...room.spines.commands(room, traveler), ...listed, ...stock], hidden };
   }
@@ -229,18 +454,6 @@ export class Rooms {
   /** The Games that have a door: every one but those that say they are not listed. A refused Game's door is sealed. */
   private doors(): Loaded[] {
     return this.catalogue.games.filter((game) => game.def?.listed !== false);
-  }
-
-  /** The Room behind the door of the Game `id`: the one that is there, or a new one. */
-  private door(id: string, tx: Transaction): Room | Refusal {
-    const doors = this.doors();
-    const game = doors.find((each) => each.id === id);
-    if (game === undefined) return { kind: 'no-such-door', word: id, nearest: nearest(id, doors.map((each) => each.id)) };
-    if (!game.accepted) return { kind: 'sealed', game: game.id, code: game.code };
-    const spines = this.catalogue.hosts.get(game.id);
-    if (spines === undefined) return { kind: 'not-built' };
-    const many = game.def?.room?.many ?? spines.many;
-    return (many ? undefined : [...this.live.values()].find((room) => room.game === game)) ?? this.open(game, spines, tx);
   }
 
   /**
@@ -251,6 +464,7 @@ export class Rooms {
     const code = joinCode(this.random, { has: (drawn) => this.live.has(drawn) || this.catalogue.games.some((each) => each.id.toUpperCase() === drawn) });
     const seed = Math.floor(this.random() * 2 ** 32);
     const place = this.places.get(game.id) ?? node({ id: game.id, type: 'game' }, this.realm);
+    const opened = this.clock.now();
     this.places.set(game.id, place);
     const room: Room = {
       node: node({ id: code, type: 'room', tags: [game.id] }, place),
@@ -270,6 +484,13 @@ export class Rooms {
       random: seeded(seed),
       rev: 0,
       present: new Map(),
+      away: new Set(),
+      started: false,
+      time: () => this.clock.now() - opened,
+      clocks: clocks(this.clock, (raised) => {
+        for (const unit of tick(room, this.store, [raised])) this.ticked(room, this.noted(room, unit));
+      }),
+      allowance: (traveler) => (this.onText(traveler) ? (milliseconds(setting(room.node, 'textAllowance')) ?? 0) : 0),
     };
     this.live.set(code, room);
     tx.set(`room/${code}`, { game: game.id, seed, keep: game.keep });
@@ -277,14 +498,21 @@ export class Rooms {
     return room;
   }
 
-  /** Playing, where the traveler asked to play, the Game lets an arrival play and a seat is free; watching otherwise. */
-  private seat(room: Room, as: 'play' | 'watch'): Presence {
-    const [, seats = Infinity] = room.game.players ?? [];
-    const playing = [...room.present.values()].filter((presence) => presence === 'playing').length;
-    return as === 'watch' || room.game.answers?.enter.answer === 'watch' || playing >= seats ? 'watching' : 'playing';
+  /**
+   * Playing, where the traveler asked to play, the Game lets an arrival play, a seat is free and its lobby, where it
+   * has one, has not started; watching otherwise. Of a Room that is not open yet, every seat is free.
+   */
+  private seat(game: Loaded, room: Room | undefined, as: 'play' | 'watch'): Presence {
+    const [, seats = Infinity] = game.players ?? [];
+    const taken = room === undefined ? 0 : count(room, 'playing');
+    const late = room !== undefined && lobby(game) && room.started;
+    return as === 'watch' || game.answers?.enter.answer === 'watch' || taken >= seats || late ? 'watching' : 'playing';
   }
 
-  /** Takes a traveler from the Room they are in to another, with what they carry: a question open for them there closes. A Room kept until empty ends when its last traveler goes. */
+  /**
+   * Takes a traveler from the Room they are in to another, with what they carry: a question open for them there
+   * closes. A Room ends when its last traveler goes, where it is kept until empty, or until resolved and has resolved.
+   */
   private move(traveler: Traveler, to: Room, presence: Presence, tx: Transaction): void {
     const from = this.where.get(traveler);
     const carried = from?.carried.get(traveler.name) ?? {};
@@ -293,9 +521,12 @@ export class Rooms {
       from.carried.delete(traveler.name);
       from.asked.delete(traveler.name);
       from.met.delete(traveler.name);
+      from.away.delete(traveler);
       from.rev += 1;
-      if (from.present.size === 0 && from.game.keep === 'until-empty' && from !== this.hub) {
+      const over = from.game.keep === 'until-empty' || (from.game.keep === 'until-resolved' && from.outcome !== undefined);
+      if (from.present.size === 0 && over && from !== this.hub) {
         this.live.delete(from.code);
+        from.clocks.clear();
         tx.delete(`room/${from.code}`);
         for (const key of this.store.keys(`room/${from.code}/`)) tx.delete(key);
         this.ended(from);

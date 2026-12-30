@@ -42,7 +42,7 @@ describe('a traveler enters a Room as a watcher, through real processes and a re
   it('bo types another word there: refused in one line that names the form, exit code 1, and he is still in the hub', () => {
     expect(got.bo.code).toBe(1);
     expect(got.bo.lines).toHaveLength(1);
-    expect(got.bo.lines[0]).toMatch(/enter <.+> \[watch\]/);
+    expect(got.bo.lines[0]).toMatch(/enter <.+> \[<watch\|confirm>\]/);
     expect(room(got.after)).toMatch(/hub [A-Z]{4} · here: bo \(you\)/);
   });
 });

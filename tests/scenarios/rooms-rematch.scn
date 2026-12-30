@@ -1,0 +1,26 @@
+# After a result, rematch keeps the Room, its code and its seats, and puts back what the Room owns (ARCH 2, item 14).
+seed 7
+games hub lobby
+ada> enter lobby
+bo> enter lobby
+ada> start
+ada> point
+ada> point
+  + score 1 → 2
+  cannot rematch
+  @ room.status = playing
+  @ ada.room = ZKKD
+ada> finish
+  + RESOLVED
+  can rematch
+  @ room.status = resolved
+bo> rematch
+  + Play begins.
+  cannot rematch
+  @ room.status = playing
+  @ ada.room = ZKKD                 # the same Room, by the same code
+  @ bo.room = ZKKD
+  @ ada.score = 0
+  @ ada.presence = playing
+ada> look
+  + score 0

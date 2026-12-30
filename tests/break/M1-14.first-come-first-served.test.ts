@@ -29,8 +29,8 @@ const times = (reply: Reply, said: RegExp) => (text(reply).match(said) ?? []).le
 async function order(set: Record<string, unknown> = {}) {
   const { threshold } = world({ games: ['hub'], fixtures: await loaded(`${games}/order`), settings: set });
   const as = (name: string) => (...typed: string[]) => threshold('do', '--as', name, ...typed);
-  const code = codeOf(await as('ada')('enter order'));
-  await as('bob')(`enter ${code}`);
+  const code = codeOf(await as('ada')('enter order confirm'));
+  await as('bob')(`enter ${code} confirm`);
   await threshold('look', '--as', 'ada');
   /** What the server holds of the Room, without the count of its units. */
   const held = async () => (await threshold('inspect', 'room', code)).lines.map((line) => line.replace(/ · r\d+ · /, ' · '));
@@ -105,9 +105,9 @@ describe("a trigger is a test on one traveler's metric", () => {
 
   it('a test that is true of everybody who enters raises once for each as they enter, and for nobody who was there already', async () => {
     const { threshold } = world({ games: ['hub'], fixtures: ['chain'] });
-    const first = await threshold('do', '--as', 'ada', 'enter chain');
+    const first = await threshold('do', '--as', 'ada', 'enter chain confirm');
     const code = codeOf(first);
-    const second = await threshold('do', '--as', 'bob', `enter ${code}`);
+    const second = await threshold('do', '--as', 'bob', `enter ${code} confirm`);
     await threshold('do', '--as', 'ada', 'poke');
     const log = await threshold('inspect', 'log', code);
 

@@ -1,0 +1,7 @@
+# A hub with nothing behind it offers nothing to enter and no door to read (M1-10's breaker, 2026-12-27).
+seed 7
+games hub
+ada> look
+  + commands: look
+  - enter
+  - door

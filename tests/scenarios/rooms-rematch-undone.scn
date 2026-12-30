@@ -1,0 +1,20 @@
+# A rematch is one unit (guardrail G-04): where what it sets off runs away, the Room is as it was — resolved, with its scores, its state and its count of units.
+seed 7
+games hub spin
+ada> enter spin
+ada> disarm
+ada> mark                           # the trigger raises spin, which does nothing while the Room is disarmed
+  + score 0 → 1
+ada> finish
+  + RESOLVED
+  can rematch
+  @ room.rev = 5
+ada! rematch                        # the Room's state is put back, armed: spin goes round for ever
+  + all of it was undone
+  can rematch
+  @ room.status = resolved
+  @ room.rev = 5
+  @ ada.score = 1
+ada> look
+  can rematch
+  @ room.status = resolved

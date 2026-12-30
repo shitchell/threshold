@@ -1,0 +1,26 @@
+# The entry handshake (ARCH 4.2, `v0:D46`): the door says what entering would fire, and entering past a warning takes `confirm`.
+seed 7
+games hub danger kept
+ada> door danger
+  + Danger
+  + A room that spooks
+  + enter anytime
+  + warning: spook
+ada! enter danger
+  + enter danger confirm
+  @ room.game = hub
+ada> enter danger confirm
+  + ada steps in.                   # entering is an action: on.enter runs
+  + ada is spooked.                 # and the trigger that was warned of fires
+  @ room.game = danger
+ada> brace
+ada> leave
+ada> door danger                    # with nerve, nothing to warn of
+  - warning
+ada> enter danger
+  - spooked
+  @ room.game = danger
+bo> door kept
+  - warning
+bo> enter kept
+  @ room.game = kept
