@@ -1,0 +1,12 @@
+# What a sealed step does not do itself is not sealed: a point that an action of the Game's own gives while a poll runs is told to everyone at once (ARCH 2, item 8).
+seed 7
+games hub round-whirl
+ada> enter round-whirl
+bo> enter {ada.room}
+ada> start
+ada> gift
+  + score 0 → 1
+  bo + ada: score 0 → 1
+  @ ada.score = 1
+bo> look
+  + scores: ada 1 · bo 0
