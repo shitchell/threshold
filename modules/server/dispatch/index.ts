@@ -31,6 +31,8 @@ export interface Unit {
   records: Recorded[];
   /** Its rules that answered twice and not the same, where every rule is asked twice (`strictRules`). */
   impure?: string[];
+  /** An action of it that a spine raised releases the Room's sealed changes. */
+  releases?: true;
 }
 
 /** One input that waits its turn in a Room's queue, and who is told how its unit ended. */
@@ -63,6 +65,8 @@ interface Run {
   ran: number;
   /** How many of its records the log keeps where the unit runs away. */
   shown: number;
+  /** A batch of it that applied releases the Room's sealed changes. */
+  releases: boolean;
 }
 
 /** The Rooms that are running a unit now. */
@@ -133,6 +137,14 @@ function run(room: Room, store: Store, world: Raised[]): Unit[] {
   return ended;
 }
 
+/** The records of a batch as its unit keeps them: where a spine raised the action sealed, each says whom the action is about. */
+function marked(action: Action, records: Recorded[]): Recorded[] {
+  const { who } = action.about;
+  if (action.raised.sealed !== true || who === undefined) return records;
+  const seal = (record: Recorded): Recorded => ({ ...record, sealed: who, ...(record.group === undefined ? {} : { group: record.group.map(seal) }) });
+  return records.map(seal);
+}
+
 /**
  * A follow-on that failed, as its unit keeps it: what applied before it stopped is undone with it, and the effect
  * that stopped it stands as failed. Where no effect with words of its own stopped it — its rule broke — the `raise`
@@ -162,7 +174,7 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
     const before = holds();
     const reads = sight(room);
     const twice = setting(room.node, 'strictRules');
-    const runs: Run[] = parts.map((part) => ({ part, records: [], impure: [], ran: 0, shown: 0 }));
+    const runs: Run[] = parts.map((part) => ({ part, records: [], impure: [], ran: 0, shown: 0, releases: false }));
     const queue: { action: Action; own: Run }[] = [];
     const unjoins: (() => void)[] = [];
     const follow = (own: Run, cause: Action, ended: Recorded[]) => {
@@ -184,7 +196,7 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
       for (const action of gated.actions) {
         const ended = batch(room, action, { seen: reads(), twice });
         own.ran += 1;
-        own.records.push(...ended.records);
+        own.records.push(...marked(action, ended.records));
         own.impure.push(...ended.impure);
         if (ended.refusal !== undefined) {
           own.refusal = ended.refusal;
@@ -192,6 +204,7 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
           queue.length = queued;
           break;
         }
+        own.releases ||= action.raised.releases === true;
         follow(own, action, ended.records);
       }
     }
@@ -209,7 +222,8 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
       own.ran += 1;
       own.impure.push(...ended.impure);
       if (ended.refusal === undefined) {
-        own.records.push(...ended.records);
+        own.records.push(...marked(action, ended.records));
+        own.releases ||= action.raised.releases === true;
         follow(own, action, ended.records);
       } else own.records.push(...alone(ended, action));
     }
@@ -228,7 +242,7 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
       for (const [id, { values }] of room.things) tx.set(`room/${room.code}/thing/${id}`, values);
     }
 
-    return runs.map(({ part, refusal, records, impure, ran }) => {
+    return runs.map(({ part, refusal, records, impure, ran, releases }) => {
       const ended: Unit = {
         rev: room.rev,
         who: part.who,
@@ -237,6 +251,7 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
         ...(refusal === undefined ? {} : { refusal }),
         records,
         ...(impure.length === 0 ? {} : { impure: [...new Set(impure)] }),
+        ...(releases ? { releases: true as const } : {}),
       };
       if (refusal !== undefined || ran > 0) {
         room.log.push(ended);
@@ -248,26 +263,18 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
 }
 
 /**
- * What one traveler is told of a unit: an event for each effect of a unit that was accepted, in order, with how it
- * ended. An effect that holds a group stands for the effects of its group where the group applied, and otherwise
- * for the one that stopped it. Of a follow-on that failed, only who acted is told, and only of what stopped it. Of a
- * refused unit nothing is told: nothing applied.
+ * What is told of a unit, to whoever may be told it (`surfaces` decides who): each effect of a unit that was accepted,
+ * in order, with how it ended. An effect that holds a group stands for the effects of its group where the group
+ * applied, and otherwise for the one that stopped it. Of a follow-on that failed, only who acted is told, and only of
+ * what stopped it. Of a refused unit nothing is told: nothing applied.
  */
-export function events(unit: Unit, traveler: string) {
+export function told(unit: Unit): Recorded[] {
   if (!unit.accepted) return [];
-  const told = (records: Recorded[]): Recorded[] =>
+  const each = (records: Recorded[]): Recorded[] =>
     records.flatMap((record) => {
       if (record.undone) return [];
       if (failed(record)) return [{ ...decider(record), only: unit.who }];
-      return record.group === undefined ? [record] : record.outcome === 'applied' ? told(record.group) : [decider(record)];
+      return record.group === undefined ? [record] : record.outcome === 'applied' ? each(record.group) : [decider(record)];
     });
-  return told(unit.records)
-    .filter(({ only }) => only === undefined || only === traveler)
-    .map(({ effect, outcome, reason, data, words, only }) => ({
-      rev: unit.rev,
-      kind: effect,
-      audience: only === undefined ? ('room' as const) : ('you' as const),
-      data: { ...data, outcome, reason },
-      ...(words === undefined ? {} : { words }),
-    }));
+  return each(unit.records);
 }

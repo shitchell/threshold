@@ -21,7 +21,7 @@ export type Assertion = Written &
 
 /** One step: a command a traveler sends and how it must end, the clock moved on, or the server stopped and started. */
 export type Step = Written & { asserts: Assertion[] } & (
-    | { kind: 'command'; name: string; accepted: boolean; command: string }
+    | { kind: 'command'; name: string; /** The surface it is sent from, where that is not the traveler's own: a companion of their session, or a stage of the Room of the last sender. */ surface?: 'companion' | 'stage'; accepted: boolean; command: string }
     | { kind: 'advance'; by: string }
     | { kind: 'restart' }
   );
@@ -48,14 +48,14 @@ export interface Unread {
 }
 
 const NAME = '[A-Za-z0-9][A-Za-z0-9_-]*';
-const command = new RegExp(`^(${NAME})([>!])\\s*(\\S.*)$`);
+const command = new RegExp(`^(${NAME})(?::(${NAME}))?([>!])\\s*(\\S.*)$`);
 const shown = new RegExp(`^(?:(${NAME})\\s+)?([+~-])\\s+(\\S.*)$`);
 const truth = /^@\s*(\S+)\s+(!=|=|>|<|has|lacks)\s+(\S.*)$/;
 const offered = /^(can|cannot)\s+(\S.*)$/;
 const setting = /^set\s+([^=\s]+)=(.*)$/;
 
 const KINDS =
-  'a header is seed 7, games a b, set name=value or ws, before the first command; a step is "name> command" (it must be accepted), "name! command" (it must be refused), advance 20s or restart; an assertion stands under a step: + text, - text, ~ regex, name + text, can <command>, cannot <command>, @ name.value = 2 (also != > < has lacks)';
+  'a header is seed 7, games a b, set name=value or ws, before the first command; a step is "name> command" (it must be accepted), "name! command" (it must be refused), "name:companion> command" or "name:companion! command" (sent from a companion surface of the session of that traveler), "stage! command" (sent from a stage of the Room of the last sender), advance 20s or restart; an assertion stands under a step: + text, - text, ~ regex, name + text, can <command>, cannot <command>, @ name.value = 2 (also != > < has lacks); a # that starts a line or follows a space starts a note, and \\# writes a #';
 
 /** One line as an assertion, where it is one. */
 function assertion(text: string, line: number): Assertion | Unread | undefined {
@@ -103,9 +103,16 @@ export function parse(text: string): Scenario | Unread {
       continue;
     }
 
-    const [, name, mark, sent] = command.exec(written) ?? [];
+    const [, name, suffix, mark, sent] = command.exec(written) ?? [];
     if (name !== undefined && sent !== undefined) {
-      scenario.steps.push({ line, text: written, asserts: [], kind: 'command', name, accepted: mark === '>', command: sent });
+      if (suffix !== undefined && (suffix !== 'companion' || name === 'stage')) {
+        return { line, refused: `${JSON.stringify(`${name}:${suffix}`)} names no surface: beside a traveler's own, a line is sent from name:companion, a companion surface of that traveler's session, or from stage, which belongs to no session` };
+      }
+      if (name === 'stage' && mark === '>') {
+        return { line, refused: `a stage controls nothing, so nothing it sends is accepted: write stage! ${sent} · stage is no traveler's name in a scenario file` };
+      }
+      const surface = name === 'stage' ? 'stage' : suffix === 'companion' ? 'companion' : undefined;
+      scenario.steps.push({ line, text: written, asserts: [], kind: 'command', name, ...(surface === undefined ? {} : { surface }), accepted: mark === '>', command: sent });
     } else if (word === 'advance' && rest.length === 1) {
       scenario.steps.push({ line, text: written, asserts: [], kind: 'advance', by: rest[0] ?? '' });
     } else if (written === 'restart') {

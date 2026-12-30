@@ -1,11 +1,10 @@
 import { randomBytes, randomUUID, timingSafeEqual } from 'node:crypto';
 import type { ServerMessage } from '../shared/wire';
+import type { Connection } from './surfaces';
 
 export interface Traveler {
   readonly name: string;
 }
-
-export type Role = 'primary' | 'companion';
 
 /** One event of the wire: one applied effect, as one traveler is told of it. */
 export type Told = Extract<ServerMessage, { type: 'event' }>;
@@ -18,13 +17,13 @@ export interface Session {
   readonly id: string;
   readonly secret: string;
   readonly traveler: Traveler;
-  /** The connections that hold the primary role: never more than one. */
-  readonly primaries: Set<object>;
-  /** Its open connections, each with how it is sent to. */
-  readonly connections: Map<object, Send>;
-  /** The `rev` of the last event it was sent. */
+  /** Its surfaces that hold the primary role: never more than one, which `surfaces` keeps so. */
+  readonly primaries: Set<Connection>;
+  /** Its surfaces that are connected. */
+  readonly surfaces: Set<Connection>;
+  /** The `rev` of the last event a primary of it was sent. */
   delivered: number;
-  /** The events that happened while it had no connection open, the latest last. */
+  /** The events that happened while it had no primary connected, the latest last. */
   readonly backlog: Told[];
 }
 
@@ -50,23 +49,10 @@ export class Sessions {
     for (const session of this.byId.values()) {
       if (session.traveler.name === name) return { refused: `the name ${name} is taken here by another session` };
     }
-    const session: Session = { id: randomUUID(), secret: randomBytes(24).toString('hex'), traveler: { name }, primaries: new Set(), connections: new Map(), delivered: 0, backlog: [] };
+    const session: Session = { id: randomUUID(), secret: randomBytes(24).toString('hex'), traveler: { name }, primaries: new Set(), surfaces: new Set(), delivered: 0, backlog: [] };
     this.byId.set(session.id, session);
     this.byTraveler.set(session.traveler, session);
     return { session, first: true };
-  }
-
-  /** The role `connection` gets: primary only when it asks for it and its session has no primary connected. */
-  role(session: Session, connection: object, asked: Role | undefined): Role {
-    if (asked !== 'primary' || session.primaries.size > 0) return 'companion';
-    session.primaries.add(connection);
-    return 'primary';
-  }
-
-  /** `connection` is gone, and with it any role it held. */
-  release(session: Session, connection: object): void {
-    session.primaries.delete(connection);
-    session.connections.delete(connection);
   }
 
   /** The session of a traveler, where this server has one. */
@@ -74,28 +60,33 @@ export class Sessions {
     return this.byTraveler.get(traveler);
   }
 
-  /** `connection` is open: it is sent the session's backlog, in order, and from here on what the session is told. */
-  open(session: Session, connection: object, send: Send): void {
-    session.connections.set(connection, send);
-    this.deliver(session, session.backlog.splice(0));
+  /**
+   * A surface of the session has attached. One that holds the primary role is handed the backlog, in order: what the
+   * session was told while nothing of it was in control. A companion is handed none of it, and takes none of it away.
+   */
+  open(session: Session, surface: Connection): void {
+    if (!session.primaries.has(surface)) return;
+    for (const event of session.backlog.splice(0)) {
+      surface.send(event);
+      session.delivered = event.rev;
+    }
   }
 
   /**
-   * Tells a traveler's session what happened: on every connection it has open, or, while it has none, into its
-   * backlog, which keeps the last `kept` events.
+   * Tells a traveler's session what happened: on every surface it has connected. While none of them is primary the
+   * events are kept as well, in its backlog, which holds the last `kept` of them: its next primary is handed those.
    */
   tell(traveler: Traveler, events: Told[], kept: number): void {
     const session = this.byTraveler.get(traveler);
     if (session === undefined) return;
-    if (session.connections.size > 0) return this.deliver(session, events);
+    for (const event of events) {
+      for (const surface of session.surfaces) surface.send(event);
+    }
+    if (session.primaries.size > 0) {
+      session.delivered = events.at(-1)?.rev ?? session.delivered;
+      return;
+    }
     session.backlog.push(...events);
     session.backlog.splice(0, Math.max(0, session.backlog.length - kept));
-  }
-
-  private deliver(session: Session, events: Told[]): void {
-    for (const event of events) {
-      for (const send of session.connections.values()) send(event);
-      session.delivered = event.rev;
-    }
   }
 }

@@ -41,7 +41,7 @@ const hash = (held: unknown) => createHash('sha256').update(JSON.stringify(held)
  * known by its kind, and by its place among the blocks of that kind. A kind with no layout here is laid out by its words
  * in `shared/words`, under `block/<kind>`.
  */
-async function pieces({ session, viewer }: Joined): Promise<Piece[]> {
+async function pieces({ session, viewer }: Pick<Joined, 'session' | 'viewer'>): Promise<Piece[]> {
   const counted = new Map<string, number>();
   const blocks: Piece[] = [];
   for (const block of session.view()?.blocks ?? []) {
@@ -68,6 +68,11 @@ export async function viewLines(io: Io, joined: Joined, whole: boolean): Promise
     writeProfile(io.home, joined.name, { servers: { ...profile.servers, [joined.url]: { ...kept, printed: now } } });
   }
   return shown.filter((piece) => whole || last[piece.key] !== piece.hash).flatMap((piece) => piece.lines);
+}
+
+/** Every block of what a surface is shown now, as lines: for a surface that keeps no profile of what it printed. */
+export async function wholeView(session: Session, viewer: Viewer): Promise<string[]> {
+  return (await pieces({ session, viewer })).flatMap((piece) => piece.lines);
 }
 
 /** The command list, as the one line that ends a reply. */

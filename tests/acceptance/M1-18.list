@@ -1,0 +1,16 @@
+# The Check lines of M1-18, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold run tests/scenarios/surfaces-*.scn; echo $?` → `ok`; `0`. The files assert: `ada:companion! poke` and `stage! poke` are refused and `@ ada.score` is unchanged; with ada's companion attached and no primary connected, `ada> poke` is still accepted (a companion never becomes primary by arriving); after `ada:companion> takeover`, `ada:companion> poke` is accepted and `ada! poke` is refused, and `ada> takeover` takes the role back; an `fx.say` to one traveler reaches nobody else (`bo - <its text>`)
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-refused.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-takeover.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/surfaces-private.scn
+  modules/text/surfaces.test.ts > the runner's surface lines > a companion's act that the server accepts fails the line that says it must be refused
+
+`pnpm vitest run modules/server/surfaces` → passes: a change marked owner-only reaches its owner's surface alone; a change a spine marks sealed reaches its actor's surface at once and every other surface only on release, and the stored value is already changed; no session ever holds two primaries, whatever the order of `takeover` and disconnect
+  modules/server/surfaces/surfaces.test.ts > project: one function decides what each surface is told > a change to a metric marked visible: 'owner' reaches its owner's surface alone, as an event and in the view
+  modules/server/surfaces/surfaces.test.ts > project: one function decides what each surface is told > a change a spine marks sealed reaches its actor's surface at once and every other surface only on release, and the stored value is already changed
+  modules/server/surfaces/surfaces.test.ts > the set of primaries > no session ever holds two primaries, whatever the order of takeover and disconnect
+
+`gate phase M1-P2` → P2 `pass`: every line of `tests/acceptance/M1-P2.list` has a test that ran and passed (rule 2)
+  tests/acceptance.test.ts > the acceptance list of M1-P2 > holds the six lines the plan prints under the phase
+  tests/acceptance.test.ts > the acceptance list of M1-P2 > names a test under every one of its lines

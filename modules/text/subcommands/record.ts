@@ -4,7 +4,7 @@ import { UsageError, type Io } from '../io';
 import { parse } from '../scenario/parse';
 
 export const card =
-  'record <file.scn>             write what this home sent since threshold up — each do and play command, each advance — as a scenario file that threshold run plays again; add at least one assertion to it';
+  'record <file.scn>             write what this home sent since threshold up — each do and play command, each advance, and NAME> look for the first look, wait, play or watch of a name — as a scenario file that threshold run plays again; add at least one assertion to it';
 
 export default function (args: string[], io: Io): number {
   const [file, more] = args;

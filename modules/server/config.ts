@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { declared as dispatchSettings } from './dispatch/settings';
 import { declared as loaderSettings } from './loader/settings';
 import { read, type Node } from './node';
+import { declared as surfaceSettings } from './surfaces/settings';
 
 /** The settings of `threshold.config.ts`: each one's default, what it means, and its values where only some are built. */
 export const settings = {
@@ -12,6 +13,7 @@ export const settings = {
   backlogSize: { default: 200, meaning: 'how many events are kept for a session between its commands, the latest last' },
   ...loaderSettings,
   ...dispatchSettings,
+  ...surfaceSettings,
 } satisfies Record<string, { default: string | boolean | number; meaning: string; oneOf?: string[] }>;
 
 export type SettingName = keyof typeof settings;

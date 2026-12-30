@@ -4,12 +4,13 @@ import type { Catalogue } from './boot';
 import type { Clock } from './clock';
 import { setting, type Config } from './config';
 import { answer as truth, holdFor, type Held } from './dev';
-import { answered, events, type Unit } from './dispatch';
+import { answered, type Unit } from './dispatch';
 import { node, type Node } from './node';
 import { seeded } from './random';
 import { Rooms, type Refusal, type Room } from './rooms';
-import { Sessions, type Session } from './sessions';
+import { Sessions } from './sessions';
 import type { Store } from './store';
+import { attach, controls, detach, own, place, project, roleOf, shownBy, stagesOf, surfaceOf, takeover, type Connection } from './surfaces';
 
 export interface ServerOptions {
   /** The seed of the one generator every random draw comes from. */
@@ -57,7 +58,7 @@ export class Server {
       send({ type: 'bye', reason });
       socket.close();
     };
-    let session: Session | undefined;
+    let surface: Connection | undefined;
 
     socket.listen({
       frame: (frame) => {
@@ -74,92 +75,141 @@ export class Server {
             return bye(`the dev channel could not answer that: ${(error as Error).message}`);
           }
         }
-        if (session !== undefined) return this.answer(message, session, socket, send, bye);
+        if (surface !== undefined) return this.answer(message, surface, bye);
         if (message.type !== 'hello') return bye('a connection starts with hello');
 
-        const joined = this.join(message, socket);
+        const joined = this.join(message, send);
         if ('refused' in joined) return bye(joined.refused);
-        session = joined.session;
+        surface = joined.surface;
+        const { session } = surface;
         send({
           type: 'welcome',
-          session: { id: session.id, secret: session.secret },
-          traveler: { name: session.traveler.name },
-          role: joined.role,
+          ...(session === undefined ? {} : { session: { id: session.id, secret: session.secret }, traveler: { name: session.traveler.name }, role: roleOf(surface) }),
           realm: { name: setting(this.realm, 'realmName') },
           diagnostics: this.diagnostics.entries().length,
         });
-        this.sessions.open(session, socket, send);
-        send(this.rooms.view(session.traveler));
-        send(this.rooms.commands(session.traveler));
+        if (session === undefined) return;
+        this.sessions.open(session, surface);
+        this.show(surface);
       },
       closed: () => {
-        if (session !== undefined) this.sessions.release(session, socket);
+        if (surface !== undefined) detach(surface);
       },
     });
   }
 
-  private join(hello: Hello, connection: object) {
+  /**
+   * The surface a `hello` makes. A stage belongs to no session: it is a surface at once, and shows nothing until it
+   * joins a Room. Any other is a surface of its session, with the role it is given there.
+   */
+  private join(hello: Hello, send: Connection['send']): { surface: Connection } | { refused: string } {
     if (hello.protocol !== PROTOCOL) {
       return { refused: `this server speaks protocol ${PROTOCOL}, and the client speaks protocol ${hello.protocol}: update the older of the two` };
     }
-    if (hello.surface.kind === 'stage') return { refused: 'this server has no stage yet' };
+    const { kind, publicView, role } = hello.surface;
+    if (kind === 'stage') return { surface: { kind, send } };
     const attached = this.sessions.attach(hello);
     if ('refused' in attached) return attached;
     if (attached.first) this.rooms.arrive(attached.session.traveler);
-    return { session: attached.session, role: this.sessions.role(attached.session, connection, hello.surface.role) };
+    const surface: Connection = { kind, session: attached.session, send, ...(publicView === undefined ? {} : { publicView }) };
+    attach(surface, role);
+    return { surface };
+  }
+
+  /** Sends a surface the view and the commands as they now are for it: of the Room its traveler is in, or of the Room a stage shows. */
+  private show(surface: Connection): void {
+    const room = surface.session === undefined ? shownBy(surface) : this.rooms.of(surface.session.traveler);
+    if (room === undefined) return;
+    const told = project(room, surfaceOf(surface));
+    surface.send(told.view());
+    surface.send(told.commands((traveler) => this.rooms.commands(traveler)));
   }
 
   /**
-   * Tells everyone in a Room what a unit did there: each traveler's session an event for each effect they may see, and
-   * every connection that is open, but for the one that asked, the view and the commands as they now are. Of a refused
-   * unit nobody is told: nothing applied.
+   * Tells everyone in a Room what a unit did there, each surface as `project` says: the session of each traveler an
+   * event for each effect they may be told, and each stage of the Room likewise; and every surface that is connected,
+   * but for the one that asked, the view and the commands as they now are. Of a refused unit nobody is told: nothing
+   * applied.
    */
-  private tell(room: Room, unit: Unit, asked: object): void {
+  private tell(room: Room, unit: Unit, asked: Connection): void {
     if (!unit.accepted) return;
     const kept = setting(this.realm, 'backlogSize');
     for (const traveler of room.present.keys()) {
-      this.sessions.tell(traveler, events(unit, traveler.name).map((event) => ({ type: 'event' as const, ...event })), kept);
-      for (const [connection, send] of this.sessions.of(traveler)?.connections ?? []) {
-        if (connection === asked) continue;
-        send(this.rooms.view(traveler));
-        send(this.rooms.commands(traveler));
+      this.sessions.tell(traveler, project(room, own(traveler)).events(unit), kept);
+      for (const surface of this.sessions.of(traveler)?.surfaces ?? []) {
+        if (surface !== asked) this.show(surface);
       }
+    }
+    for (const stage of stagesOf(room)) {
+      for (const event of project(room, surfaceOf(stage)).events(unit)) stage.send(event);
+      this.show(stage);
     }
   }
 
+  /** A stage joins the live Room with this join code, and shows it from here on. Gives why not, where there is none. */
+  private stage(surface: Connection, code: string): Refusal | undefined {
+    const room = this.rooms.byCode(code);
+    if (room === undefined) return { kind: 'no-such-room', word: code, known: this.rooms.all().map((each) => each.code) };
+    place(surface, room);
+    return undefined;
+  }
+
   /**
-   * Answers one request of a welcomed session on one of its connections: for an act, what it did is told to everyone
-   * in its Room; where the request is accepted, the view and the commands as they now are; and then `done`.
+   * Answers one request of a welcomed surface. Intake: what would change anything is actioned only where it came from
+   * the primary of its session — a companion may send `takeover`, which demotes the old primary in the same step and
+   * tells it, and a stage may say which Room it shows, and nothing else of either is actioned. For an act, what it
+   * did is told to everyone in its Room; where the request is accepted, the view and the commands as they now are;
+   * and then `done`.
    */
-  private answer(message: Message, { traveler }: Session, connection: object, send: (message: ServerMessage) => void, bye: (reason: string) => void): void {
+  private answer(message: Message, surface: Connection, bye: (reason: string) => void): void {
+    const { send, session } = surface;
+    const refuse = (re: number, reason: Refusal) => send({ type: 'done', re, accepted: false, reason });
     const done = (re: number, refusal?: Refusal) => {
-      if (refusal !== undefined) return send({ type: 'done', re, accepted: false, reason: refusal });
-      send(this.rooms.view(traveler));
-      send(this.rooms.commands(traveler));
+      if (refusal !== undefined) return refuse(re, refusal);
+      this.show(surface);
       send({ type: 'done', re, accepted: true });
     };
+    const notPrimary = (): Refusal => ({ kind: 'not-primary', surface: roleOf(surface) ?? 'stage' });
 
     switch (message.type) {
       case 'ping':
         return send({ type: 'done', re: message.seq, accepted: true });
+      case 'door':
+        return refuse(message.seq, { kind: 'not-built' });
+      case 'takeover': {
+        if (session === undefined) return refuse(message.seq, notPrimary());
+        for (const demoted of takeover(surface)) this.show(demoted);
+        this.sessions.open(session, surface);
+        return done(message.seq);
+      }
+      case 'act':
+      case 'answer':
+      case 'enter':
+      case 'leave':
+      case 'setting':
+        break;
+      default:
+        return bye(`a welcomed client does not send ${message.type}`);
+    }
+
+    if (session === undefined && message.type === 'enter') return done(message.seq, this.stage(surface, message.to));
+    if (session === undefined || !controls(surface)) return refuse(message.seq, notPrimary());
+    const { traveler } = session;
+    switch (message.type) {
       case 'act':
       case 'answer': {
         const room = this.rooms.of(traveler);
         return this.rooms.act(traveler, message.type === 'answer' ? answered(message) : message, (unit) => {
-          this.tell(room, unit, connection);
+          this.tell(room, unit, surface);
           done(message.seq, unit.refusal);
         });
       }
       case 'enter':
-        return done(message.seq, this.rooms.enter(traveler, message.to, message.as, (room, unit) => this.tell(room, unit, connection)));
+        return done(message.seq, this.rooms.enter(traveler, message.to, message.as, (room, unit) => this.tell(room, unit, surface)));
       case 'leave':
         return done(message.seq, this.rooms.leave(traveler));
-      case 'door':
-      case 'takeover':
       case 'setting':
-        return done(message.seq, { kind: 'not-built' });
-      default:
-        return bye(`a welcomed client does not send ${message.type}`);
+        return refuse(message.seq, { kind: 'not-built' });
     }
   }
 }

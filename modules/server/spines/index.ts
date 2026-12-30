@@ -15,6 +15,10 @@ export interface Raised {
   name: string;
   who?: Traveler;
   data?: Record<string, unknown>;
+  /** What its batch does is sealed: whom it is about is told at once, and everyone else once an action releases. */
+  sealed?: true;
+  /** Once its batch has applied, the Room's sealed changes are released: everyone is told them. */
+  releases?: true;
 }
 
 /** One effect, as data. */
@@ -48,8 +52,8 @@ export interface Spine {
   own(room: Room, action: Raised): Effect[];
   /** Its reactions to a batch, as follow-ons: a step or a turn ending, a creature's answer, `resolve`. */
   after(room: Room, batch: Batch): Raised[];
-  /** Its blocks of what this traveler is shown. */
-  view(room: Room, traveler: Traveler): Block[];
+  /** Its blocks of what this traveler is shown; with no traveler, of the public view. */
+  view(room: Room, traveler: Traveler | undefined): Block[];
   /** Its commands possible now for this traveler. */
   commands(room: Room, traveler: Traveler): Command[];
 }
@@ -64,7 +68,7 @@ export interface Host {
   handle(room: Room, input: Input): Raised[] | undefined;
   own(room: Room, action: Raised): Effect[];
   after(room: Room, batch: Batch): Raised[];
-  view(room: Room, traveler: Traveler): Block[];
+  view(room: Room, traveler: Traveler | undefined): Block[];
   commands(room: Room, traveler: Traveler): Command[];
 }
 

@@ -1,0 +1,14 @@
+# A line that reads makes no traveler (M1-17b) — under a stage's line too: can and cannot read the stage's own list, which is empty, and nobody called stage arrives in the hub.
+seed 7
+games hub surfaces
+ws
+bo> look                            # bo stays in the hub, where every arrival shows
+  + here: bo (you)
+ada> enter surfaces
+stage! poke                         # the screen of ada's Room
+  + commands: —                     # a stage is offered no command
+  cannot poke                       # and its command list reads the same
+bo> look
+  - stage                           # the assertion above only read: nobody arrived
+stage! look
+  cannot look                       # not even look: the list is the stage's own, and no traveler's
