@@ -77,3 +77,28 @@ L-10 · 2026-12-27 · M1-12 · scope: this-project
 observed: since M1-P1-T4 the gate prints a line as each member ends, and `bite "C4 load" … --by 'gate chunk M1-11 | awk …'` took its red line from one of them: the record of 2026-12-27 first read `broken → red: ended: C5 proof  pass`. With `2>/dev/null` after `gate chunk M1-11` the same cycle recorded `C4 load  FAIL  5 of 7 accepted`. The verdict was right both times (the exit code); the first record's words were not.
 cost: one bite cycle made again (3 m 44 s, 2 calls); one record line annotated by hand
 therefore: `bite`: the red line of a `--by` cycle is the last line of the command's stdout; and a "done when" that changes what `gate` prints names `bite --by` over the gate as one of its cases (T4's did not)
+
+L-11 · 2026-12-29 · M1-P2 (M1-14, 15, 17, 18) · scope: any-project
+observed: all four Open chunks of the phase needed a second counted dispatch and a second review — three after the breaker's failing files (M1-14 one, M1-17 three, M1-18 two) and one after a reviewer's high (M1-15); with M1-P1 (L-06) that is eight Open chunks of eight in two phases. No fix failed its second review.
+cost: 4 re-dispatches and 4 second reviews in this phase. For M1-18 alone the harness reported 129k and 136k `subagent_tokens` for the fix and its review (what that number counts is not known to the manager; the others were not noted).
+therefore: the plan's line for an Open chunk should hold one fix dispatch and one second review as the expected case (PLAN section 1's estimates, for whoever plans milestone 2); stop 7's cap of three counted dispatches then leaves one spare, not two.
+
+L-12 · 2026-12-29 · M1-P2 · scope: any-project
+observed: 20 of the phase's 94 friction lines are `wait` (45 calls) and 24 name `gate`. `gate chunk` took 187 to 245 s at the root at a load under 3, and a call over 180 s is moved to the background whatever its timeout. T4 measured that the run is bound by processor-seconds (about 1300), so no further split brings it under 180 s; four workers of one chunk then asked for the report in a file the gate names.
+cost: 1 to 4 calls of every implementer and reviewer; two of the phase's four tool changes (T3, T4) went to the gate's length.
+therefore: where the harness has a hard foreground limit, a check that cannot end inside it writes its report to a file and prints the path and its pid first, from the day it is built (TESTING 2, the tool's own paragraph) — instead of being made shorter one chunk at a time.
+
+L-13 · 2026-12-29 · M1-18 · scope: this-project
+observed: PLAN's Check line of M1-18 says a sealed change "reaches its actor's surface at once"; ARCH item 8 says "that traveler", the one whose value moved. The worker built the Check line; review 1 graded the difference medium, "preventable by plan". No spine seals yet, so no scenario file reaches it before M1-22.
+cost: none yet; one medium finding open, and a question for the PM before M1-22 is cut.
+therefore: a Check line that restates a rule of ARCH in other words cites the item instead (PLAN; the consistency review before a build).
+
+L-14 · 2026-12-29 · M1-P2 (managers 3 and 4) · scope: any-project
+observed: times a manager typed into the state file ran ahead of the clock — manager 3's by about half an hour before 16:32, manager 4's by three minutes (a gate "started at 20:02" that `date`, in the script that started it, printed as 19:59).
+cost: none seen; a successor who reads the file for what ran when is misled.
+therefore: `.ai/agents/phase-manager.md` section 8 — every time in the state file is printed by `date` in the call that makes the change, never typed.
+
+L-15 · 2026-12-29 · M1-19 · scope: any-project
+observed: the bite PLAN names for P3 (drop `done` on the socket only) did not turn the member red: the real `do` waited for ever, and so did the runner and the gate. The manager's `--by` ran one gate member with no bound; the cycle hung for 34 minutes with the break in the working tree, and since a background call that never ends sends no notice, the manager was not resumed until the top session saw it and woke it.
+cost: 34 minutes on the clock and one intervention from above; no tokens while it hung.
+therefore: a check that starts real processes bounds each of them itself and reports a hang as a failure with its line (the gate; and the product's `do`, a deadline as a setting); and whoever ends its turn to wait on a background call gives every command in it a timeout (`.ai/agents/phase-manager.md`; the PM's ruling on waiting, residue C).
