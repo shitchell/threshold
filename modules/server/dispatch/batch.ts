@@ -1,13 +1,13 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Command } from '../../shared/commands';
-import type { Block } from '../../shared/view';
+import { setting } from '../config';
+import { read, writer } from '../metrics';
 import type { Refusal, Room } from '../rooms';
 import type { Traveler } from '../sessions';
 import type { Input } from '../spines';
 import { ofSpine, type Action, type Rule } from './action';
 import { applied } from './apply';
 import { context, type Context, type Seen } from './context';
-import { roomMetrics } from './metrics';
 import { answering } from './question';
 import { decider, failed, type Recorded } from './records';
 import { here, holding } from './table';
@@ -30,7 +30,7 @@ export interface Judging {
 
 /** What rules read of a Room as it is now. */
 export function seen(room: Room): Seen {
-  return { state: room.state, rows: here(room).flatMap((id) => room.things.get(id) ?? []) };
+  return { state: room.state, rows: here(room).flatMap((id) => room.things.get(id) ?? []).map((row) => read(room.sheet, room.carried, row)) };
 }
 
 /**
@@ -148,7 +148,7 @@ export function batch(room: Room, action: Action, { seen: read, twice }: Judging
 
     const held = holding(room);
     if (action.closes !== undefined) held.asked.delete(action.closes);
-    const ground = { held, metrics: roomMetrics(room.game.def?.metrics), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
+    const ground = { held, metrics: writer(room.sheet, setting(room.node, 'displayDecimals')), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
     const records: Recorded[] = [];
     for (const { label, effects } of lists) {
       if (!records.some(failed)) records.push(...applied(effects, ground, label));
@@ -169,7 +169,7 @@ export function batch(room: Room, action: Action, { seen: read, twice }: Judging
  * is part of the batch that causes it. Nothing interleaves with a unit, so the Room is what it was before.
  */
 export function dryRun(room: Room, input: Input): Refusal | undefined {
-  const before = { state: room.state, things: room.things, once: room.once, asked: room.asked, outcome: room.outcome };
+  const before = { state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome };
   const reads = sight(room);
   try {
     const gated = gate(room, input, reads());
@@ -199,10 +199,4 @@ export function actions(room: Room, traveler: Traveler): { listed: Command[]; hi
     else hidden.push({ ...command, reason });
   }
   return { listed, hidden };
-}
-
-/** The block of a traveler's own values in this Room: each metric the Game declares, and `score` once something has written it. */
-export function status(room: Room, traveler: Traveler): Block[] {
-  const values = Object.entries((room.present.get(traveler) === 'playing' ? room.things.get(traveler.name)?.values : undefined) ?? {});
-  return values.length === 0 ? [] : [{ kind: 'status', values: values.map(([name, value]) => ({ name, value })) }];
 }

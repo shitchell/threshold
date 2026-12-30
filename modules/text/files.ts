@@ -5,9 +5,11 @@ import { HomeError, UsageError } from './io';
 
 /**
  * What a name keeps between calls, for each server it has joined, under the address it reaches that server at: its
- * session, and a hash of each block it was last printed there. One file a name, `<home>/<name>.json`.
+ * session, and a hash of each block it was last printed there; and the units its surface asks for, where it asks. One
+ * file a name, `<home>/<name>.json`.
  */
 const profile = z.object({
+  units: z.enum(['metric', 'imperial']).optional(),
   servers: z.record(z.string(), z.object({ session: z.object({ id: z.string(), secret: z.string() }), printed: z.record(z.string(), z.string()).default({}) })),
 });
 export type Profile = z.infer<typeof profile>;

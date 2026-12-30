@@ -40,8 +40,8 @@ describe('a batch that is refused, and a group that is undone, leave nothing beh
     expect(refused.code).toBe(1);
     expect(refused.lines.join('\n')).toContain('Sealed.');
     expect(moved(refused)).toEqual([]);
-    expect(ada.lines).toContain('coins 1 · armed false');
-    expect(bo.lines).toContain('coins 1 · armed false');
+    expect(ada.lines).toEqual(expect.arrayContaining(['coins 1', 'armed false']));
+    expect(bo.lines).toEqual(expect.arrayContaining(['coins 1', 'armed false']));
     expect(commands(ada)).not.toContain('through');
 
     expect(applied.code).toBe(0);
@@ -61,7 +61,7 @@ describe('a batch that is refused, and a group that is undone, leave nothing beh
     expect(undone.code).toBe(0);
     expect(moved(undone)).toEqual(['score 0 → 1']);
     expect(undone.lines).not.toContain('Inside.');
-    expect(undone.lines).toContain('coins 1 · armed false · score 1');
+    expect(undone.lines).toEqual(expect.arrayContaining(['coins 1', 'armed false', 'score 1']));
     expect(commands(undone)).not.toContain('through');
 
     expect(paid.code).toBe(0);

@@ -9,7 +9,7 @@ import { gameFolders } from '../../server/loader';
 import type { Socket } from '../../shared/client';
 import { call } from '../call';
 import { ask } from '../dev';
-import { readStarted } from '../files';
+import { readProfile, readStarted, writeProfile } from '../files';
 import type { Io } from '../io';
 import { ready } from '../ready';
 import { open } from '../socket';
@@ -52,12 +52,18 @@ let servers = 0;
  * The server and the text client in this process, joined by the in-memory transport, under the manual clock and
  * `THRESH_STRICT=1`. Every call of the client is the one-shot call `bin/threshold` makes: connect, send, read, disconnect.
  */
+/** Writes into the profile of each name the file gives units to what its surface asks for: the text client says it in its `hello`, and words its lines so. */
+function asksFor(scenario: Scenario, home: string): void {
+  for (const [name, units] of Object.entries(scenario.units)) writeProfile(home, name, { ...readProfile(home, name), units });
+}
+
 export async function inOneProcess(scenario: Scenario): Promise<Driver> {
   process.env.THRESH_STRICT = '1';
   const config = configure({ settings: written(scenario) });
   const loaded = await catalogue(named(scenario), config);
   const store = await openStore(config.store);
   const home = mkdtempSync(join(tmpdir(), 'threshold-run-'));
+  asksFor(scenario, home);
   let connect: () => Socket;
   let url = '';
   const start = () => {
@@ -113,6 +119,7 @@ function oneCall(home: string, cwd: string, args: string[]): Promise<Reply> {
 export async function throughProcesses(scenario: Scenario, home: string, keep: boolean): Promise<Driver & { url(): string }> {
   const folder = join(home, 'runs', 'config');
   mkdirSync(folder, { recursive: true });
+  asksFor(scenario, home);
   writeFileSync(join(folder, 'threshold.config.ts'), `export default { settings: ${JSON.stringify(written(scenario))} };\n`);
 
   const { games, fixtures } = named(scenario);

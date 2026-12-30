@@ -1,0 +1,15 @@
+# The Check lines of M1-20, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`pnpm vitest run modules/server/metrics` → passes, including TESTING §3's `zero means zero` word for word; a spend from an empty budget fails; a write to a metric the Game neither owns nor shares fails
+  modules/server/metrics/bounded.test.ts > zero means zero
+  modules/server/metrics/kinds.test.ts > budget: a count that cannot go below zero > a spend from an empty budget fails
+  modules/server/metrics/metrics.test.ts > a write goes through the metric: its kind, and whose it is > a spend from an empty budget fails, and the unit is refused for it
+  modules/server/metrics/metrics.test.ts > a write goes through the metric: its kind, and whose it is > a write to a metric the Game neither owns nor shares fails: a name it never declared
+  modules/server/metrics/metrics.test.ts > a write goes through the metric: its kind, and whose it is > a write to a metric the Game neither owns nor shares fails: another Game's own, by its full name
+
+`threshold run tests/scenarios/metrics-*.scn` → `ok`. The files assert: a `game`-scoped value is there on a second visit; after the Room has ended (a fixture with `room.keep: 'until-empty'`), a new Room starts the `room`-scoped value afresh; a `shared` metric written in one fixture reads the same in another; `height` prints `1.8 m` for ada and `5 ft 11 in` for bo, whose surface asks for imperial units; an owner-only budget is on its owner's status line and on nobody else's
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/metrics-scopes.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/metrics-shared.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/metrics-height.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/metrics-owner.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/metrics-health.scn

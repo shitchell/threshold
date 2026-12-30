@@ -1,0 +1,27 @@
+# A budget marked visible: 'owner' is on its owner's status line and on nobody else's; a spend from an empty one fails;
+# and a write to a metric the Game neither owns nor shares fails, with its whole batch (ARCH 4.3, 4.5).
+seed 7
+games hub vault annex
+ada> enter vault
+  + coins 3
+bo> enter {ada.room}
+ada> spend
+  + coins 3 → 2
+  + coins 2                         # on its owner's status line
+  bo + ada pays.
+  bo - coins                        # the change is its owner's to be told
+bo> count                           # bo's own status block, printed anew
+  + coins 3                         # holds bo's own budget, untouched
+  - coins 2                         # and nothing of ada's
+ada> spend
+ada> spend
+  + coins 1 → 0
+ada! spend                          # a spend from an empty budget fails
+  + No coins left
+  @ ada.coins = 0
+ada! typo                           # no metric of this Game is called glod: the write fails, and the point before it is undone
+  + not this Game's
+  @ ada.tally = 0
+ada! poach                          # annex:keys is the annex's own: only its owner writes it
+  + not this Game's
+  @ ada.tally = 0

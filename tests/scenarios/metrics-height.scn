@@ -1,0 +1,15 @@
+# A length is stored in metres and shown in the viewer's units, which belong to the surface (ARCH 4.5, 4.12).
+seed 7
+games hub vault
+units bo imperial
+ws
+ada> enter vault
+bo> enter {ada.room}
+ada> measure
+  + height 1.8 m
+  - ft
+bo> measure
+  + height 5 ft 11 in
+  - 1.8 m
+  @ bo.height = 1.8                 # one stored value, whoever looks
+  @ ada.height = 1.8

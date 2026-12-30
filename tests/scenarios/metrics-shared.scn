@@ -1,0 +1,19 @@
+# A shared metric is the Realm's metric of that name and kind: one value, whichever Game writes it (ARCH 4.5).
+seed 7
+games hub vault annex
+ada> enter vault
+ada> praise
+  + renown 0 → 2
+  + luck 0 → 5
+ada> leave
+ada> enter annex
+  + renown 2                        # written in the vault, read in the annex
+  + luck false                      # the annex asks for a flag called luck: another kind, and so another metric
+  - luck 5
+ada> bow
+  + renown 2 → 3
+ada> leave
+ada> enter vault
+  + renown 3                        # and what the annex wrote, the vault reads
+  + luck 5
+  @ ada.renown = 3

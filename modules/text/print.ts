@@ -19,7 +19,6 @@ const layouts: Record<string, (block: Block, you: string | undefined) => string[
     const watching = hall.watching.length === 0 ? '' : ` · watching: ${names(hall.watching)}`;
     return [`${hall.realm} · ${hall.game} ${hall.code} · here: ${names(hall.here)}${watching}`];
   },
-  status: (block) => [(block as Block & { values: { name: string; value: number | boolean }[] }).values.map(({ name, value }) => `${name} ${value}`).join(' · ')],
 };
 
 /** The one line that counts the server's load diagnostics, where it holds any. */
@@ -65,7 +64,7 @@ export async function viewLines(io: Io, joined: Joined, whole: boolean): Promise
   const last = kept?.printed ?? {};
   const now = Object.fromEntries(shown.map((piece) => [piece.key, piece.hash]));
   if (kept !== undefined && JSON.stringify(now) !== JSON.stringify(last)) {
-    writeProfile(io.home, joined.name, { servers: { ...profile.servers, [joined.url]: { ...kept, printed: now } } });
+    writeProfile(io.home, joined.name, { ...profile, servers: { ...profile.servers, [joined.url]: { ...kept, printed: now } } });
   }
   return shown.filter((piece) => whole || last[piece.key] !== piece.hash).flatMap((piece) => piece.lines);
 }

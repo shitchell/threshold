@@ -1,4 +1,5 @@
 import type { Diagnostic } from '../diagnostics';
+import { faults } from '../metrics';
 import { moments, WRITE_IT, type Moment, type SpineAnswers } from '../spines/answers';
 import type { LoaderSettings } from './settings';
 import { coreWords, loadable, type Def } from './shape';
@@ -103,6 +104,11 @@ export function judge(id: string, exported: unknown, spines: Record<string, Spin
     return { id, accepted: false, code: 'bad-shape', reasons, warnings: [] };
   }
   const def = (exported as { def: Def }).def;
+  const undeclarable = faults(def.metrics);
+  if (undeclarable.length > 0) {
+    const hint = 'a metric is what int(), budget() or flag() returns, under a name of its own: health and height are built in';
+    return { id, accepted: false, code: 'bad-shape', reasons: undeclarable.map((message) => ({ code: 'bad-shape', message, hint })), warnings: [] };
+  }
   const reasons: Reason[] = [];
 
   const named = spinesOf(def);

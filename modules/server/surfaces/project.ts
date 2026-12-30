@@ -2,7 +2,8 @@ import { isDeepStrictEqual } from 'node:util';
 import type { Command } from '../../shared/commands';
 import type { Block } from '../../shared/view';
 import { setting } from '../config';
-import { question, status, told, type Hidden, type Recorded, type Unit } from '../dispatch';
+import { question, told, type Hidden, type Recorded, type Unit } from '../dispatch';
+import { status } from '../metrics';
 import type { Room } from '../rooms';
 import type { Told, Traveler } from '../sessions';
 import { stagesOf, type Surface } from './roles';
@@ -56,11 +57,11 @@ function owner(room: Room, { data }: Recorded): string | undefined {
 
 /**
  * The Room as one traveler may read it, or as nobody may: the public view. A value that a sealed change moved is as it
- * was before, for everyone but the actor of that change; a metric marked `visible: 'owner'` is held by its owner's
- * thing alone.
+ * was before, for everyone but the actor of that change; a metric marked `visible: 'owner'` is held by its owner
+ * alone, in the Room and in what they carry.
  */
 function readBy(room: Room, whose: Traveler | undefined): Room {
-  const owned = Object.entries(room.game.def?.metrics ?? {}).flatMap(([name, { opts }]) => (opts.visible === 'owner' ? [name] : []));
+  const owned = [...room.sheet.entries.values()].filter((entry) => entry.visible === 'owner');
   const before = new Map<string, Record<string, number | boolean>>();
   for (const { sealed, outcome, data } of held.get(room) ?? []) {
     const { who, metric, from } = data;
@@ -74,11 +75,18 @@ function readBy(room: Room, whose: Traveler | undefined): Room {
   const things = new Map(
     [...room.things].map(([id, row]) => {
       const values = { ...row.values, ...before.get(row.name) };
-      if (id !== whose?.name) for (const name of owned) delete values[name];
+      if (id !== whose?.name) for (const { where, key } of owned) if (where === 'room') delete values[key];
       return [id, { ...row, values }] as const;
     }),
   );
-  return { ...room, things };
+  const carried = new Map(
+    [...room.carried].map(([id, record]) => {
+      const kept = { ...record };
+      if (id !== whose?.name) for (const { where, key } of owned) if (where === 'traveler') delete kept[key];
+      return [id, kept] as const;
+    }),
+  );
+  return { ...room, things, carried };
 }
 
 /**
