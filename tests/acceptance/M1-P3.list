@@ -7,6 +7,8 @@ a `game`-scoped value is there on a second visit; after the Room has ended (a fi
   modules/server/metrics/bounded.test.ts > zero means zero
 
 a lobby offers `start` at its minimum, and a door with a warning is entered only with `confirm` · M1-21
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-lobby.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-door.scn
 
 two text clients play trivia from lobby to results, and a score stays sealed until its step ends · M1-22
 

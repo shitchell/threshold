@@ -1,0 +1,10 @@
+# The Check lines of M1-21, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold run tests/scenarios/rooms-*.scn` → `ok`. The files assert: in a two-to-eight lobby `start` is not offered to one traveler and is offered to two; `door danger` prints a warning, `ada! enter danger` is refused, `ada> enter danger confirm` enters and the trigger fires; `advance 121s` after ada's last command gives `@ ada.presence = away`, and a command inside the lease keeps `playing`; leaving and re-entering a kept Room finds its Room metric as it was; after a result, `rematch` keeps the code and puts `score` back to 0
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-lobby.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-lobby-full.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-door.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-presence.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-return.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-rematch.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-undone.scn

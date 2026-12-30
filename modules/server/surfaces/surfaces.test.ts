@@ -5,6 +5,7 @@ import { connect } from '../../shared/client';
 import type { ServerMessage } from '../../shared/wire';
 import { readProfile } from '../../text/files';
 import { catalogue } from '../boot';
+import { manualClock } from '../clock';
 import { settings } from '../config';
 import type { Unit } from '../dispatch';
 import { defaults } from '../loader';
@@ -36,7 +37,7 @@ function realm(set: Record<string, unknown> = {}) {
   const at = node({ id: 'lan', type: 'realm' });
   for (const [name, { default: value }] of Object.entries(settings)) at.state.set(name, value);
   for (const [name, value] of Object.entries(set)) at.state.set(name, value);
-  const rooms = new Rooms(at, { ...served, hosts: new Map(served.hosts).set('surfaces', stepped) }, seeded(7), memoryStore());
+  const rooms = new Rooms(at, { ...served, hosts: new Map(served.hosts).set('surfaces', stepped) }, seeded(7), memoryStore(), manualClock());
 
   const enter = (name: string, code = 'surfaces'): Traveler => {
     const traveler = { name };

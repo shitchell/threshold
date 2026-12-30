@@ -1,5 +1,5 @@
 import { read } from '../../metrics';
-import type { Room } from '../../rooms';
+import { standing, status, type Room } from '../../rooms';
 import type { Question } from '..';
 
 /**
@@ -13,13 +13,13 @@ export function roomTruth(room: Room, seed: number, ended = false) {
     const values = row === undefined ? {} : read(room.sheet, room.carried, row, true).values;
     return { values, ...(row?.at === undefined ? {} : { at: row.at }), ...(row?.marks === undefined ? {} : { marks: row.marks.map(({ visual }) => visual) }) };
   };
-  const here = [...room.present].map(([traveler, presence]) => ({ name: traveler.name, presence: presence as string, ...kept(traveler.name) }));
+  const here = [...room.present.keys()].map((traveler) => ({ name: traveler.name, presence: standing(room, traveler) as string, ...kept(traveler.name) }));
   const gone = [...room.things.values()].filter((row) => row.kind === 'traveler').map((row) => ({ name: row.name, presence: 'gone', ...kept(row.id) }));
   return {
     code: room.code,
     game: room.game.id,
     rev: room.rev,
-    status: room.outcome === undefined ? 'playing' : 'resolved',
+    status: status(room),
     seed,
     travelers: ended ? gone : here,
     ...(room.outcome === undefined ? {} : { outcome: room.outcome }),

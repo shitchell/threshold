@@ -123,6 +123,7 @@ export function project(room: Room, surface: Surface) {
       const event = (record: Recorded, audience: 'you' | 'room'): Told => ({
         type: 'event',
         rev: unit.rev,
+        time: room.time(),
         kind: record.effect,
         audience,
         data: { ...record.data, outcome: record.outcome, reason: record.reason },

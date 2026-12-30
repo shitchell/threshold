@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loaded, world, type Reply } from '../../../tests/support/in-process';
 import { catalogue } from '../boot';
+import { manualClock } from '../clock';
 import { settings } from '../config';
 import { defaults } from '../loader';
 import { node } from '../node';
@@ -24,7 +25,7 @@ const noticesOf = (reply: Reply) => Number(/^(\d+) server notices?$/m.exec(reply
 async function chain(set: Record<string, unknown> = {}) {
   const { threshold } = world({ games: ['hub'], fixtures: ['chain'], settings: set });
   const as = (name: string) => (...commands: string[]) => threshold('do', '--as', name, ...commands);
-  const entered = await as('ada')('enter chain');
+  const entered = await as('ada')('enter chain confirm');
   return { threshold, entered, code: codeOf(entered), ada: as('ada'), as };
 }
 
@@ -56,12 +57,12 @@ describe('a follow-on runs after its cause, as a batch of its own', () => {
     expect(reply.code).toBe(0);
     expect(reply.lines).toContain('ada lights the fuse.');
     expect(text(reply)).toContain('the fuse was wet');
-    expect((await as('bob')(`enter ${code}`)).code).toBe(0);
+    expect((await as('bob')(`enter ${code} confirm`)).code).toBe(0);
   });
 
   it('a table in `on` is read by the id, then the kind, of the thing the action happened to', async () => {
     const { ada, as, code } = await chain();
-    await as('bob')(`enter ${code}`);
+    await as('bob')(`enter ${code} confirm`);
     const onBob = await ada('tag');
     expect(onBob.lines.indexOf('bob flinches.')).toBeGreaterThanOrEqual(0);
     expect(onBob.lines.indexOf('ada touches bob.')).toBeGreaterThan(onBob.lines.indexOf('bob flinches.'));
@@ -108,7 +109,7 @@ describe('a unit may run followOnBudget follow-ons, and one more undoes the whol
 
   it('with a budget of 0, one follow-on is one too many: ping itself is undone', async () => {
     const { threshold } = world({ games: ['hub'], fixtures: ['chain'], settings: { followOnBudget: 0 } });
-    const entered = await threshold('do', '--as', 'ada', 'enter chain');
+    const entered = await threshold('do', '--as', 'ada', 'enter chain confirm');
     expect(text(entered)).not.toContain('welcome, ada');
     const reply = await threshold('do', '--as', 'ada', 'ping');
     expect(reply.code).toBe(1);
@@ -174,7 +175,7 @@ describe('a question is open until it is answered', () => {
     const second = await ada('dare');
     expect(second.code).toBe(1);
     expect(text(second)).toContain('question to answer first');
-    const bob = await as('bob')(`enter ${code}`);
+    const bob = await as('bob')(`enter ${code} confirm`);
     expect(commandsOf(bob)).not.toContain('yes');
     expect(text(await threshold('look', '--as', 'bob'))).not.toContain('Jump the gap?');
     expect((await threshold('look', '--as', 'ada')).lines).toContain('Jump the gap?');
@@ -184,10 +185,10 @@ describe('a question is open until it is answered', () => {
 describe('a traveler who leaves', () => {
   it('has no question open when they come back, and a trigger whose test is true of them raises again on that entry', async () => {
     const { ada, as, code } = await chain();
-    await as('bob')(`enter ${code}`);
+    await as('bob')(`enter ${code} confirm`);
     await ada('dare');
     await ada('leave');
-    const back = await ada(`enter ${code}`);
+    const back = await ada(`enter ${code} confirm`);
     expect(back.code).toBe(0);
     expect(commandsOf(back)).not.toContain('yes');
     expect(back.lines).not.toContain('Jump the gap?');
@@ -210,7 +211,7 @@ describe('resolve ends the Room, and its outcome stays readable', () => {
     const { ada, threshold, code } = await chain();
     await ada('finish');
     expect((await ada('leave')).code).toBe(0);
-    expect((await ada(`enter ${code}`)).code).toBe(1);
+    expect((await ada(`enter ${code} confirm`)).code).toBe(1);
     const ended = await threshold('inspect', 'room', code);
     expect(ended.code).toBe(0);
     expect(text(ended)).toMatch(new RegExp(`^${code} chain · .*resolved · ended`, 'm'));
@@ -314,10 +315,10 @@ describe('a unit applies whole or not at all', () => {
     };
     const at = node({ id: 'lan', type: 'realm' });
     for (const [name, { default: value }] of Object.entries(settings)) at.state.set(name, value);
-    const rooms = new Rooms(at, { ...served, hosts: new Map(served.hosts).set('chain', both) }, seeded(7), memoryStore());
+    const rooms = new Rooms(at, { ...served, hosts: new Map(served.hosts).set('chain', both) }, seeded(7), memoryStore(), manualClock());
     const ada = { name: 'ada' };
     rooms.arrive(ada);
-    expect(rooms.enter(ada, 'chain', 'play')).toBeUndefined();
+    expect(rooms.enter(ada, 'chain', 'play', true)).toBeUndefined();
 
     const ended: Unit[] = [];
     rooms.act(ada, { name: 'both' }, (unit) => void ended.push(unit));
@@ -335,7 +336,7 @@ describe('an entry is a unit whose action is the joining: one that runs away is 
   /** The real server with the hub and `door`: zed in a Room of it, and ada and then bob in the hub. */
   async function doors() {
     const { threshold, server } = world({ games: ['hub'], fixtures: await loaded(door), settings });
-    const code = codeOf(await threshold('do', '--as', 'zed', 'enter door'));
+    const code = codeOf(await threshold('do', '--as', 'zed', 'enter door confirm'));
     const hub = codeOf(await threshold('do', '--as', 'ada', 'look'));
     await threshold('do', '--as', 'bob', 'look');
     const held = async () => [text(await threshold('inspect', 'room', code)), text(await threshold('inspect', 'room', hub)), server.store.get('traveler/ada')];
@@ -345,7 +346,7 @@ describe('an entry is a unit whose action is the joining: one that runs away is 
   it('the Room and the hub are held as they were — who is there, in the order they came, and the count of units — the store keeps them in the hub, and the log keeps the unit as one that left nothing', async () => {
     const { threshold, code, hub, held } = await doors();
     const before = await held();
-    const entered = await threshold('do', '--as', 'ada', `enter ${code}`);
+    const entered = await threshold('do', '--as', 'ada', `enter ${code} confirm`);
 
     expect(entered.code).toBe(1);
     expect(before[1]).toMatch(/ada[^]*bob/);
@@ -356,7 +357,7 @@ describe('an entry is a unit whose action is the joining: one that runs away is 
 
   it('who never got in had no seat: the Room, once it has ended, lists who sat in it and not them', async () => {
     const { threshold, code } = await doors();
-    await threshold('do', '--as', 'ada', `enter ${code}`);
+    await threshold('do', '--as', 'ada', `enter ${code} confirm`);
     await threshold('do', '--as', 'zed', 'leave');
     const ended = text(await threshold('inspect', 'room', code));
 
@@ -368,7 +369,7 @@ describe('an entry is a unit whose action is the joining: one that runs away is 
     const { threshold } = world({ games: [], fixtures: ['chain', ...(await loaded(door))], settings: { ...settings, hub: 'chain' } });
     const ada = (...commands: string[]) => threshold('do', '--as', 'ada', ...commands);
     const dared = await ada('dare');
-    const entered = await ada('enter door');
+    const entered = await ada('enter door confirm');
     const open = commandsOf(await threshold('look', '--as', 'ada'));
     const answered = await ada('yes');
 

@@ -33,7 +33,7 @@ bo:companion> enter {ada.room}      # each companion holds the role of its own s
 bo:companion> poke
   @ bo.score = 1
   @ ada.score = 2
-cy> enter chain                     # a question put to one traveler is answered by a message of its own kind
+cy> enter chain confirm                   # a question put to one traveler is answered by a message of its own kind
 cy> dare
   + Jump the gap?
 cy:companion! yes                   # refused from her companion

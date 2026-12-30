@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from '../boot';
+import { manualClock } from '../clock';
 import { settings } from '../config';
 import { tick, wait, type Unit } from '../dispatch';
 import { defaults } from '../loader';
@@ -26,14 +27,14 @@ function realm(set: Record<string, unknown> = {}) {
   for (const [name, { default: value }] of Object.entries(settings)) at.state.set(name, value);
   for (const [name, value] of Object.entries(set)) at.state.set(name, value);
   const store = memoryStore();
-  const rooms = new Rooms(at, served, seeded(7), store);
+  const rooms = new Rooms(at, served, seeded(7), store, manualClock());
   const arrive = (name: string): Traveler => {
     const traveler = { name };
     rooms.arrive(traveler);
     return traveler;
   };
   const enter = (who: Traveler, game: string) => {
-    expect(rooms.enter(who, game, 'play')).toBeUndefined();
+    expect(rooms.enter(who, game, 'play', true)).toBeUndefined();
     return rooms.of(who);
   };
   const act = (who: Traveler, name: string): Unit => {
@@ -250,7 +251,7 @@ describe('an entry is a unit too: one that is undone leaves what the traveler ca
     const zed = arrive('zed');
     const room = enter(zed, 'door');
 
-    expect(rooms.enter(ada, room.code, 'play')).toMatchObject({ kind: 'runaway' });
+    expect(rooms.enter(ada, room.code, 'play', true)).toMatchObject({ kind: 'runaway' });
     expect(rooms.of(ada)).toBe(rooms.hub);
     expect(rooms.hub.carried.get('ada')).toEqual(before);
     expect(room.carried.has('ada')).toBe(false);

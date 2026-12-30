@@ -3,8 +3,8 @@
 # and things that apply once: nothing of it is kept, nothing reaches the other traveler, and each act after is a first one.
 seed 7
 games hub chain tests/fixtures/paths/batch
-ada> enter chain
-bo> enter {ada.room}
+ada> enter chain confirm
+bo> enter {ada.room} confirm
   @ room.rev = 4
 ada> look
 bo> look                              # bo has read all that happened so far

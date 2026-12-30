@@ -2,13 +2,14 @@ import type { Socket } from '../shared/client';
 import { PROTOCOL, decode, encode, type ClientMessage, type Message, type ServerMessage } from '../shared/wire';
 import type { Catalogue } from './boot';
 import type { Clock } from './clock';
-import { setting, type Config } from './config';
+import { ConfigError, setting, type Config } from './config';
 import { answer as truth, holdFor, type Held } from './dev';
 import { answered, type Unit } from './dispatch';
 import { node, type Node } from './node';
 import { seeded } from './random';
 import { Rooms, type Refusal, type Room } from './rooms';
-import { Sessions } from './sessions';
+import { milliseconds } from './rooms/settings';
+import { Sessions, type Session } from './sessions';
 import type { Store } from './store';
 import { attach, controls, detach, own, place, project, roleOf, shownBy, stagesOf, surfaceOf, takeover, type Connection } from './surfaces';
 
@@ -39,6 +40,12 @@ export class Server {
   private readonly sessions = new Sessions();
   /** What the dev channel reads, where this server has one. */
   private readonly held: Held | undefined;
+  /** How long a traveler's place is held with nothing of theirs connected, in milliseconds: after a text surface, and after any other. */
+  private readonly place: { textLease: number; grace: number };
+  /** The hold of each session with nothing connected, as what takes its timer back. */
+  private readonly holds = new Map<Session, () => void>();
+  /** The kind of the surface each traveler last connected. */
+  private readonly kinds = new WeakMap<Session['traveler'], Connection['kind']>();
 
   constructor(options: ServerOptions) {
     this.clock = options.clock;
@@ -47,7 +54,17 @@ export class Server {
     this.diagnostics = options.catalogue.diagnostics;
     this.realm = node({ id: 'lan', type: 'realm', tags: ['locked'] });
     for (const [name, value] of Object.entries(options.config)) this.realm.state.set(name, value);
-    this.rooms = new Rooms(this.realm, options.catalogue, seeded(options.seed), options.store);
+    const duration = (name: 'textLease' | 'grace' | 'textAllowance'): number => {
+      const written = setting(this.realm, name);
+      const ms = milliseconds(written);
+      if (ms === undefined) throw new ConfigError(`the setting ${name} is a duration, and ${JSON.stringify(written)} is none: write 30s, or 2min`);
+      return ms;
+    };
+    duration('textAllowance');
+    this.place = { textLease: duration('textLease'), grace: duration('grace') };
+    this.rooms = new Rooms(this.realm, options.catalogue, seeded(options.seed), options.store, this.clock);
+    this.rooms.ticked = (room, unit) => this.tell(room, unit);
+    this.rooms.onText = (traveler) => this.kinds.get(traveler) === 'text';
     this.held = options.dev ? holdFor(this.rooms, this.clock, options.seed, this.diagnostics) : undefined;
   }
 
@@ -89,11 +106,14 @@ export class Server {
           diagnostics: this.diagnostics.entries().length,
         });
         if (session === undefined) return;
+        this.connected(session);
         this.sessions.open(session, surface);
         this.show(surface);
       },
       closed: () => {
-        if (surface !== undefined) detach(surface);
+        if (surface === undefined) return;
+        detach(surface);
+        if (surface.session !== undefined) this.hold(surface.session, surface.kind);
       },
     });
   }
@@ -111,9 +131,42 @@ export class Server {
     const attached = this.sessions.attach(hello);
     if ('refused' in attached) return attached;
     if (attached.first) this.rooms.arrive(attached.session.traveler);
+    this.kinds.set(attached.session.traveler, kind);
     const surface: Connection = { kind, session: attached.session, send, ...(publicView === undefined ? {} : { publicView }) };
     attach(surface, role);
     return { surface };
+  }
+
+  /** Something of a session has connected: its hold is over, and its traveler, where they were away, is back as they were. */
+  private connected(session: Session): void {
+    this.holds.get(session)?.();
+    this.holds.delete(session);
+    this.refresh(this.rooms.absent(session.traveler, false));
+  }
+
+  /**
+   * A surface of a session has gone. With nothing of it connected any more, its traveler's place is held: for
+   * `textLease` where the last to go was a text surface — a one-shot command disconnects, so the lease runs from the
+   * session's last command, and each command renews it (N4) — and for `grace` after any other. When the hold runs
+   * out they are away, and keep their place.
+   */
+  private hold(session: Session, kind: Connection['kind']): void {
+    if (session.surfaces.size > 0) return;
+    this.holds.get(session)?.();
+    const over = () => {
+      this.holds.delete(session);
+      this.refresh(this.rooms.absent(session.traveler, true));
+    };
+    this.holds.set(session, this.clock.after(kind === 'text' ? this.place.textLease : this.place.grace, over));
+  }
+
+  /** Shows every connected surface of a Room how it now is: each traveler's, and each stage. */
+  private refresh(room: Room | undefined): void {
+    if (room === undefined) return;
+    for (const traveler of room.present.keys()) {
+      for (const surface of this.sessions.of(traveler)?.surfaces ?? []) this.show(surface);
+    }
+    for (const stage of stagesOf(room)) this.show(stage);
   }
 
   /** Sends a surface the view and the commands as they now are for it: of the Room its traveler is in, or of the Room a stage shows. */
@@ -128,10 +181,10 @@ export class Server {
   /**
    * Tells everyone in a Room what a unit did there, each surface as `project` says: the session of each traveler an
    * event for each effect they may be told, and each stage of the Room likewise; and every surface that is connected,
-   * but for the one that asked, the view and the commands as they now are. Of a refused unit nobody is told: nothing
+   * but for the one that asked, where one did, the view and the commands as they now are. Of a refused unit nobody is told: nothing
    * applied.
    */
-  private tell(room: Room, unit: Unit, asked: Connection): void {
+  private tell(room: Room, unit: Unit, asked?: Connection): void {
     if (!unit.accepted) return;
     const kept = setting(this.realm, 'backlogSize');
     for (const traveler of room.present.keys()) {
@@ -157,7 +210,8 @@ export class Server {
   /**
    * Answers one request of a welcomed surface. Intake: what would change anything is actioned only where it came from
    * the primary of its session — a companion may send `takeover`, which demotes the old primary in the same step and
-   * tells it, and a stage may say which Room it shows, and nothing else of either is actioned. For an act, what it
+   * tells it, a stage may say which Room it shows, any surface of a session may ask for a door card, which changes
+   * nothing, and nothing else of either is actioned. For an act, what it
    * did is told to everyone in its Room; where the request is accepted, the view and the commands as they now are;
    * and then `done`.
    */
@@ -174,8 +228,13 @@ export class Server {
     switch (message.type) {
       case 'ping':
         return send({ type: 'done', re: message.seq, accepted: true });
-      case 'door':
-        return refuse(message.seq, { kind: 'not-built' });
+      case 'door': {
+        if (session === undefined) return refuse(message.seq, notPrimary());
+        const found = this.rooms.card(session.traveler, message.to);
+        if ('refusal' in found) return refuse(message.seq, found.refusal);
+        send({ type: 'card', card: found.card });
+        return done(message.seq);
+      }
       case 'takeover': {
         if (session === undefined) return refuse(message.seq, notPrimary());
         for (const demoted of takeover(surface)) this.show(demoted);
@@ -205,9 +264,9 @@ export class Server {
         });
       }
       case 'enter':
-        return done(message.seq, this.rooms.enter(traveler, message.to, message.as, (room, unit) => this.tell(room, unit, surface)));
+        return done(message.seq, this.rooms.enter(traveler, message.to, message.as, message.confirm === true, (room, unit) => this.tell(room, unit, surface)));
       case 'leave':
-        return done(message.seq, this.rooms.leave(traveler));
+        return done(message.seq, this.rooms.leave(traveler, (room, unit) => this.tell(room, unit, surface)));
       case 'setting':
         return refuse(message.seq, { kind: 'not-built' });
     }

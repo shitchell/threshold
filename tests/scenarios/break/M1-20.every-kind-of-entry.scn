@@ -6,7 +6,7 @@
 seed 7
 games hub vault tests/break/M1-14/door
 set followOnBudget=20
-zed> enter door
+zed> enter door confirm
 ada> enter vault
 ada> earn
 ada> bruise
@@ -31,22 +31,22 @@ bob> leave
 cy> leave
 dee> leave
 eve> leave                          # the vault is empty: its Room ends, and what they carry is all they have of it
-ada! enter {zed.room}               # her entry goes round in a circle, and all of it is undone
+ada! enter {zed.room} confirm       # her entry goes round in a circle, and all of it is undone
   @ ada.room != {zed.room}
   @ ada.height = 1.8                # in the hub, as she carried it
-bob> enter {zed.room}               # his entry stands, and the rule it raised throws
+bob> enter {zed.room} confirm       # his entry stands, and the rule it raised throws
   + the door is stuck
   + height 1.8 m
   - gold
   @ bob.coins = 1
-cy> enter {zed.room}                # hers stands, and its follow-on fails at its last effect
+cy> enter {zed.room} confirm        # hers stands, and its follow-on fails at its last effect
   + No coins left
   - height
   @ cy.coins = 1
-dee> enter {zed.room}               # hers stands, and its follow-on refuses
+dee> enter {zed.room} confirm       # hers stands, and its follow-on refuses
   + Not today
   - height
-eve> enter {zed.room}               # hers ends the Room
+eve> enter {zed.room} confirm       # hers ends the Room
   + First in.
   + height 1.8 m
 ada> enter vault                    # a new Room of the vault

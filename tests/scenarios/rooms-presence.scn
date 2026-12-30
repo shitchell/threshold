@@ -1,0 +1,16 @@
+# Presence without a socket (ARCH 6.4, N4): a text session keeps its seat for `textLease`, 120s, after its last command, and each command renews it.
+seed 7
+games hub kept
+ada> enter kept
+bo> enter kept
+advance 100s
+ada> look                           # a command inside the lease
+  @ ada.presence = playing
+advance 100s                        # 200s after bo's last command, and 100s after ada's
+  @ ada.presence = playing
+  @ bo.presence = away
+advance 21s                         # 121s after ada's last command
+  @ ada.presence = away
+bo> look                            # a command brings its traveler back
+  @ bo.presence = playing
+  @ ada.presence = away

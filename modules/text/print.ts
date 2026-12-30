@@ -79,11 +79,12 @@ export function commandsLine(commands: Commands | undefined): string {
   return `commands: ${list(commands?.commands ?? []) || '—'}`;
 }
 
-/** One line for each event a request caused that has a line, in the words of its effect: what the Game worded itself, as it worded it. */
+/** The lines of what a request caused, in order: for each event that has a line, the words of its effect — what the Game worded itself, as it worded it — and a door card in its own words. */
 export async function eventLines(received: ServerMessage[], viewer: Viewer): Promise<string[]> {
   const lines: string[] = [];
   for (const message of received) {
     if (message.type === 'event') lines.push(...(message.words === undefined ? await say('effect', message.kind, message.data, viewer) : [message.words]));
+    if (message.type === 'card') lines.push(...(await say('reply', 'card', message.card, viewer)));
   }
   return lines;
 }

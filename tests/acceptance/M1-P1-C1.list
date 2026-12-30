@@ -27,7 +27,7 @@
 (5) wherever `enter` is listed, the command line shows the form in the way `shared/commands` formats a command (no second stock command unless ARCH names one), and `threshold help` is still at most 40 lines
   modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > the hub lists enter once, with what can be entered and the word watch as one that may be left out
   modules/server/rooms/rooms.test.ts > a traveler enters to watch: the word watch after what they enter > a Room that is open is listed among what can be entered, by its code
-  modules/text/client.test.ts > the text client, one command a call, against a server in the same process > the hub offers two commands: look, and enter with what to enter
+  modules/text/client.test.ts > the text client, one command a call, against a server in the same process > the hub offers look, and door and enter with what to enter
   modules/shared/commands/commands.test.ts > a command list is printed > a slot that may be left out shows between square brackets
   modules/text/help.test.ts > threshold help, the tool card > is at most 40 lines, and its exit code is 0
 

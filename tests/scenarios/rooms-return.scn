@@ -1,0 +1,13 @@
+# Leaving raises `exit`, and a returner to a Room that is still kept is put back as they left (ARCH 4.2, `v0:D57`).
+seed 7
+games hub kept
+ada> enter kept
+ada> count
+  + tally 0 → 1
+ada> leave
+  + ada waves goodbye.
+  @ room.game = hub
+ada> enter kept
+  + tally 1                         # the Room's value for her, as she left it
+  - tally 0
+  @ ada.tally = 1

@@ -14,7 +14,7 @@ function tested(test: { metric: string; atMost?: number; atLeast?: number; is?: 
 }
 
 /** One answer in words: a word of `core` or of a spine, or what `core` wrote in its place. */
-function worded(moment: Moment, answer: unknown): string {
+export function worded(moment: Moment, answer: unknown): string {
   if (typeof answer === 'string') return spaced(answer);
   if (typeof answer === 'function') return 'by a function';
   const written = answer as Record<string, unknown>;

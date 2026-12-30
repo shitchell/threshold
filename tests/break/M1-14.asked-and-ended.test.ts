@@ -38,8 +38,8 @@ async function server(game: string) {
 /** That server with `asked`, and ada and bob in one Room of it. */
 async function asked() {
   const { threshold, as } = await server('asked');
-  const code = codeOf(await as('ada')('enter asked'));
-  await as('bob')(`enter ${code}`);
+  const code = codeOf(await as('ada')('enter asked confirm'));
+  await as('bob')(`enter ${code} confirm`);
   await threshold('look', '--as', 'ada');
   /** What the server holds of the Room: its first line says whether it is resolved, how many are here and whether it has ended. */
   const held = async () => threshold('inspect', 'room', code);
@@ -107,8 +107,8 @@ describe('a question is put to one traveler, and its yes is a batch like any oth
 
   it('a question put at the door is in the reply of the entry, with yes and no; each who enters has their own, and the yes of one leaves the other open', async () => {
     const { threshold, as } = await server('doorman');
-    const first = await as('ada')('enter doorman');
-    const second = await as('bob')(`enter ${codeOf(first)}`);
+    const first = await as('ada')('enter doorman confirm');
+    const second = await as('bob')(`enter ${codeOf(first)} confirm`);
     const answered = await as('ada')('yes');
     const theirs = await threshold('look', '--as', 'bob');
     const last = await as('bob')('yes');
@@ -160,7 +160,7 @@ describe('a Room ends once, and its outcome outlasts it', () => {
     await ada('leave');
     const gone = await held();
     const every = await threshold('inspect', 'room');
-    const back = await ada(`enter ${code}`);
+    const back = await ada(`enter ${code} confirm`);
 
     expect(live.lines[0]).toMatch(/ asked · r\d+ · resolved · 1 here/);
     expect(live.lines[0]).not.toContain('ended');
@@ -179,8 +179,8 @@ describe('an entry that ends keeps who entered, whatever became of what it set o
     { who: 'dee', how: 'refuses', why: 'Not today.', unsaid: 'dee knocks.' },
   ])('$who, whose follow-on $how: it is undone alone — they are in the Room with exit code 0 and told why, its line is shown to nobody, and the next traveler is answered', async ({ who, why, unsaid }) => {
     const { threshold, as } = await server('door');
-    const code = codeOf(await as('zed')('enter door'));
-    const entered = await as(who)(`enter ${code}`);
+    const code = codeOf(await as('zed')('enter door confirm'));
+    const entered = await as(who)(`enter ${code} confirm`);
     const seen = await threshold('look', '--as', 'zed');
     const next = await as('zed')('poke');
 
@@ -195,8 +195,8 @@ describe('an entry that ends keeps who entered, whatever became of what it set o
 
   it('eve, whose follow-on ends the Room: the entry shows RESOLVED with its because, and inspect room says resolved', async () => {
     const { threshold, as } = await server('door');
-    const code = codeOf(await as('zed')('enter door'));
-    const entered = await as('eve')(`enter ${code}`);
+    const code = codeOf(await as('zed')('enter door confirm'));
+    const entered = await as('eve')(`enter ${code} confirm`);
 
     expect(entered.code).toBe(0);
     expect(entered.lines).toContain('RESOLVED — eve wins. First in.');

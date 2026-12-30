@@ -1,6 +1,7 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from '../boot';
+import { manualClock } from '../clock';
 import { settings } from '../config';
 import { defaults } from '../loader';
 import { node } from '../node';
@@ -20,7 +21,7 @@ function realm(game: 'duel' | 'duel-arrival', ...names: string[]) {
   const at = node({ id: 'lan', type: 'realm' });
   for (const [name, { default: value }] of Object.entries(settings)) at.state.set(name, value);
   const store = memoryStore();
-  const rooms = new Rooms(at, served, seeded(7), store);
+  const rooms = new Rooms(at, served, seeded(7), store, manualClock());
   const travelers = new Map<string, Traveler>();
   for (const name of names) {
     const traveler = { name };
