@@ -138,6 +138,28 @@ describe('play: a call the runner makes to read for an assertion, where that cal
   });
 });
 
+describe('play: a command whose call got no answer of the server', () => {
+  it('ends the play at that line, and sends no line after it: a file whose server is silent costs one deadline, not one a line', async () => {
+    const scenario = parse('games hub poke\nada> enter poke\nada> poke\nbo> enter poke\n');
+    if ('refused' in scenario) throw new Error(scenario.refused);
+    const driver = await inOneProcess(scenario);
+    const sent: string[] = [];
+    try {
+      const { failure } = await play(scenario, {
+        ...driver,
+        client: (...args) => {
+          sent.push(args.join(' '));
+          return Promise.resolve({ code: 2, lines: ['No answer from the server within 30s.'] });
+        },
+      });
+      expect(sent).toEqual(['do --as ada enter poke']);
+      expect(failure).toEqual({ line: 2, what: 'ada> enter poke   could not be sent: "No answer from the server within 30s."' });
+    } finally {
+      await driver.end();
+    }
+  });
+});
+
 describe('differ: where the transcript through real processes parts from the one made in one process', () => {
   it('finds nothing where they are line for line the same', () => {
     expect(differ(['ada> poke', '  | score 0 → 1'], ['ada> poke', '  | score 0 → 1'])).toBeUndefined();

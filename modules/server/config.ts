@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
+import { declared as clientSettings } from '../shared/client/settings';
 import { declared as dispatchSettings } from './dispatch/settings';
 import { declared as loaderSettings } from './loader/settings';
 import { read, type Node } from './node';
@@ -14,6 +15,7 @@ export const settings = {
   ...loaderSettings,
   ...dispatchSettings,
   ...surfaceSettings,
+  ...clientSettings,
 } satisfies Record<string, { default: string | boolean | number; meaning: string; oneOf?: string[] }>;
 
 export type SettingName = keyof typeof settings;

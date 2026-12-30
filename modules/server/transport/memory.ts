@@ -4,18 +4,20 @@ import { Inbox, type Socket } from '../../shared/client';
 function pair(): [Socket, Socket] {
   const inboxes = [new Inbox(), new Inbox()] as const;
   let open = true;
+  const close = () => {
+    if (!open) return;
+    open = false;
+    queueMicrotask(() => {
+      inboxes[0].end();
+      inboxes[1].end();
+    });
+  };
   const end = (mine: Inbox, theirs: Inbox): Socket => ({
     send: (frame) => {
       if (open) queueMicrotask(() => theirs.push(frame));
     },
-    close: () => {
-      if (!open) return;
-      open = false;
-      queueMicrotask(() => {
-        mine.end();
-        theirs.end();
-      });
-    },
+    close,
+    drop: close,
     listen: (to) => mine.listen(to),
   });
   return [end(inboxes[0], inboxes[1]), end(inboxes[1], inboxes[0])];

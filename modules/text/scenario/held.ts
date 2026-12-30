@@ -1,4 +1,5 @@
 import { ConnectionError, connect, type Session, type Socket } from '../../shared/client';
+import { answerDeadline } from '../deadline';
 import { readProfile } from '../files';
 import { commandsLine, eventLines, refusalWords } from '../print';
 import { typed, type Sent } from '../send';
@@ -18,14 +19,14 @@ export function surfaces(reach: { home: string; url(): string; open(): Promise<S
   const companion = async (name: string): Promise<Session> => {
     const kept = readProfile(reach.home, name).servers[reach.url()]?.session;
     if (kept === undefined) throw new ConnectionError(`${name} has no session on this server, and a companion is a second surface of one: ${name} sends a command first`);
-    const session = await connect(await reach.open(), { session: kept, name, surface: { kind: 'text', role: 'companion' } });
+    const session = await connect(await reach.open(), { session: kept, name, surface: { kind: 'text', role: 'companion' } }, undefined, await answerDeadline());
     await session.request((seq) => ({ type: 'ping', seq }));
     return session;
   };
 
   /** A stage that has joined the Room with this code. */
   const stage = async (code: string): Promise<Session> => {
-    const session = await connect(await reach.open(), { surface: { kind: 'stage' } });
+    const session = await connect(await reach.open(), { surface: { kind: 'stage' } }, undefined, await answerDeadline());
     const { done } = await session.request((seq) => ({ type: 'enter', seq, to: code, as: 'watch' }));
     if (done.accepted) return session;
     session.close();

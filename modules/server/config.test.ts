@@ -3,8 +3,8 @@ import { ConfigError, configure } from './config';
 
 describe('the settings of threshold.config.ts', () => {
   it('are their defaults when no file says otherwise', () => {
-    expect(configure(undefined)).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, publicView: 'auto', backlogSize: 200 });
-    expect(configure({})).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, publicView: 'auto', backlogSize: 200 });
+    expect(configure(undefined)).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, publicView: 'auto', backlogSize: 200, answerDeadline: '30s' });
+    expect(configure({})).toEqual({ realmName: 'LAN', store: 'memory', hub: '', requireWrittenCore: false, refusedGameStopsBoot: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, publicView: 'auto', backlogSize: 200, answerDeadline: '30s' });
   });
 
   it('THRESH_STRICT=1 in the environment switches strictRules on, whatever the file says; any other value leaves it as written', () => {

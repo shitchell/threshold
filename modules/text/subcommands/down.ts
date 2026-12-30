@@ -1,3 +1,5 @@
+import { Unanswered } from '../../shared/client';
+import { answerDeadline } from '../deadline';
 import { forgetStarted, readStarted } from '../files';
 import { UsageError, type Io } from '../io';
 import { alive, running } from '../process';
@@ -21,8 +23,12 @@ export default async function (args: string[], io: Io): Promise<number> {
     return 2;
   }
 
+  // The answer of a server that is asked to stop is that its process ends.
+  const deadline = await answerDeadline();
+  const asked = Date.now();
   process.kill(started.pid, 'SIGTERM');
   for (let waited = 0; alive(started.pid); waited += STEP) {
+    if (Date.now() - asked >= deadline * 1000) throw new Unanswered(deadline);
     if (waited >= PATIENCE) process.kill(started.pid, 'SIGKILL');
     await new Promise((step) => setTimeout(step, STEP));
   }

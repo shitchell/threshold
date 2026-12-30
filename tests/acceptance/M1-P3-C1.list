@@ -1,0 +1,55 @@
+# The Check lines of M1-P3-C1: the seven clauses of the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# Clause (6) is a run of `gate member P3` over a broken scratch copy, seen once by the worker: its tests are the two things that run leans on, and the result file holds what the run printed.
+
+(1) `threshold do`, `look`, `wait` and `down`, each as a one-shot call through a real process, give up when the server's answer does not come within the deadline: one printed line that says no answer came and names the deadline, exit code 2 (TESTING 1.3: connection), and the process ends — none of the four can wait for ever on a server that took the connection and stays silent
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > look gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > wait gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > down gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do gives up the same way where the socket was taken and the WebSocket never opened
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do gives up the same way where it was welcomed and the done of its first request never comes
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > inspect, a question to the dev channel, gives up the same way
+
+(2) the deadline is a named setting (brief rule 11), default 30 s — the PM's pick; the name is the worker's, beside its neighbours, declared where settings are declared until M1-35, and named on a `residue:` line with how a test and a Realm's owner set it
+  modules/text/deadline.test.ts > the setting answerDeadline > is declared with the other settings of threshold.config.ts, at 30s
+  modules/text/deadline.test.ts > the setting answerDeadline > is one that threshold.config.ts may set
+  modules/text/deadline.test.ts > the setting answerDeadline > is 30 seconds for a call whose environment and whose folder set none
+  modules/text/deadline.test.ts > the setting answerDeadline > is what THRESH_ANSWER_DEADLINE says, in any unit of time
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do reads the deadline in the threshold.config.ts of the folder it is called in, where its environment sets none
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do takes the deadline its environment sets over the one that file sets
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do is not made with a deadline that is no time above nothing (noTime): one usage line that names THRESH_ANSWER_DEADLINE, exit code 2
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do is not made with a deadline that is no time above nothing (nothing): one usage line that names THRESH_ANSWER_DEADLINE, exit code 2
+
+(3) `wait` still waits as long as it was asked to: its own time is not cut short by the deadline and its exit 3 (`No change in …`) is as before — for `wait` the deadline counts from the moment its answer was due, and the result says on a `residue:` line how that moment is read
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > wait holds for the 3s it was asked to, which the deadline does not cut short, and ends as before: No change, exit code 3
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > wait gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > wait gives up the same way where what it waits for is in its backlog and the command list after it never comes
+
+(4) a healthy call is as before: no test or scenario that was green changes a line or an exit code, and nothing about the deadline is printed when the answer comes
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > do is answered: the view, its last line the commands, exit code 0
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > look is answered: its last line the commands, exit code 0
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > inspect is answered: exit code 0
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > do with the deadline nowhere set, so 30s, is answered and its process ends well inside those 30s: no wait for an answer outlives the answer
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > down stops the server: one line that names its address, exit code 0
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > prints nothing about the deadline where the answer came
+
+(5) proven through real processes, test first: a test file starts a socket that takes the connection and never answers, sets the deadline to about 1 s through the setting, runs each of the four as a real `threshold` process and asserts on exit code 2, on a short fragment of the line and that the process ended inside a bound; its negative counterpart: against a real server the same call under the same short deadline is answered, exit 0
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > look gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > wait gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > down gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > do is answered: the view, its last line the commands, exit code 0
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > look is answered: its last line the commands, exit code 0
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > wait holds for the 3s it was asked to, which the deadline does not cut short, and ends as before: No change, exit code 3
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > down stops the server: one line that names its address, exit code 0
+
+(6) P3's bite as PLAN names it now ends by itself: with `done` dropped in the socket transport only (the break of M1-19's P3 record in `.ai/bites.md` that reads `did not end within 301 s`), `timeout -k 5 1200 gate member P3` ends well before the timeout — inside 600 s at the default deadline on this machine under load — with P3's own line `P3 real processes  FAIL  …` and exit 1, while `gate test tests/scenarios.test.ts` (in one process) stays green. Seen once by the worker in a scratch copy of its committed tree, never in the worktree itself; the red line and its seconds go under EVIDENCE and nothing is written to `.ai/bites.md` (the record is the manager's, at M1-24). What keeps that run short (a file through real processes that stops at its first call with no answer, or another means) is the worker's, named on a `residue:` line
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do gives up the same way where it was welcomed and the done of its first request never comes
+  modules/text/scenario/scenario.test.ts > play: a command whose call got no answer of the server > ends the play at that line, and sends no line after it: a file whose server is silent costs one deadline, not one a line
+
+(7) `threshold help` is still at most 40 lines
+  modules/text/help.test.ts > threshold help, the tool card > is at most 40 lines, and its exit code is 0
+
+example: `<the setting at 1 s> threshold do --as ada look` against a socket that takes the frame and never answers → one line such as `No answer from the server within 1s.` (the words are `shared/words`'), exit 2, inside about 2 s; the same call against `threshold up` → the view, its last line `commands: …`, exit 0
+  tests/processes/no-answer.test.ts > a one-shot call, as a real process with answerDeadline at 1s, to a server that took the connection and stays silent > do gives up: one line that says no answer came within 1s, exit code 2, and its process ends
+  tests/processes/no-answer.test.ts > the same calls, under the same deadline of 1s, to a real server > do is answered: the view, its last line the commands, exit code 0
