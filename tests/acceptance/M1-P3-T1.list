@@ -1,0 +1,76 @@
+# The Check lines of M1-P3-T1: the "done when" clauses (1) to (5) and the examples of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# The examples name a chunk of the real tree; their tests make the same calls over scratch trees, and the result file holds what the real calls printed.
+
+(1) the report: `gate chunk <id>` and `gate phase <phase>` print, before any member runs, one line `report: <path> · pid <n> · load <1-minute average>`; the file holds, as each member ends, the lines the call prints, and its last line is `exit <n>`; the aggregate line ends with the load at the end; a call that was cut off or moved to the background is read with one `tail -n 8 <path>`; two calls at once in one home do not write one file
+  tools/gate/report.test.ts > the report of gate chunk and gate phase > is named on the first line they print, a file of the call's own in the folder gate of the home, with the pid and the load
+  tools/gate/report.test.ts > the report of gate chunk and gate phase > holds the lines the call printed, in their order, and after them exit and the code the call exited with
+  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with a home of the caller's > runs C4 and the tests that start a client, adds no line to the usage.log of the caller's home, and writes nothing there but its report
+  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with no THRESHOLD_HOME > names its report in the folder gate of the temporary folder, and the file is there
+  tools/gate/report.test.ts > the report of gate chunk and gate phase > holds the line of each member as the call wrote it when that member ended
+  tools/gate/report.test.ts > the report of gate chunk and gate phase > ends with the aggregate line, which ends with the load, and exit: what tail -n 2 of the file shows
+  tools/gate/report.test.ts > the report of gate chunk and gate phase > is one file for each of two calls at once in one home: each names its own pid, and holds one first line and one exit
+  tools/gate/report.test.ts > the report of gate chunk and gate phase > holds the line of a member that has ended while another still runs, and no aggregate and no exit yet
+
+(2) the bound: a member that has not ended within its bound is ended together with everything it started — a server too, though `serve` is reparented to init and is outside the member's process group — and its line reads `<member>  FAIL  did not end within <n> s`; the other members' lines are what they would have been, the aggregate counts it failed and the gate exits 1; it holds for `gate chunk`, `gate phase` and `gate member`, side by side and `--serial`; the bound is the gate's own environment variable, `GATE_BOUND`, named in the usage line, default 900 s a member
+  tools/gate/schedule.test.ts > schedule > a member that has not ended within the bound > side by side, has failed with the line of the bound at the bound, and the others have what they have without it
+  tools/gate/schedule.test.ts > schedule > a member that has not ended within the bound > in series, has failed with that line too, and the member after it starts when the bound has ended it
+  tools/gate/schedule.test.ts > schedule > a member that has not ended within the bound > keeps the result of a member that ends inside the bound, and its failure where it fails by itself
+  tools/gate/schedule.test.ts > schedule > a member that has not ended within the bound > gives no bound to a member that is other members: it ends when they have
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject has started a real server and then never ends > ends the server too, which up left to init in a session of its own: the line of the bound, exit 1, and neither the server nor the subject alive
+  tools/gate/bound.test.ts > the bound of a member > gate chunk, side by side, where the subject of C3 never ends > prints the line of the bound for C3, and for the other members the lines they have over this tree
+  tools/gate/bound.test.ts > the bound of a member > gate chunk, side by side, where the subject of C3 never ends > counts it failed in the aggregate, exits 1, and leaves alive nothing the subject started
+  tools/gate/bound.test.ts > the bound of a member > gate phase --serial, where the subject of C3 never ends > fails P1 by C3, with the line of the bound as its failure and as C3 ended, and P2 has the line it has over this tree
+  tools/gate/bound.test.ts > the bound of a member > gate phase --serial, where the subject of C3 never ends > counts P1 failed in the aggregate, exits 1, and leaves alive nothing the subject started
+  tools/gate/bound.test.ts > the bound of a member > a bound that is no number of seconds > prints the usage line, which names GATE_BOUND, and exits 2, given "0"
+  tools/gate/bound.test.ts > the bound of a member > a bound that is no number of seconds > prints the usage line, which names GATE_BOUND, and exits 2, given "-5"
+  tools/gate/bound.test.ts > the bound of a member > a bound that is no number of seconds > prints the usage line, which names GATE_BOUND, and exits 2, given "soon"
+  tools/gate/bound.test.ts > the bound of a member > a bound that is no number of seconds > prints the usage line, which names GATE_BOUND, and exits 2, given ""
+  tools/gate/member.test.ts > gate member > asked for something it does not do > prints the usage line whole, in which gate member takes a member id and a chunk id or phase, and no other word
+
+(3) proven test first in `tools/gate/`: in a scratch tree, a member whose subject starts a process that never ends gives, under a bound of a few seconds, that FAIL line and exit 1 inside about twice the bound, and afterwards no process started under the scratch tree is alive (asserted by pid, not by a log line); its negative counterparts: the same tree with a subject that ends is `pass` under the same bound, and a member that fails by itself keeps its own FAIL line, not the bound's
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject starts a process that never ends > prints the line of the bound, FAIL  did not end within 3 s, and exits 1
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject starts a process that never ends > has ended the member inside twice the bound, by the seconds of its line
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject starts a process that never ends > leaves alive none of the three processes the subject started: itself, the one beside it, and the one in a session of its own
+  tools/gate/bound.test.ts > the bound of a member > gate member, where nothing outlasts the bound > passes over the same tree under the same bound when the subject ends
+  tools/gate/bound.test.ts > the bound of a member > gate member, where nothing outlasts the bound > keeps the FAIL line of a member that fails by itself, and the failure under it: not the line of the bound
+
+(4) nothing else changes: each member's four fields, what it looks at, the exit codes and `--accept` are as they are; `tools/gate.subjects.json` is not touched
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > prints one line for each of C1 to C5, then the aggregate
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > exits 3: something was skipped and nothing failed
+  tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > raises the baseline to the count that ran, when asked to accept
+  tools/gate.test.ts > gate chunk, when one member fails and another ends by throwing while the others still run > gives the lines and the exit code the run in series gives
+  tools/gate.test.ts > gate phase > ends the lines of P1 and P2 in their seconds, and under --serial prints the same lines and exits the same
+  tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C1 and C2 the line gate chunk prints for that member over the same tree, each ending in its seconds
+  tools/gate/member.test.ts > gate member > asked for a member that holds > prints that one line and nothing else, as output or as an error: no line of another member, no aggregate, no line as the member ends
+  tools/gate/report.test.ts > the report of gate chunk and gate phase > is not written by gate member, which prints its one line as before
+
+(5) `gate wait [<report path>]` waits for the run that the report names — with no path, the newest report of this home — for at most 150 s a call, so that it never outlives a call; when the report's last line is `exit <n>` it prints the report's last eight lines and exits `<n>`; when the run has not ended by then it prints one line `still running · <seconds since it began> s · <the members that have ended>` and exits with a code that no gate verdict uses, named in the usage line; when the pid the report names is gone and the report has no `exit` line it prints `ended with no verdict` and exits 1; proven in `tools/gate/` on reports the test writes (ended, running, gone)
+  tools/gate/report.test.ts > gate wait > over a run of the gate > prints one line while the run goes on — still running, its seconds, the members that have ended — and exits 4
+  tools/gate/report.test.ts > gate wait > over a run of the gate > prints the last eight lines of the newest report of the home once the run has ended, and exits as the gate did
+  tools/gate/report.test.ts > gate wait > over a run of the gate > gives the same for that report when it is named
+  tools/gate/report.test.ts > gate wait > over a report that has its exit line > prints its last eight lines and exits 0, the code the line holds
+  tools/gate/report.test.ts > gate wait > over a report that has its exit line > prints its last eight lines and exits 1, the code the line holds
+  tools/gate/report.test.ts > gate wait > over a report that has its exit line > prints its last eight lines and exits 3, the code the line holds
+  tools/gate/report.test.ts > gate wait > over a report that has its exit line > takes the newest report of the home when none is named
+  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > waits for as long as it is given, then prints still running with the members whose lines the report holds, and exits 4
+  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > says that no member has ended where the report holds no such line
+  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > ends when the exit line is written, with the report's last lines and that code, and does not wait on
+  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > waits no longer than 150 s, whatever it is given
+  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is gone > prints ended with no verdict at once, and exits 1
+  tools/gate/report.test.ts > gate wait > asked for what is not there > prints one line that says where it found no report, and exits 2, in a home that holds none
+  tools/gate/report.test.ts > gate wait > asked for what is not there > prints one line that names the file, and exits 2, given a path where no report is
+  tools/gate/report.test.ts > gate wait > asked for what is not there > prints the usage line, which names gate wait and its exit 4, and exits 2, given two paths
+
+example · `gate chunk M1-18` → `report: $THRESHOLD_HOME/gate/chunk-M1-18.txt · pid 41822 · load 3.1`, the five member lines, `gate chunk M1-18: pass · 0 of 5 failed · 0 skipped · load 3.4`, and `tail -n 2` of that file → the aggregate line and `exit 0`
+  tools/gate/report.test.ts > the report of gate chunk and gate phase > is named on the first line they print, a file of the call's own in the folder gate of the home, with the pid and the load
+  tools/gate/report.test.ts > the report of gate chunk and gate phase > ends with the aggregate line, which ends with the load, and exit: what tail -n 2 of the file shows
+
+example · `<the bound at 5 s> gate member C3` in a scratch tree whose scenario's process never ends → `C3 scenarios  FAIL  did not end within 5 s`, exit 1, and `pgrep -f <the scratch tree>` prints nothing
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject starts a process that never ends > prints the line of the bound, FAIL  did not end within 3 s, and exits 1
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject starts a process that never ends > has ended the member inside twice the bound, by the seconds of its line
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject starts a process that never ends > leaves alive none of the three processes the subject started: itself, the one beside it, and the one in a session of its own
+
+example · `gate chunk M1-18 --serial > /dev/null &`, then `gate wait` → once the run has ended, the member lines, the aggregate and `exit 0`, exit code 0
+  tools/gate/report.test.ts > gate wait > over a run of the gate > prints one line while the run goes on — still running, its seconds, the members that have ended — and exits 4
+  tools/gate/report.test.ts > gate wait > over a run of the gate > prints the last eight lines of the newest report of the home once the run has ended, and exits as the gate did
+  tools/gate/report.test.ts > gate wait > over a run of the gate > gives the same for that report when it is named

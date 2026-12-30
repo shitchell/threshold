@@ -3,6 +3,7 @@ import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync }
 import { tmpdir } from 'node:os';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { marked } from './bound';
 import { proof, readList, type Result, type Status, type TestRun } from './checks';
 
 /** The tree the tools look at: the checkout they were started from, or the one `GATE_ROOT` names. */
@@ -80,11 +81,12 @@ export function vitest(named?: string, files: string[] = [], tree = root): Ran |
 
 /**
  * Runs a program of the tree to its end without holding this process still, so that members run beside one another.
- * What it gave: its exit status — nothing when a signal ended it — and what it printed. Nothing at all, if it did not start.
+ * It carries the mark of the member that runs it. What it gave: its exit status — nothing when a signal ended it — and
+ * what it printed. Nothing at all, if it did not start.
  */
 export function ran(program: string, args: string[]): Promise<{ status: number | null; stdout: string; stderr: string } | undefined> {
   return new Promise((resolve) => {
-    const child = spawn(at(program), args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(at(program), args, { cwd: root, env: marked(), stdio: ['ignore', 'pipe', 'pipe'] });
     let [stdout, stderr] = ['', ''];
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => (stdout += chunk));
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => (stderr += chunk));

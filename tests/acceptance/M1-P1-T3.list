@@ -49,7 +49,7 @@
   tests/break/M1-09.path-not-id.test.ts > threshold check ./trivia, called in a folder that holds its own trivia > exits 1
 
 (5) a test asserts that a gate run (the members that start the client) adds no line to the caller's `usage.log`, and that with `THRESHOLD_HOME` unset in the caller nothing is written under the state folder — the test points `XDG_STATE_HOME` at a temporary folder and never writes under the real `~/.local/state`
-  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with a home of the caller's > runs C4 and the tests that start a client, adds no line to the usage.log of the caller's home, and writes nothing else there
+  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with a home of the caller's > runs C4 and the tests that start a client, adds no line to the usage.log of the caller's home, and writes nothing there but its report
   tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with no THRESHOLD_HOME > runs C4 and the tests that start a client, and writes nothing under the state folder
   tests/support/home.test.ts > a Vitest run over this tree > writes nothing under the state folder when the caller has no THRESHOLD_HOME
 

@@ -32,7 +32,7 @@ const chunk = (over: Record<string, Result | Error> = {}): Member[] => [
 async function run(members: Member[], serial: boolean): Promise<{ ended: Ended[]; took: number }> {
   happened = [];
   const started = Date.now();
-  const all = schedule(members, { serial, ended: ({ id }) => void happened.push(`${id}-`) });
+  const all = schedule(members, { serial, bound: 900, ended: ({ id }) => void happened.push(`${id}-`) });
   await vi.runAllTimersAsync();
   return { ended: await all, took: Date.now() - started };
 }
@@ -132,6 +132,45 @@ describe('schedule', () => {
       const { ended } = await run([member, lasting('C2', 1000)], false);
       expect(ended.map(({ result }) => result.state)).toEqual(['fail', 'pass']);
       expect(ended[0]?.result.detail).toBe('it ended by throwing: at once');
+    });
+  });
+
+  describe('a member that has not ended within the bound', () => {
+    const late: Result = { state: 'fail', detail: 'did not end within 900 s', failures: [] };
+    /** A member that starts and never ends. */
+    const endless = (id: string): Member => ({
+      id,
+      run: () => {
+        happened.push(`${id}+`);
+        return new Promise<Result>(() => undefined);
+      },
+    });
+    /** The members of a chunk, with a C4 that never ends. */
+    const stuck = (): Member[] => chunk().map((member) => (member.id === 'C4' ? endless('C4') : member));
+
+    it('side by side, has failed with the line of the bound at the bound, and the others have what they have without it', async () => {
+      const [{ ended, took }, without] = [await run(stuck(), false), await run(chunk(), false)];
+      expect(ended[3]).toEqual({ id: 'C4', result: late, seconds: 900 });
+      expect(ended.filter(({ id }) => id !== 'C4')).toEqual(without.ended.filter(({ id }) => id !== 'C4'));
+      expect(took).toBe(900_000);
+    });
+
+    it('in series, has failed with that line too, and the member after it starts when the bound has ended it', async () => {
+      const { ended, took } = await run(stuck(), true);
+      expect(ended[3]).toEqual({ id: 'C4', result: late, seconds: 900 });
+      expect(happened).toEqual(['C1+', 'C1-', 'C2+', 'C2-', 'C4+', 'C4-', 'C5+', 'C5-']);
+      expect(ended.map(({ result }) => result.state)).toEqual(['pass', 'pass', 'skipped-no-subject', 'fail', 'pass']);
+      expect(took).toBe(3000 + 5000 + 900_000 + 500);
+    });
+
+    it('keeps the result of a member that ends inside the bound, and its failure where it fails by itself', async () => {
+      const { ended } = await run([lasting('C1', 899_000), lasting('C4', 899_000, fail)], false);
+      expect(ended.map(({ result }) => result)).toEqual([pass, fail]);
+    });
+
+    it('gives no bound to a member that is other members: it ends when they have', async () => {
+      const { ended } = await run([{ ...lasting('P1', 2_000_000), composed: true }], false);
+      expect(ended).toEqual([{ id: 'P1', result: pass, seconds: 2000 }]);
     });
   });
 });

@@ -1,5 +1,5 @@
 import { spawn, spawnSync } from 'node:child_process';
-import { cpSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { chmodSync, cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,6 +63,69 @@ export function committedTree(files: Record<string, string> = {}): string {
   mkdirSync(join(root, 'node_modules'));
   for (const name of readdirSync(join(repository, 'node_modules'))) symlinkSync(join(repository, 'node_modules', name), join(root, 'node_modules', name));
   return root;
+}
+
+/**
+ * What C3 runs in a steered tree, in place of the text client: it does what `SUBJECT` says. `hangs`: it starts a
+ * process in a session of its own, as `up` starts a server, and one beside itself, writes the pid of each and its own
+ * into the file `PIDS` names, and never ends. `serves`: it starts a server with the text client `CLIENT` names, writes
+ * the server's pid and its own into that file, and never ends. `held`: it ends when the file `RELEASE` names is there.
+ * `fails`: it prints what a run with a failed file prints, and exits 1. Otherwise it prints what a run of one file
+ * that passed prints.
+ */
+const steered = `#!/bin/sh
+case "$SUBJECT" in
+  hangs)
+    setsid sleep 600 &
+    echo $! >> "$PIDS"
+    sleep 600 &
+    echo $! >> "$PIDS"
+    echo $$ >> "$PIDS"
+    wait
+    ;;
+  serves)
+    "$CLIENT" up | sed -n 's/.* · pid \\([0-9][0-9]*\\) · .*/\\1/p' >> "$PIDS"
+    echo $$ >> "$PIDS"
+    sleep 600
+    ;;
+  held) until [ -e "$RELEASE" ]; do sleep 0.1; done ;;
+  fails)
+    echo 'FAIL one.scn:2 a line that nobody printed'
+    echo '1 file · 0 passed · 1 failed · 0 skipped'
+    exit 1
+    ;;
+esac
+echo '1 file · 1 passed · 0 failed · 0 skipped'
+`;
+
+/** A committed tree, a package, whose C3 has a subject that each call steers: one scenario file, and that script as its text client. */
+export function steeredTree(): string {
+  const root = committedTree({
+    'package.json': '{ "private": true, "type": "module" }\n',
+    'tools/gate.subjects.json': '{ "C3": true, "C4": false, "P3": false }\n',
+    'tests/scenarios/one.scn': 'a file the script never reads\n',
+    'bin/threshold': steered,
+  });
+  chmodSync(join(root, 'bin/threshold'), 0o755);
+  return root;
+}
+
+/** The pids a file holds, one a line: none, where the file is not there. */
+export function pidsIn(file: string): number[] {
+  try {
+    return readFileSync(file, 'utf8').split('\n').filter((line) => line !== '').map(Number);
+  } catch {
+    return [];
+  }
+}
+
+/** Whether a process runs: one that has ended, and that its parent has yet to take note of, does not. */
+export function alive(pid: number): boolean {
+  try {
+    return !/^\d+ \(.*\) Z /.test(readFileSync(`/proc/${pid}/stat`, 'utf8'));
+  } catch {
+    return false;
+  }
 }
 
 /**
