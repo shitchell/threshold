@@ -23,6 +23,8 @@ export interface SpineAnswers {
   overWorld?: Partial<Record<Moment, string>>;
   /** What it answers instead, alone, once the Game's vitality is other than `na`. */
   withVitality?: Partial<Record<Moment, string>>;
+  /** One who comes to play after play began takes a seat at once, and the spine holds them out until its next round. */
+  late?: true;
 }
 
 /**

@@ -21,6 +21,30 @@ export interface Raised {
   releases?: true;
 }
 
+/** What a spine's flow adds to what a rule reads, now. */
+export interface Moment {
+  /** The round that runs, counted from 0. */
+  round: number;
+  /** The id of the step that runs; '' outside one. */
+  step: string;
+  /** This round's entry of `each`. */
+  entry: unknown;
+  /** The seconds left on the running clock for whom the action is about; Infinity with no clock. */
+  left: number;
+  /** The rules of what runs now, which answer an action before the Game's `on`: a step's own. `label` is what the log knows them by. */
+  on?: { label: string; rules: Record<string, unknown> };
+}
+
+/** One clock a spine's flow needs running, as data: `token` tells it from a clock of the same name asked for before. */
+export interface Timed {
+  name: string;
+  token: number;
+  ms: number;
+  /** How much later it starts: the allowance of whom it waits for. */
+  late: number;
+  raised: Raised;
+}
+
 /** One effect, as data. */
 export interface Effect {
   readonly effect: string;
@@ -56,6 +80,13 @@ export interface Spine {
   view(room: Room, traveler: Traveler | undefined): Block[];
   /** Its commands possible now for this traveler. */
   commands(room: Room, traveler: Traveler): Command[];
+  /** What its flow adds to the context of a rule that answers an action about the traveler of this name. A spine with no flow of rounds or turns has none. */
+  now?(room: Room, who: string | undefined): Moment;
+  /**
+   * The clocks its flow needs running now. A spine starts and stops no clock itself: it says them here, from what the
+   * Room holds, and the Room brings its clocks in line once a unit has ended — so a unit that is undone leaves them as they ran.
+   */
+  clocks?(room: Room): Timed[];
 }
 
 /** The spines of one Game, called as one: its world first, then `rounds` or `turns`. */
@@ -63,6 +94,8 @@ export interface Host {
   readonly spines: readonly Spine[];
   /** Whether the Game has several Rooms at once, where its `room.many` does not say. */
   readonly many: boolean;
+  /** Whether one who comes to play after play began takes a seat, to be held out by the spine until its next round; otherwise they watch. */
+  readonly late: boolean;
   start(room: Room): void;
   /** What the spine that takes this input raises; nothing at all when no spine takes it now. */
   handle(room: Room, input: Input): Raised[] | undefined;
@@ -70,6 +103,8 @@ export interface Host {
   after(room: Room, batch: Batch): Raised[];
   view(room: Room, traveler: Traveler | undefined): Block[];
   commands(room: Room, traveler: Traveler): Command[];
+  now(room: Room, who: string | undefined): Moment;
+  clocks(room: Room): Timed[];
 }
 
 /** The host of a loaded Game's spines, or nothing while one of them has no server half. */
@@ -86,11 +121,14 @@ export async function host(game: Loaded): Promise<Host | undefined> {
   return {
     spines,
     many: first.answers.many,
+    late: spines.some((spine) => spine.answers.late === true),
     start: (room) => spines.forEach((spine) => spine.start(room)),
     handle: (room, input) => spines.find((spine) => spine.inputs(room, input.who).includes(input.name))?.handle(room, input),
     own: (room, action) => spines.flatMap((spine) => spine.own(room, action)),
     after: (room, batch) => spines.flatMap((spine) => spine.after(room, batch)),
     view: (room, traveler) => spines.flatMap((spine) => spine.view(room, traveler)),
     commands: (room, traveler) => spines.flatMap((spine) => spine.commands(room, traveler)),
+    now: (room, who) => spines.find((spine) => spine.now !== undefined)?.now?.(room, who) ?? { round: 0, step: '', entry: undefined, left: Infinity },
+    clocks: (room) => spines.flatMap((spine) => spine.clocks?.(room) ?? []),
   };
 }

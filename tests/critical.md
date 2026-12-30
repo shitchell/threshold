@@ -27,7 +27,7 @@ changes no other paragraph. Until then the id is `—`.
 - negative: —
 
 **outcome 5** · M1-22 · A score earned by a right pick reaches the other client only when the step ends.
-- positive: —
+- positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it >tests/scenarios/sealed-score.scn
 - negative: —
 
 **outcome 6** · M1-18 · A companion's and a stage's attempts to act are rejected.
@@ -68,7 +68,7 @@ changes no other paragraph. Until then the id is `—`.
 - negative: modules/server/metrics/bounded.test.ts > above zero is not zero: eleven hits on twelve points leave one point, and a sliver the snap does not reach stays
 
 **a sealed value stays sealed** · M1-22
-- positive: —
+- positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it >tests/scenarios/sealed-score.scn
 - negative: —
 
 **a Game with an unwritten core answer is refused** · M1-09

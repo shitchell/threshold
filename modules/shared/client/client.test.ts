@@ -35,7 +35,7 @@ describe('a session over an injected socket, against the real server', () => {
 
   it('is refused, with a done, a request this server does not yet act on', async () => {
     const session = await connect(world().connect(), { name: 'ada', surface: text });
-    const { done } = await session.request((seq) => ({ type: 'enter', seq, to: 'trivia', as: 'play' }));
+    const { done } = await session.request((seq) => ({ type: 'enter', seq, to: 'text-adventure', as: 'play' }));
     expect(done.accepted).toBe(false);
   });
 

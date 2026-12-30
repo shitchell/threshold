@@ -1,0 +1,19 @@
+# A result called while a step's clock runs takes that clock back, and a rematch starts its own: the clock of the game before ends no step of the new one (ARCH 2, item 14).
+seed 7
+games hub round-whirl
+ada> enter round-whirl
+bo> enter {ada.room}
+ada> start
+advance 10s
+ada> finish
+  @ room.status = resolved
+advance 5s
+bo> rematch
+  + ROUND 1 of 2 · guess
+advance 20s                         # 35s after the first start: the old clock would have run out at 30s
+bo> look
+  can guess A
+  + ROUND 1 of 2 · guess
+advance 10s                         # 30s after the rematch
+bo> look
+  + REVEAL

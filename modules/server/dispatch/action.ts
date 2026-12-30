@@ -28,17 +28,22 @@ const text = (value: unknown) => (typeof value === 'string' ? value : undefined)
 const number = (value: unknown) => (typeof value === 'number' ? value : undefined);
 
 /**
- * The rules of the Game's `on` that answer an action: its rule, or from its table the rules under the id and then
- * the kind of the thing the action happened to — its target, or with no target whoever it is about.
+ * The rules of one `on` that answer an action: its rule, or from its table the rules under the id and then the kind
+ * of the thing the action happened to — its target, or with no target whoever it is about.
  */
-function onRules(room: Room, name: string, about: About): Answer[] {
-  const on: Record<string, unknown> = room.game.def?.on ?? {};
+function rulesOf(on: Record<string, unknown>, label: string, room: Room, name: string, about: About): Answer[] {
   const entry = Object.hasOwn(on, name) ? on[name] : undefined;
-  if (typeof entry === 'function') return [{ label: `on.${name}`, rule: entry as Rule }];
+  if (typeof entry === 'function') return [{ label: `${label}.${name}`, rule: entry as Rule }];
   if (typeof entry !== 'object' || entry === null) return [];
   const thing = room.things.get(about.target ?? '') ?? room.things.get(about.who ?? '');
   const keys = thing === undefined ? [] : [...new Set([thing.id, thing.kind])];
-  return keys.flatMap((key) => (Object.hasOwn(entry, key) ? [{ label: `on.${name}.${key}`, rule: (entry as Record<string, Rule>)[key] as Rule }] : []));
+  return keys.flatMap((key) => (Object.hasOwn(entry, key) ? [{ label: `${label}.${name}.${key}`, rule: (entry as Record<string, Rule>)[key] as Rule }] : []));
+}
+
+/** The rules that answer an action: those of what runs now in the spine's flow — a step's own `on` — and then the Game's `on` (ARCH 2, item 15). */
+function onRules(room: Room, name: string, about: About): Answer[] {
+  const running = room.spines.now(room, about.who).on;
+  return [...(running === undefined ? [] : rulesOf(running.rules, running.label, room, name, about)), ...rulesOf(room.game.def?.on ?? {}, 'on', room, name, about)];
 }
 
 /** An action a spine raised, with what the Game's `on` adds to it. */

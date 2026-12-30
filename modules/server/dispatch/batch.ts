@@ -148,7 +148,7 @@ export function batch(room: Room, action: Action, { seen: read, twice }: Judging
 
     const held = holding(room);
     if (action.closes !== undefined) held.asked.delete(action.closes);
-    const ground = { held, metrics: writer(room.sheet, setting(room.node, 'displayDecimals')), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
+    const ground = { held, sheet: room.sheet, metrics: writer(room.sheet, setting(room.node, 'displayDecimals')), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
     const records: Recorded[] = [];
     for (const { label, effects } of lists) {
       if (!records.some(failed)) records.push(...applied(effects, ground, label));
@@ -169,7 +169,7 @@ export function batch(room: Room, action: Action, { seen: read, twice }: Judging
  * is part of the batch that causes it. Nothing interleaves with a unit, so the Room is what it was before.
  */
 export function dryRun(room: Room, input: Input): Refusal | undefined {
-  const before = { state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome };
+  const before = { state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow };
   const reads = sight(room);
   try {
     const gated = gate(room, input, reads());

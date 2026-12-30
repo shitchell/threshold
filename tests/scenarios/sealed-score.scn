@@ -1,0 +1,17 @@
+# tests/scenarios/sealed-score.scn
+seed 7
+ws
+ada> enter trivia
+bo> enter {ada.room}
+ada> start
+ada:companion! guess B              # a second surface of ada's session tries to act
+  @ ada.guesses = 1                 # nothing was spent
+stage! guess B
+ada> guess B
+  ~ score 0 → [1-9]                 # ada is told at once
+  bo - score                        # bo is told nothing about it
+  @ ada.score > 0                   # yet it is real on the server
+bo> look
+  + ada 0                           # bo's scoreboard still says 0
+bo> guess C                         # the step ends: nobody can still act
+  ~ scores: ada [1-9]

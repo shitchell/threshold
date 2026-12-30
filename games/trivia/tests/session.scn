@@ -1,0 +1,24 @@
+# The session of TESTING 1.2: a lobby that waits for its minimum, start, a round's question on a clock, a right pick, and the reveal when the clock runs out.
+seed 7
+games hub trivia
+ada> enter trivia
+  + waiting for 1 more
+  ~ lobby {ada.room} · 1 of 2–8
+  cannot start
+bo> enter {ada.room}
+ada> start
+  ~ ROUND 1 of 5 · guess · 20s \(\+10s for you\)
+  + Which planet has the most moons?
+  ~ A Jupiter · B Saturn · C Uranus · D Neptune +\(glass\)
+  can guess B
+  @ ada.guesses = 1
+ada> guess b
+  + Right
+  + guesses 1 → 0
+  + score 0 → 20
+  cannot guess C
+  @ ada.score = 20
+advance 30s                         # 20s, and the 10s a text traveler's clock starts late: the step ends on its clock
+ada> look
+  ~ REVEAL +B Saturn · ada B right \+20 · bo —
+  + scores: ada 20 · bo 0

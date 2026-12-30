@@ -1,0 +1,16 @@
+# A unit that would end a step and start the next one's clock, and runs away, leaves the step and its clock as they ran: the step still ends on its own clock (G-04).
+seed 7
+games hub round-whirl
+ada> enter round-whirl
+bo> enter {ada.room}
+ada> start
+ada> guess A
+bo! guess B                         # the last who could pick, and wrong: the step would end, but the unit runs away
+  @ bo.guesses = 1
+  can guess B
+advance 29s
+bo> look
+  + ROUND 1 of 2 · guess
+advance 1s                          # 20s and the allowance after the step began: its own clock ends it
+bo> look
+  + REVEAL

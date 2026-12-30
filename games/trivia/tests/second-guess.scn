@@ -1,0 +1,19 @@
+# One guess a round: a wrong pick spends it, and a second guess is refused with the stock none-left line while the step still runs for somebody else.
+seed 7
+games hub trivia
+ada> enter trivia
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+bo> guess C
+  + Wrong
+  + guesses 1 → 0
+  cannot guess D
+bo! guess D
+  + No guesses left
+  @ bo.guesses = 0
+cy! guess E                         # no such card
+ada> guess B
+  cannot guess A                    # a right pick finishes the picker
+cy> guess A                         # the last who could pick: the step ends
+  ~ REVEAL +B Saturn

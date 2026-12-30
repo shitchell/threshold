@@ -1,0 +1,43 @@
+# Five rounds, each a guess and its reveal, end in results ranked by score; a rematch plays again in the same Room.
+seed 7
+games hub trivia
+ada> enter trivia
+bo> enter {ada.room}
+ada> start
+ada> guess B
+bo> guess C                         # round 1: nobody can still pick, so the step ends
+  ~ REVEAL +B Saturn · ada B right \+20 · bo C
+  @ bo.guesses = 0
+advance 5s                          # the reveal holds one beat
+ada> look
+  + ROUND 2 of 5
+  + How many legs does a spider have?
+  @ bo.guesses = 1                  # renewed with the round
+ada> guess B
+bo> guess B
+advance 5s
+ada> guess D
+bo> guess A
+advance 5s
+ada> guess A
+bo> guess A
+advance 5s
+ada> look
+  + ROUND 5 of 5
+ada> guess C
+bo> guess D
+advance 5s
+ada> look
+  ~ RESULTS +1 ada 100 · 2 bo 40
+  + ada wins
+  can rematch
+  cannot guess A
+  @ room.status = resolved
+  @ ada.score = 100
+  @ bo.score = 40
+bo> rematch
+  + ROUND 1 of 5
+  can guess B
+  @ room.status = playing
+  @ ada.score = 0
+  @ ada.room = {bo.room}

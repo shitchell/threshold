@@ -51,6 +51,7 @@ export function context(room: Room, { state, rows }: Seen, about: About) {
     Object.freeze({ ...basics, ...row.values, id: row.id, kind: row.kind, name: row.name, get opponent() { return rows.length < 2 ? nothing : (things[(seat + 1) % rows.length] as Thing); } }),
   );
   const thing = (id: string | undefined) => things.find((each) => each.id === id) ?? nothing;
+  const flow = room.spines.now(room, about.who);
 
   return Object.freeze({
     who: thing(about.who),
@@ -59,10 +60,10 @@ export function context(room: Room, { state, rows }: Seen, about: About) {
     amount: about.amount ?? 0,
     choice: about.choice ?? '',
     state: frozen(structuredClone(state)),
-    round: 0,
-    step: '',
-    entry: undefined,
-    left: Infinity,
+    round: flow.round,
+    step: flow.step,
+    entry: frozen(structuredClone(flow.entry)),
+    left: flow.left,
     world: Object.freeze({
       travelers: Object.freeze(things.filter((each) => each.kind === 'traveler')),
       things: (kind?: string) => (kind === undefined ? [...things] : things.filter((each) => each.id === kind || each.kind === kind)),
