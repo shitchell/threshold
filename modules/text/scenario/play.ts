@@ -10,12 +10,17 @@ export interface Reply {
   lines: string[];
 }
 
+/** The command list of a surface the play holds open, as the server sent it last: what that surface is offered now. */
+export interface Offered {
+  offered: Command[];
+}
+
 /** What a scenario is played through: the text client, one call a line; the dev channel; and the server's own start. */
 export interface Driver {
   /** One call of the text client, `threshold <args>`, run to its end. */
   client(...args: string[]): Promise<Reply>;
   /** One line sent from a surface the play holds open to its end: a companion of a traveler's session, or a stage of a Room. It is opened at its first use. */
-  held(which: Which, line: string): Promise<Reply>;
+  held(which: Which, line: string): Promise<Reply & Offered>;
   /** One question to the dev channel of the server. */
   ask(question: Question): Promise<Answered>;
   /** Stops the server and starts it again on the same store: what it says it was started with. */
@@ -120,17 +125,17 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
     return now;
   };
 
-  /** Does the step: what was printed for it. */
-  const done = async (step: Step): Promise<string[]> => {
-    if (step.kind === 'restart') return driver.restart();
+  /** Does the step: what was printed for it, and where it was sent from a surface the play holds, the command list of that surface. */
+  const done = async (step: Step): Promise<Pick<Reply, 'lines'> & Partial<Offered>> => {
+    if (step.kind === 'restart') return { lines: await driver.restart() };
     if (step.kind === 'advance') {
       const reply = await driver.client('advance', step.by);
       write(step.line, reply.lines.map((line) => `  | ${line}`));
       if (reply.code !== 0) throw new Failed(step.line, `${step.text}   the clock did not move: ${quoted(reply.lines.slice(-1))}`);
-      return reply.lines;
+      return reply;
     }
     const line = await filled(step.command, step.line, step.text);
-    let reply: Reply;
+    let reply: Reply & Partial<Offered>;
     if (step.surface === 'stage') {
       const room = sender === undefined ? { missing: 'no traveler has sent a command yet, so there is no Room for a stage to show' } : await truth(`${sender}.room`);
       if ('missing' in room) throw new Failed(step.line, `${step.text}   ${room.missing}`);
@@ -145,7 +150,7 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
       const ended = reply.code === 0 ? 'was accepted' : reply.code === 1 ? 'was refused' : 'could not be sent';
       throw new Failed(step.line, `${step.text}   ${ended}: ${quoted(reply.lines.slice(-1))}`);
     }
-    return reply.lines;
+    return reply;
   };
 
   try {
@@ -153,11 +158,13 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
       if (step.line > until) break;
       played.steps += 1;
       write(step.line, [step.text]);
-      const shown = await done(step);
+      const sent = await done(step);
+      const shown = sent.lines;
       if (step.kind === 'restart') write(step.line, shown.map((line) => `  | ${line}`));
       /** What each other traveler would be shown next, read once a step: reading it consumes their backlog. */
       const next = new Map<string, string[]>();
-      let offered: Command[] | undefined;
+      /** The command list of the sender. A surface the play holds was sent its own; a traveler's call has ended, so a `look` of theirs reads it, once a step. */
+      let offered = sent.offered;
 
       /**
        * Reads what `to` would be shown next, or says why it cannot be read: the server holds no such traveler — the
@@ -206,7 +213,8 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
           offered = commandsAmong(reply.lines);
         }
         const can = 'act' in match(await filled(assertion.command, line, text), offered);
-        return can === (assertion.kind === 'can') ? undefined : `but ${name} can: ${list(offered) || 'nothing'}`;
+        const whose = step.kind === 'command' && step.surface === 'companion' ? `${name}:companion` : name;
+        return can === (assertion.kind === 'can') ? undefined : `but ${whose} can: ${list(offered) || 'nothing'}`;
       };
 
       for (const assertion of step.asserts) {

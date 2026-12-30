@@ -2,7 +2,7 @@ import { ConnectionError, connect, type Session, type Socket } from '../../share
 import { readProfile } from '../files';
 import { commandsLine, eventLines, refusalWords } from '../print';
 import { typed, type Sent } from '../send';
-import type { Reply } from './play';
+import type { Offered, Reply } from './play';
 
 /** A surface a play holds open beside its one-shot calls: the companion of a traveler's session, or a stage of the Room with this join code. */
 export type Which = { companion: string } | { stage: string };
@@ -47,9 +47,9 @@ export function surfaces(reach: { home: string; url(): string; open(): Promise<S
      * refused; exit code 0 accepted, 1 refused, 2 where it could not be sent. A companion's line is typed as the text
      * client types one: matched against what the surface was sent — the commands hidden from it too. A stage is
      * offered no command, so the runner plays the misbehaving client: the line is sent as an act, its first word the
-     * name and the rest its text.
+     * name and the rest its text. Beside the reply, the command list the surface holds once the line has ended.
      */
-    async send(which: Which, line: string): Promise<Reply> {
+    async send(which: Which, line: string): Promise<Reply & Offered> {
       try {
         const session = await held(which);
         const viewer = { units: 'metric' as const, name: session.welcome.traveler?.name };
@@ -62,10 +62,14 @@ export function surfaces(reach: { home: string; url(): string; open(): Promise<S
           sent = await typed({ session, viewer }, line);
         }
         const commands = commandsLine(session.commands());
-        return { code: sent.refusal === undefined ? 0 : 1, lines: [...(await eventLines(sent.received, viewer)), sent.refusal === undefined ? commands : `${sent.refusal} · ${commands}`] };
+        return {
+          code: sent.refusal === undefined ? 0 : 1,
+          lines: [...(await eventLines(sent.received, viewer)), sent.refusal === undefined ? commands : `${sent.refusal} · ${commands}`],
+          offered: session.commands()?.commands ?? [],
+        };
       } catch (error) {
         if (!(error instanceof ConnectionError)) throw error;
-        return { code: 2, lines: [error.message] };
+        return { code: 2, lines: [error.message], offered: [] };
       }
     },
 

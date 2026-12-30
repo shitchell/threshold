@@ -77,6 +77,15 @@ describe("the runner's surface lines", () => {
     expect(bare.lines[0]).toMatch(/^FAIL typed\.scn:2 .*no traveler has sent a command yet/);
   });
 
+  it("can under a companion's line and under a stage's reads the list that surface was sent, the line that fails names the surface, and no traveler called stage is made", async () => {
+    const companion = await run('games hub surfaces\nada> enter surfaces\nada:companion! poke\n  can poke\n');
+    expect(companion.lines[0]).toMatch(/^FAIL typed\.scn:4 .*but ada:companion can: takeover$/);
+    const stage = await run('games hub surfaces\nada> enter surfaces\nstage! poke\n  can poke\n');
+    expect(stage.lines[0]).toMatch(/^FAIL typed\.scn:4 .*but stage can: nothing$/);
+    const read = await run('games hub surfaces\nada> enter surfaces\nstage! poke\n  cannot poke\n  @ stage.room = none\n');
+    expect(read.lines[0]).toMatch(/^FAIL typed\.scn:5 .*the server holds no traveler stage$/);
+  });
+
   it('a restart ends the surfaces the runner held: the next line of a companion opens one anew', async () => {
     const ran = await run('games hub surfaces\nada> enter surfaces\nada:companion! poke\nrestart\nada> look\nada:companion! look\n  + takeover\n');
     expect(ran.lines).toEqual(['ok   typed.scn    5 steps · 1 asserts']);
