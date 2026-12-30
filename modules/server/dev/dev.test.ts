@@ -111,15 +111,16 @@ describe('threshold inspect log: the units a Room ran, and how each effect ended
     expect(reply.lines[2]).toMatch(/\.2\.1 add ada coins -2\s+failed/);
   });
 
-  it('a refused unit leaves the rev where it was, and is told apart from the unit that made that rev: r2, then r2~1 and r2~2, each with its own effects', async () => {
+  it('a refused unit leaves the rev where it was, and is told apart from the unit that made that rev: the entry is r2, and then r3, r3~1 and r3~2, each with its own effects', async () => {
     const { threshold, code } = await poked();
     await threshold('do', '--as', 'ada', 'overspend');
     await threshold('do', '--as', 'ada', 'typo');
     const reply = await threshold('inspect', 'log', code);
-    const [made = ''] = /^r\d+/.exec(reply.lines[0] ?? '') ?? [];
-    expect(reply.lines.filter((line) => /^r/.test(line)).map((line) => line.split(' → ')[0])).toEqual([`${made} ada poke`, `${made}~1 ada overspend`, `${made}~2 ada typo`]);
-    expect(reply.lines[1]).toMatch(new RegExp(`^  ${made}\\.1 add ada score \\+1 .*actions\\.poke$`));
-    expect(reply.lines[3]).toMatch(new RegExp(`^  ${made}~1\\.1 add ada score \\+1 .*actions\\.overspend$`));
+    const [made = ''] = /^r\d+/.exec(reply.lines[1] ?? '') ?? [];
+    expect(reply.lines.filter((line) => /^r/.test(line)).map((line) => line.split(' → ')[0])).toEqual([expect.stringMatching(/^r\d+ ada enter$/), `${made} ada poke`, `${made}~1 ada overspend`, `${made}~2 ada typo`]);
+    expect(reply.lines[0]).not.toMatch(new RegExp(`^${made} `));
+    expect(reply.lines[2]).toMatch(new RegExp(`^  ${made}\\.1 add ada score \\+1 .*actions\\.poke$`));
+    expect(reply.lines[4]).toMatch(new RegExp(`^  ${made}~1\\.1 add ada score \\+1 .*actions\\.overspend$`));
     expect(text(reply)).toMatch(new RegExp(`^  ${made}~2\\.1 patch .*failed\\s+unknown-key\\b`, 'm'));
   });
 
@@ -135,7 +136,7 @@ describe('threshold inspect log: the units a Room ran, and how each effect ended
     expect(units(await threshold('inspect', 'log', code, '--last', '3'))).toHaveLength(3);
     const whole = await threshold('inspect', 'log', code);
     expect(units(whole)).toHaveLength(10);
-    expect(whole.lines[0]).toMatch(/\b2 units before\b/);
+    expect(whole.lines[0]).toMatch(/\b3 units before\b/);
   });
 
   it('a log with nothing to show says so in one line, exit code 0', async () => {

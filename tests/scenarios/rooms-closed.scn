@@ -1,0 +1,14 @@
+# A Room kept until resolved outlives an empty spell, and closes once it has resolved and its last traveler goes (ARCH 4.2: resolved, then rematch or closed).
+seed 7
+games hub match
+ada> enter match
+  @ ada.room = ZKKD
+ada> leave
+ada> enter ZKKD                     # nobody was in it, and it is still there
+  @ room.game = match
+ada> finish
+  + RESOLVED
+ada> leave
+ada! enter ZKKD                     # resolved and empty: closed
+  + No Game or Room
+  @ room.game = hub
