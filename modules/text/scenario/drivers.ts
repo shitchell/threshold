@@ -52,9 +52,18 @@ let servers = 0;
  * The server and the text client in this process, joined by the in-memory transport, under the manual clock and
  * `THRESH_STRICT=1`. Every call of the client is the one-shot call `bin/threshold` makes: connect, send, read, disconnect.
  */
-/** Writes into the profile of each name the file gives units to what its surface asks for: the text client says it in its `hello`, and words its lines so. */
+/**
+ * Writes into the profile of each name the file plays what its surface asks for: the units the file gives that name,
+ * and none where it gives none, whatever the profile of that name held in this home. The text client says it in its
+ * `hello`, and words its lines so.
+ */
 function asksFor(scenario: Scenario, home: string): void {
-  for (const [name, units] of Object.entries(scenario.units)) writeProfile(home, name, { ...readProfile(home, name), units });
+  const plays = scenario.steps.flatMap((step) => (step.kind === 'command' && step.surface !== 'stage' ? [step.name] : []));
+  for (const name of new Set([...Object.keys(scenario.units), ...plays])) {
+    const { units: held, ...kept } = readProfile(home, name);
+    const units = scenario.units[name];
+    if (units !== held) writeProfile(home, name, { ...kept, ...(units === undefined ? {} : { units }) });
+  }
 }
 
 export async function inOneProcess(scenario: Scenario): Promise<Driver> {

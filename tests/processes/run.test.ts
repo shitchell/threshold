@@ -143,3 +143,25 @@ describe('threshold record, then run --keep, through real processes and a real s
     expect(got.hubLeft.lines).toEqual([expect.stringMatching(/^[A-Z]{4} hub · r\d+ · playing · 1 here · seed 7$/), expect.stringMatching(/^\s+bo\s+playing$/)]);
   });
 });
+
+describe('threshold run --keep, one file after another in one home, through real processes and a real socket', () => {
+  const home = folder();
+  const got = {} as Record<'asked' | 'none' | 'stood', Reply>;
+
+  beforeAll(() => {
+    got.asked = call(home, ['run', '--keep', 'tests/scenarios/metrics-height.scn']);
+    got.none = call(home, ['run', '--keep', 'tests/fixtures/scn/asks-for-none.scn']);
+    got.stood = call(home, ['look', '--as', 'bo']);
+  }, 240_000);
+
+  afterAll(() => {
+    call(home, ['down']);
+  }, 30_000);
+
+  it('a name the file gives no units is shown metres, whatever a file kept before it in this home asked for that name: after metrics-height.scn, where bo asks for imperial units, asks-for-none.scn is kept with bo shown 1.8 m, and a look by hand goes on in metres', () => {
+    expect(got.asked.lines[0]).toMatch(/^kept\s+metrics-height\.scn\s+4 steps · 6 asserts · /);
+    expect(got.none.lines[0]).toMatch(/^kept\s+asks-for-none\.scn\s+3 steps · 2 asserts · /);
+    expect(got.none.code).toBe(0);
+    expect(got.stood.lines).toContain('height 1.8 m');
+  });
+});

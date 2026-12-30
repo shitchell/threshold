@@ -6,9 +6,10 @@
 #   threshold do --as bo measure            it printed: height 0 in → 5 ft 11 in, and the status line height 5 ft 11 in
 #   threshold do --as bo leave              it printed the hub, and the status line height 5 ft 11 in
 #   threshold record <this file>
-# The recording holds no `units bo imperial`: played again, bo's surface asks for nothing and is shown metres.
+# The recording holds `units bo imperial`, what bo's surface asks for: played again, bo is shown feet and inches as in the session.
 seed 7
 games hub vault
+units bo imperial
 ada> enter vault
 bo> enter ZKKD
 bo> measure

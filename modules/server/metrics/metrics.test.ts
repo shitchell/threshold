@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { catalogue } from '../boot';
 import { settings } from '../config';
-import type { Unit } from '../dispatch';
+import { tick, wait, type Unit } from '../dispatch';
 import { defaults } from '../loader';
 import { node } from '../node';
 import { seeded } from '../random';
@@ -16,14 +16,17 @@ import { renew, status, type Line } from './index';
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 /** A Game of another chunk's tests, where a second traveler's entry never ends: it runs away, and is undone. */
 const door = fileURLToPath(new URL('../../../tests/break/M1-14/door', import.meta.url));
-const served = await catalogue({ games: ['hub'], fixtures: ['vault', 'annex', door] }, defaults);
+/** A Game whose acts write what a traveler carries, one of them in a unit with no end: `tests/fixtures/paths/purse`. */
+const purse = fileURLToPath(new URL('../../../tests/fixtures/paths/purse', import.meta.url));
+const served = await catalogue({ games: ['hub'], fixtures: ['vault', 'annex', door, purse] }, defaults);
 
 /** A Realm that serves them, with the dispatcher's own way in. */
 function realm(set: Record<string, unknown> = {}) {
   const at = node({ id: 'lan', type: 'realm' });
   for (const [name, { default: value }] of Object.entries(settings)) at.state.set(name, value);
   for (const [name, value] of Object.entries(set)) at.state.set(name, value);
-  const rooms = new Rooms(at, served, seeded(7), memoryStore());
+  const store = memoryStore();
+  const rooms = new Rooms(at, served, seeded(7), store);
   const arrive = (name: string): Traveler => {
     const traveler = { name };
     rooms.arrive(traveler);
@@ -43,7 +46,7 @@ function realm(set: Record<string, unknown> = {}) {
   const lines = (who: Traveler): Line[] => status(rooms.of(who), who).flatMap((block) => (block as unknown as { lines: Line[] }).lines);
   /** What their status block holds for each metric, by its name. */
   const shown = (who: Traveler) => Object.fromEntries(lines(who).map((line) => [line.name, line.value]));
-  return { rooms, arrive, enter, act, lines, shown };
+  return { rooms, store, arrive, enter, act, lines, shown };
 }
 
 describe('a write goes through the metric: its kind, and whose it is', () => {
@@ -254,6 +257,46 @@ describe('an entry is a unit too: one that is undone leaves what the traveler ca
     expect([...room.carried.keys()]).toEqual(['zed']);
     enter(ada, 'vault');
     expect(shown(ada)).toMatchObject({ gold: 1 });
+  });
+});
+
+describe('an act and a tick are units too: one that is undone leaves what each traveler carries where it was', () => {
+  it('an act that runs away is undone with what it had written: the gold and the health its traveler carries are what they were, in the Room and when they leave it', () => {
+    const { rooms, arrive, enter, act, shown } = realm();
+    const ada = arrive('ada');
+    const room = enter(ada, 'purse');
+    act(ada, 'earn');
+    const before = { shown: shown(ada), carried: structuredClone(room.carried) };
+    expect(before.shown).toMatchObject({ gold: 1, health: 3 });
+
+    const unit = act(ada, 'spin');
+    expect(unit.refusal).toMatchObject({ kind: 'runaway' });
+    expect(unit.records.slice(0, 2)).toMatchObject([{ outcome: 'applied', data: { metric: 'gold', to: 2 } }, { outcome: 'applied', data: { metric: 'health', to: expect.closeTo(2, 5) } }]);
+    expect({ shown: shown(ada), carried: room.carried }).toEqual(before);
+    expect(rooms.leave(ada)).toBeUndefined();
+    expect(rooms.hub.carried.get('ada')).toEqual(before.carried.get('ada'));
+  });
+
+  it('a tick that runs away is undone whole: the gold an act of it had written for one traveler is taken back with what the act with no end wrote for the other, and the store holds what it held', () => {
+    const { rooms, store, arrive, enter, act, shown } = realm();
+    const [ada, bo] = [arrive('ada'), arrive('bo')];
+    const room = enter(ada, 'purse');
+    expect(enter(bo, room.code)).toBe(room);
+    act(ada, 'earn');
+    act(bo, 'earn');
+    /** What each of them is shown as their own, what the Room holds of what they carry, and everything the store keeps. */
+    const held = () => ({ ada: shown(ada), bo: shown(bo), carried: structuredClone(room.carried), kept: store.keys('').map((key) => [key, store.get(key)]) });
+    const before = held();
+    expect([before.ada, before.bo]).toMatchObject([{ gold: 1, health: 3 }, { gold: 1, health: 3 }]);
+
+    const ended: Unit[] = [];
+    wait(room, { name: 'earn', who: ada }, (unit) => void ended.push(unit));
+    wait(room, { name: 'spin', who: bo }, (unit) => void ended.push(unit));
+    tick(room, store);
+    expect(ended.map((unit) => `${unit.who} ${unit.action} ${unit.refusal?.kind}`)).toEqual(['ada earn runaway', 'bo spin runaway']);
+    expect(ended[0]?.records[0]).toMatchObject({ outcome: 'applied', data: { metric: 'gold', to: 2 } });
+    expect(held()).toEqual(before);
+    expect(rooms.of(ada)).toBe(room);
   });
 });
 
