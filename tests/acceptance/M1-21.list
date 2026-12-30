@@ -11,3 +11,5 @@
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-closed.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-empty-hub.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-rematch-undone.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-landing.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-landing-undone.scn

@@ -54,6 +54,9 @@ export function standing(room: Room, traveler: Traveler): Standing {
 /** Why a request is refused, as data: its kind, and what its words are built from. */
 export type Refusal = { kind: string } & Record<string, unknown>;
 
+/** Who is given a unit of a Room that did something there, to tell the Room of it. */
+export type Told = (room: Room, unit: Unit) => void;
+
 /** One live instance of a Game, with its own state, queue and dice. Its join code is the id of its node. */
 export interface Room {
   readonly node: Node;
@@ -167,9 +170,9 @@ export class Rooms {
     return this.live.get(code.toUpperCase());
   }
 
-  /** A traveler's first contact: they land in the hub. */
-  arrive(traveler: Traveler): void {
-    this.store.transaction((tx) => this.move(traveler, this.hub, 'playing', tx));
+  /** A traveler's first contact: they land in the hub. `told` is given the unit of their landing where it did anything. */
+  arrive(traveler: Traveler, told: Told = () => {}): void {
+    this.land(traveler, told);
   }
 
   /**
@@ -231,13 +234,11 @@ export class Rooms {
    * A traveler in the hub enters `to`: the code of a live Room, or the id of a Game — whose one Room they join, or,
    * where the Game has many Rooms at once, a new Room. Gives why not, or nothing once they are there. Where a trigger
    * would raise about them at once, they are refused until they `confirm`, and no Room is opened for them. Their
-   * entry is a unit of that Room, and the joining is its action: with it play begins, where they are the first to
-   * play in a Game with no lobby or bring a lobby to its maximum; after it `enter` is raised about who came in to
-   * play, then `start` where play began, the triggers whose test is true of them already raise, and `told` is given
-   * the unit where it did anything. A unit that is refused because it ran away undoes the joining as it undoes
-   * everything else: they are in the hub as they were, play has not begun, and its refusal is why not.
+   * entry is a unit of that Room (see `entry`), and the joining is its action. A unit that is refused because it ran
+   * away undoes the joining as it undoes everything else: they are in the hub as they were, play has not begun, and
+   * its refusal is why not.
    */
-  enter(traveler: Traveler, to: string, as: 'play' | 'watch', confirm = false, told: (room: Room, unit: Unit) => void = () => {}): Refusal | undefined {
+  enter(traveler: Traveler, to: string, as: 'play' | 'watch', confirm = false, told: Told = () => {}): Refusal | undefined {
     const from = this.of(traveler);
     if (from !== this.hub) return { kind: 'no-such-command' };
     const behind = this.behind(to);
@@ -247,6 +248,18 @@ export class Rooms {
     const warnings = presence === 'playing' ? this.warnings(traveler, behind.game, behind.room) : [];
     if (warnings.length > 0 && !confirm) return { kind: 'warned', to, warnings };
     const room = behind.room ?? this.store.transaction((tx) => this.open(behind.game, behind.spines, tx));
+    const refusal = this.entry(traveler, room, presence, told, (tx) => this.join(traveler, room, presence, tx));
+    return this.of(traveler) === room ? undefined : refusal;
+  }
+
+  /**
+   * A traveler comes into a Room, as one unit of it, however they arrive (ARCH 4.2): by a door, or landing in the
+   * hub. `joins` is the unit's action, and gives how it is undone. With it play begins, where they are the first to
+   * play in a Game with no lobby or bring a lobby to its maximum; after it `enter` is raised about who came in to
+   * play, then `start` where play began, the triggers whose test is true of them already raise, and `told` is given
+   * the unit where it did anything. Gives why the unit was refused, where it was.
+   */
+  private entry(traveler: Traveler, room: Room, presence: Presence, told: Told, joins: (tx: Transaction) => () => void): Refusal | undefined {
     const [, seats = Infinity] = room.game.players ?? [];
     const begins = presence === 'playing' && !room.started && (!lobby(room.game) || count(room, 'playing') + 1 >= seats);
     let refusal: Refusal | undefined;
@@ -256,11 +269,10 @@ export class Rooms {
       this.store,
       (unit) => {
         refusal = this.noted(room, unit).refusal;
-        if (this.of(traveler) === room) refusal = undefined;
         if (unit.records.length > 0) told(room, unit);
       },
       (tx) => {
-        const unjoin = this.join(traveler, room, presence, tx);
+        const unjoin = joins(tx);
         room.started ||= begins;
         return () => {
           if (begins) room.started = false;
@@ -270,6 +282,19 @@ export class Rooms {
       () => [...(presence === 'playing' ? [{ name: 'enter', who: traveler }] : []), ...(begins ? [{ name: 'start' }] : [])],
     );
     return refusal;
+  }
+
+  /**
+   * A traveler lands in the hub, at first contact or from the Room they leave: an entry like any other, but that it
+   * is never refused, for there is nowhere else to be. Where its unit runs away, all that its rules did is undone and
+   * the landing stands: they are in the hub, with their seat and each metric they lacked at its start.
+   */
+  private land(traveler: Traveler, told: Told): void {
+    const { hub } = this;
+    this.entry(traveler, hub, 'playing', told, (tx) => {
+      this.move(traveler, hub, 'playing', tx);
+      return () => {};
+    });
   }
 
   /**
@@ -303,9 +328,10 @@ export class Rooms {
   /**
    * A traveler leaves the Room they are in and lands in the hub. Gives why not, or nothing once they are there. Of
    * one who played, `exit` is raised about them first, as a unit of that Room, while they are still in it: `told` is
-   * given the unit where it did anything. Whatever its rules do, they leave.
+   * given the unit where it did anything, and then the unit of their landing. Whatever the rules of either do, they
+   * leave.
    */
-  leave(traveler: Traveler, told: (room: Room, unit: Unit) => void = () => {}): Refusal | undefined {
+  leave(traveler: Traveler, told: Told = () => {}): Refusal | undefined {
     const room = this.of(traveler);
     if (room === this.hub) return { kind: 'no-such-command' };
     if (room.present.get(traveler) === 'playing') {
@@ -315,7 +341,7 @@ export class Rooms {
       };
       intake(room, { name: 'exit', who: traveler }, this.store, ended, () => () => {}, () => [{ name: 'exit', who: traveler }]);
     }
-    this.store.transaction((tx) => this.move(traveler, this.hub, 'playing', tx));
+    this.land(traveler, told);
     return undefined;
   }
 

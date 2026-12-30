@@ -1,0 +1,24 @@
+# A landing is one unit (guardrail G-04): where the hub's greeting runs away, all that its rules did is undone — and the traveler is in the hub all the same, for there is nowhere else to be.
+seed 7
+games whirl kept
+ada> look                           # first contact, with the hub disarmed: greeted and counted
+  + ada is greeted.
+  @ ada.visits = 1
+  @ room.rev = 2                    # the landing, and its unit
+ada> arm
+  @ room.rev = 3
+bo> look                            # first contact with the hub armed: his unit runs away
+  - bo is greeted.
+  + bo (you)
+  @ bo.presence = playing
+  @ bo.visits = 0
+  @ room.rev = 4                    # the landing alone
+ada> look
+  - bo is greeted.
+  + bo
+ada> enter kept
+ada> leave                          # and back from a Room: she leaves it whatever the hub's rules do
+  - ada is greeted.
+  @ room.game = whirl
+  @ ada.visits = 1
+  @ room.rev = 6                    # her going, and her landing

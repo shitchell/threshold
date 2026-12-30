@@ -7,7 +7,7 @@ import { answer as truth, holdFor, type Held } from './dev';
 import { answered, type Unit } from './dispatch';
 import { node, type Node } from './node';
 import { seeded } from './random';
-import { Rooms, type Refusal, type Room } from './rooms';
+import { Rooms, type Refusal, type Room, type Told } from './rooms';
 import { milliseconds } from './rooms/settings';
 import { Sessions, type Session } from './sessions';
 import type { Store } from './store';
@@ -130,8 +130,12 @@ export class Server {
     if (kind === 'stage') return { surface: { kind, send } };
     const attached = this.sessions.attach(hello);
     if ('refused' in attached) return attached;
-    if (attached.first) this.rooms.arrive(attached.session.traveler);
-    this.kinds.set(attached.session.traveler, kind);
+    const { traveler } = attached.session;
+    this.kinds.set(traveler, kind);
+    if (attached.first) {
+      this.rooms.arrive(traveler, (room, unit) => this.events(room, unit));
+      this.refresh(this.rooms.of(traveler));
+    }
     const surface: Connection = { kind, session: attached.session, send, ...(publicView === undefined ? {} : { publicView }) };
     attach(surface, role);
     return { surface };
@@ -160,13 +164,29 @@ export class Server {
     this.holds.set(session, this.clock.after(kind === 'text' ? this.place.textLease : this.place.grace, over));
   }
 
-  /** Shows every connected surface of a Room how it now is: each traveler's, and each stage. */
-  private refresh(room: Room | undefined): void {
+  /** Shows every connected surface of a Room how it now is, but for the one that asked, where one did: each traveler's, and each stage. */
+  private refresh(room: Room | undefined, asked?: Connection): void {
     if (room === undefined) return;
     for (const traveler of room.present.keys()) {
-      for (const surface of this.sessions.of(traveler)?.surfaces ?? []) this.show(surface);
+      for (const surface of this.sessions.of(traveler)?.surfaces ?? []) {
+        if (surface !== asked) this.show(surface);
+      }
     }
     for (const stage of stagesOf(room)) this.show(stage);
+  }
+
+  /**
+   * Runs what may take a traveler from one Room to another: an `enter`, a `leave`. Everyone in a Room is told what a
+   * unit of it did there, as that unit ends. Then, where the traveler is in another Room than before, every connected
+   * surface of the Room they left and of the Room they came into, but for the one that asked, is shown how its Room
+   * now is: who is in a Room has changed, whether or not a unit did anything there.
+   */
+  private moving(traveler: Session['traveler'], asked: Connection, move: (told: Told) => Refusal | undefined): Refusal | undefined {
+    const from = this.rooms.of(traveler);
+    const refusal = move((room, unit) => this.events(room, unit));
+    const to = this.rooms.of(traveler);
+    if (to !== from) for (const room of [from, to]) this.refresh(room, asked);
+    return refusal;
   }
 
   /** Sends a surface the view and the commands as they now are for it: of the Room its traveler is in, or of the Room a stage shows. */
@@ -180,23 +200,26 @@ export class Server {
 
   /**
    * Tells everyone in a Room what a unit did there, each surface as `project` says: the session of each traveler an
-   * event for each effect they may be told, and each stage of the Room likewise; and every surface that is connected,
-   * but for the one that asked, where one did, the view and the commands as they now are. Of a refused unit nobody is told: nothing
-   * applied.
+   * event for each effect they may be told, and each stage of the Room likewise. Of a refused unit nobody is told:
+   * nothing applied.
    */
-  private tell(room: Room, unit: Unit, asked?: Connection): void {
+  private events(room: Room, unit: Unit): void {
     if (!unit.accepted) return;
     const kept = setting(this.realm, 'backlogSize');
-    for (const traveler of room.present.keys()) {
-      this.sessions.tell(traveler, project(room, own(traveler)).events(unit), kept);
-      for (const surface of this.sessions.of(traveler)?.surfaces ?? []) {
-        if (surface !== asked) this.show(surface);
-      }
-    }
+    for (const traveler of room.present.keys()) this.sessions.tell(traveler, project(room, own(traveler)).events(unit), kept);
     for (const stage of stagesOf(room)) {
       for (const event of project(room, surfaceOf(stage)).events(unit)) stage.send(event);
-      this.show(stage);
     }
+  }
+
+  /**
+   * Tells everyone in a Room what a unit did there, and then shows every surface that is connected, but for the one
+   * that asked, where one did, the view and the commands as they now are. Of a refused unit nobody is told or shown
+   * anything: nothing applied.
+   */
+  private tell(room: Room, unit: Unit, asked?: Connection): void {
+    this.events(room, unit);
+    if (unit.accepted) this.refresh(room, asked);
   }
 
   /** A stage joins the live Room with this join code, and shows it from here on. Gives why not, where there is none. */
@@ -264,9 +287,9 @@ export class Server {
         });
       }
       case 'enter':
-        return done(message.seq, this.rooms.enter(traveler, message.to, message.as, message.confirm === true, (room, unit) => this.tell(room, unit, surface)));
+        return done(message.seq, this.moving(traveler, surface, (told) => this.rooms.enter(traveler, message.to, message.as, message.confirm === true, told)));
       case 'leave':
-        return done(message.seq, this.rooms.leave(traveler, (room, unit) => this.tell(room, unit, surface)));
+        return done(message.seq, this.moving(traveler, surface, (told) => this.rooms.leave(traveler, told)));
       case 'setting':
         return refuse(message.seq, { kind: 'not-built' });
     }

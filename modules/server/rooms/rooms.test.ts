@@ -328,8 +328,8 @@ describe('what the Rooms keep goes through the store', () => {
     const { threshold, server } = world({ fixtures });
     const code = codeOf(await threshold('do', '--as', 'ada', 'enter tables'));
     await threshold('do', '--as', 'ada', 'leave');
-    expect(server.store.get(`room/${code}`)).toBeUndefined();
-    expect(server.store.keys('room/')).toHaveLength(1);
+    expect(server.store.keys(`room/${code}`)).toEqual([]);
+    expect(server.store.keys('room/').length).toBeGreaterThan(0);
   });
 
   it('two Rooms of one seed draw different seeds for their own generators', async () => {

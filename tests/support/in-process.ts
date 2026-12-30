@@ -56,8 +56,10 @@ let worlds = 0;
  * It serves all of `games/`, or those of them `games` names, and the fixture Games `fixtures` names — each by its id
  * or by the path of its folder, as `threshold up --fixtures` reads them. A Game of a folder other than those two is
  * loaded first, with `loaded`; a name that leads to no game file, and a Game that is not loaded, make no world.
+ * `spines` gives each Game's spines as this world has them: the real ones, with what a test adds to them — a clock
+ * of its own.
  */
-export function world(options: { seed?: number; settings?: Record<string, unknown>; home?: string; url?: string; games?: string[]; fixtures?: string[] } = {}) {
+export function world(options: { seed?: number; settings?: Record<string, unknown>; home?: string; url?: string; games?: string[]; fixtures?: string[]; spines?: (host: Host) => Host } = {}) {
   const clock = manualClock();
   const folders = once([...own.filter((folder) => options.games?.includes(basename(folder)) ?? true), ...fixtureFolders(options.fixtures ?? [], process.cwd())]);
   const served = folders.map((folder) => {
@@ -73,7 +75,7 @@ export function world(options: { seed?: number; settings?: Record<string, unknow
     clock,
     config: configure({ settings: options.settings ?? {} }),
     dev: true,
-    catalogue: { games, hosts: new Map(served.flatMap(({ game, host }) => (host === undefined ? [] : [[game.id, host]]))), diagnostics },
+    catalogue: { games, hosts: new Map(served.flatMap(({ game, host }) => (host === undefined ? [] : [[game.id, options.spines?.(host) ?? host]]))), diagnostics },
     store: memoryStore(),
   });
   const connect = memory(server);

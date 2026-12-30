@@ -373,7 +373,7 @@ describe('an entry is a unit whose action is the joining: one that runs away is 
     const open = commandsOf(await threshold('look', '--as', 'ada'));
     const answered = await ada('yes');
 
-    expect(dared.lines).toContain('welcome, ada');
+    expect(text(dared)).toContain('welcome, ada');
     expect(entered.code).toBe(1);
     expect(text(entered)).toContain('Nothing happened');
     expect(open).toEqual(expect.arrayContaining(['yes', 'no']));
