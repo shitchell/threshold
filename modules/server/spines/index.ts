@@ -87,6 +87,8 @@ export interface Spine {
    * Room holds, and the Room brings its clocks in line once a unit has ended — so a unit that is undone leaves them as they ran.
    */
   clocks?(room: Room): Timed[];
+  /** What it raises once a traveler has gone away or has left the Room: whatever waited for them alone waits no longer. */
+  gone?(room: Room): Raised[];
 }
 
 /** The spines of one Game, called as one: its world first, then `rounds` or `turns`. */
@@ -105,6 +107,7 @@ export interface Host {
   commands(room: Room, traveler: Traveler): Command[];
   now(room: Room, who: string | undefined): Moment;
   clocks(room: Room): Timed[];
+  gone(room: Room): Raised[];
 }
 
 /** The host of a loaded Game's spines, or nothing while one of them has no server half. */
@@ -130,5 +133,6 @@ export async function host(game: Loaded): Promise<Host | undefined> {
     commands: (room, traveler) => spines.flatMap((spine) => spine.commands(room, traveler)),
     now: (room, who) => spines.find((spine) => spine.now !== undefined)?.now?.(room, who) ?? { round: 0, step: '', entry: undefined, left: Infinity },
     clocks: (room) => spines.flatMap((spine) => spine.clocks?.(room) ?? []),
+    gone: (room) => spines.flatMap((spine) => spine.gone?.(room) ?? []),
   };
 }

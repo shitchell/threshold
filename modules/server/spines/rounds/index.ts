@@ -173,6 +173,9 @@ const rounds: Spine = {
     return clock === undefined || status(room) !== 'playing' ? [] : [{ name: 'step', token: clock.n, ms: clock.ms, late: clock.late, raised: next(room) }];
   },
 
+  /** A step that waited only for whoever has gone away or has left is over. */
+  gone: (room) => (status(room) === 'playing' && over(room) ? [next(room)] : []),
+
   view: (room, traveler) => {
     const flow = of(room);
     const [min = 1, max] = room.game.players ?? [];

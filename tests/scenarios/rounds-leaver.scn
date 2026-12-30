@@ -1,0 +1,14 @@
+# A step that waited only for one who leaves ends as they leave: nobody who is here can still make its act, and what it sealed is told (ARCH 7, rounds).
+seed 7
+games hub round-pays
+ada> enter round-pays
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> guess A
+bo> guess A
+  ada - score                       # cy can still pick: the step runs, and bo's point is sealed
+cy> leave                           # the last who could still pick leaves
+  ada + bo: score 0 → 1
+  bo + ada: score 0 → 1
+  ada + REVEAL

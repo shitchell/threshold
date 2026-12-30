@@ -13,7 +13,7 @@ export default game({
       { question: 'Two or one?', choices: ['Two', 'One'], right: 1 },
     ],
     steps: {
-      guess: { kind: 'poll', costs: 'guesses', lasts: '20s', on: { right: c => [fx.add(c.who, 'score', 1)], wrong: c => [fx.add(c.who.opponent, 'score', 1)] } },
+      guess: { kind: 'poll', costs: 'guesses', lasts: '5min', on: { right: c => [fx.add(c.who, 'score', 1)], wrong: c => [fx.add(c.who.opponent, 'score', 1)] } },
       reveal: { kind: 'reveal' },
     },
   },

@@ -347,7 +347,14 @@ export class Rooms {
       intake(room, { name: 'exit', who: traveler }, this.store, ended, () => () => {}, () => [{ name: 'exit', who: traveler }]);
     }
     this.land(traveler, told);
+    this.gone(room);
     return undefined;
+  }
+
+  /** Tells a Room's spines that one of its travelers has gone away or has left, and runs what they raise about it as a tick of the Room. */
+  private gone(room: Room): void {
+    const raised = this.live.has(room.code) ? room.spines.gone(room) : [];
+    if (raised.length > 0) for (const unit of tick(room, this.store, raised)) this.ticked(room, this.noted(room, unit));
   }
 
   /**
@@ -421,6 +428,7 @@ export class Rooms {
     if (away) room.away.add(traveler);
     else room.away.delete(traveler);
     room.rev += 1;
+    if (away) this.gone(room);
     return room;
   }
 
