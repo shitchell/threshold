@@ -223,7 +223,7 @@ describe('gate member', () => {
       expect(reported(ran.chunk, 'C2')[0]).toContain('C2 unit  FAIL  3 run (baseline 1) · 1 failed · 0 skipped');
       expect(reported(ran.chunk, 'C2')[1]).toContain('not loaded: src/unnamed.spec.ts: no list names this file');
       expect(timeless(reported(ran.chunk, 'C5'))).toEqual(['C5 proof  pass  2 of 2 lines of held.list have a passing test']);
-      expect(ran.chunk.out.at(-1)).toBe('gate chunk held: FAIL · 1 of 5 failed · 2 skipped');
+      expect(ran.chunk.out.at(-1)).toMatch(/^gate chunk held: FAIL · 1 of 5 failed · 2 skipped · load \d+\.\d$/);
       expect(ran.chunk.code).toBe(1);
     }, 120_000);
 
@@ -373,7 +373,7 @@ describe('gate member', () => {
     it('prints the usage line whole, in which gate member takes a member id and a chunk id or phase, and no other word', async () => {
       const reply = (await misused())[0];
       expect(reply?.lines[0]).toBe(
-        "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate friction <phase> [--check] · gate test <file or folder…> [-t '<part of a test name>']",
+        "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate wait [<report>] (exit 4: still running) · gate friction <phase> [--check] · gate test <file or folder…> [-t '<part of a test name>'] · GATE_BOUND=<the seconds a member may take: 900> · GATE_WAIT=<the seconds a wait may take: 150 at most>",
       );
     }, 60_000);
 

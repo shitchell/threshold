@@ -16,9 +16,9 @@ const baseline = (root: string): unknown => JSON.parse(readFileSync(join(root, '
 /** The member lines a call wrote as each member ended, in the order they ended. */
 const ended = (reply: Reply): string[] => reply.lines.filter((line) => line.startsWith('ended: ')).map((line) => line.slice('ended: '.length));
 const seconds = / · \d+\.\d s$/;
-/** What a call printed, with the seconds taken off each line: what the two schedules must agree on for one tree. */
-const timeless = (reply: Printed): string[] => reply.out.map((line) => line.replace(seconds, ''));
-/** The members and the last lines of what a call printed, each by its first two letters: a failure's own lines are left out. */
+/** What a call printed, without the line that names its report, the seconds of each line and the load: what the two schedules must agree on for one tree. */
+const timeless = (reply: Printed): string[] => reply.out.filter((line) => !line.startsWith('report: ')).map((line) => line.replace(seconds, '').replace(/ · load \d+\.\d$/, ''));
+/** The line of its report, the members and the last lines of what a call printed, each by its first two letters: a failure's own lines are left out. */
 const shape = (reply: Printed): string[] => reply.out.filter((line) => !line.startsWith(' ')).map((line) => line.slice(0, 2));
 
 /**
@@ -127,7 +127,7 @@ async function everyCall() {
   const trees = { plain: scratchTree(), held: scratchTree(), ghost: scratchTree(), refusing: emptyFolder(), filing: emptyFolder(), series: scratchTree(), lost: treeOfTwoLosses() };
   const reported = { green: committedTree(packaged), mixed: committedTree({ ...packaged, 'src/five.spec.ts': five, 'src/unloaded.spec.ts': unloaded, 'src/stray.spec.ts': stray }) };
   const clients = { homed: treeWithClient(), unhomed: treeWithClient(), tested: treeWithClient() };
-  const caller = { home: emptyFolder(), temporary: emptyFolder(), state: emptyFolder(), homeOfTest: emptyFolder() };
+  const caller = { home: emptyFolder(), temporary: emptyFolder(), state: emptyFolder(), temporaryOfNoHome: emptyFolder(), homeOfTest: emptyFolder() };
   const test = (root: string, ...args: string[]): Promise<Reply> => call('gate', ['test', ...args], { root });
   const tested = Promise.all([
     test(reported.green, 'src/double.spec.ts'),
@@ -141,7 +141,7 @@ async function everyCall() {
   ]);
   const started = Promise.all([
     call('gate', ['chunk', 'held'], { root: clients.homed, env: { THRESHOLD_HOME: caller.home, TMPDIR: caller.temporary } }),
-    call('gate', ['chunk', 'held'], { root: clients.unhomed, env: { THRESHOLD_HOME: undefined, XDG_STATE_HOME: caller.state } }),
+    call('gate', ['chunk', 'held'], { root: clients.unhomed, env: { THRESHOLD_HOME: undefined, XDG_STATE_HOME: caller.state, TMPDIR: caller.temporaryOfNoHome } }),
     call('gate', ['test', 'src/starts.spec.ts'], { root: clients.tested, env: { THRESHOLD_HOME: caller.homeOfTest } }),
   ]);
   const scheduled = Promise.all([
@@ -190,7 +190,7 @@ afterAll(removeFolders);
 describe('gate chunk', () => {
   describe('on a tree whose types, tests and list all hold', () => {
     it('prints one line for each of C1 to C5, then the aggregate', () => {
-      expect(ran.held.out.map((line) => line.slice(0, 2))).toEqual(['C1', 'C2', 'C3', 'C4', 'C5', 'ga']);
+      expect(ran.held.out.map((line) => line.slice(0, 2))).toEqual(['re', 'C1', 'C2', 'C3', 'C4', 'C5', 'ga']);
       expect(ran.held.out.at(-1)).toContain('gate chunk held: skipped · 0 of 5 failed · 2 skipped');
     });
 
@@ -282,7 +282,7 @@ describe('gate chunk, its members side by side', () => {
   });
 
   it('prints the lines in member order at the end, each member that ran ending in its seconds, then the aggregate', () => {
-    expect(shape(ran.held)).toEqual(['C1', 'C2', 'C3', 'C4', 'C5', 'ga']);
+    expect(shape(ran.held)).toEqual(['re', 'C1', 'C2', 'C3', 'C4', 'C5', 'ga']);
     for (const id of ['C1', 'C2', 'C5']) expect(memberLine(ran.held, id)).toMatch(seconds);
     for (const id of ['C3', 'C4']) expect(memberLine(ran.held, id)).not.toMatch(seconds);
   });
@@ -317,7 +317,7 @@ describe('gate chunk, when one member fails and another ends by throwing while t
   });
 
   it('misses the line of no member at the end, and exits 1', () => {
-    expect(shape(ran.lostBeside)).toEqual(['C1', 'C2', 'C3', 'C4', 'C5', 'ga', 'ba']);
+    expect(shape(ran.lostBeside)).toEqual(['re', 'C1', 'C2', 'C3', 'C4', 'C5', 'ga', 'ba']);
     expect(memberLine(ran.lostBeside, 'C2')).toContain('C2 unit  pass  3 run (baseline 1)');
     expect(memberLine(ran.lostBeside, 'C5')).toContain('C5 proof  pass  2 of 2 lines');
     expect(ran.lostBeside.out.join('\n')).toContain('gate chunk held: FAIL · 2 of 5 failed · 1 skipped');
@@ -338,7 +338,7 @@ describe('gate chunk, when one member fails and another ends by throwing while t
 
 describe('gate phase', () => {
   it('prints one line for each of P1 to P3, then the aggregate', () => {
-    expect(ran.phase.out.map((line) => line.slice(0, 2))).toEqual(['P1', 'P2', 'P3', 'ga']);
+    expect(ran.phase.out.map((line) => line.slice(0, 2))).toEqual(['re', 'P1', 'P2', 'P3', 'ga']);
   });
 
   it('reports P1 as pass while C3 and C4 have no subject', () => {
@@ -356,7 +356,7 @@ describe('gate phase', () => {
   });
 
   it('adds P4 when it is given the home of a cold player, and reports it as skipped-no-subject', () => {
-    expect(shape(ran.unlisted)).toEqual(['P1', 'P2', 'P3', 'P4', 'ga']);
+    expect(shape(ran.unlisted)).toEqual(['re', 'P1', 'P2', 'P3', 'P4', 'ga']);
     expect(memberLine(ran.unlisted, 'P4')).toContain('P4 cold play  skipped-no-subject');
   });
 
@@ -501,10 +501,11 @@ describe('gate test', () => {
 
 describe('gate, when a member and a test it runs start the text client', () => {
   describe('called with a home of the caller\'s', () => {
-    it('runs C4 and the tests that start a client, adds no line to the usage.log of the caller\'s home, and writes nothing else there', () => {
+    it('runs C4 and the tests that start a client, adds no line to the usage.log of the caller\'s home, and writes nothing there but its report', () => {
       expect(memberLine(ran.client.homed, 'C4')).toContain('C4 load  pass  0 of 0 accepted · 1 of 1 fixtures refused as expected');
       expect(memberLine(ran.client.homed, 'C2')).toContain('C2 unit  pass  5 run');
-      expect(held(ran.client.caller.home)).toEqual([]);
+      expect(held(ran.client.caller.home)).toEqual(['gate']);
+      expect(held(join(ran.client.caller.home, 'gate'))).toEqual([expect.stringMatching(/^chunk-held\.\d+\.txt$/)]);
     });
 
     it('gives the clients a new folder of the temporary folder as their home, and removes it afterwards', () => {
@@ -523,6 +524,12 @@ describe('gate, when a member and a test it runs start the text client', () => {
       expect(memberLine(ran.client.unhomed, 'C4')).toContain('1 of 1 fixtures refused');
       expect(memberLine(ran.client.unhomed, 'C2')).toContain('C2 unit  pass  5 run');
       expect(held(ran.client.caller.state)).toEqual([]);
+    });
+
+    it('names its report in the folder gate of the temporary folder, and the file is there', () => {
+      const [, path = ''] = /^report: (\S+) · pid \d+ · /.exec(ran.client.unhomed.out[0] ?? '') ?? [];
+      expect(path.startsWith(join(ran.client.caller.temporaryOfNoHome, 'gate', 'chunk-held.'))).toBe(true);
+      expect(readFileSync(path, 'utf8').endsWith(`\nexit ${ran.client.unhomed.code}\n`)).toBe(true);
     });
   });
 
