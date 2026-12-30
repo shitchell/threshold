@@ -97,11 +97,11 @@ describe('a round with answers', () => {
   it('a poll over the answers lays out one card for each, unsigned; with notOwn nobody is offered their own, a pick of it is refused, and the step ends once everyone has picked who may', () => {
     const { rooms, room, act, ada, bo, cy, flow, card } = voting();
     const offered = (who: Traveler) => rooms.commands(who).commands.find((command) => command.name === 'vote')?.slots[0]?.options?.map((option) => option.id);
-    const poll = project(room, own(cy)).view().blocks.find((block) => block.kind === 'poll') as { cards: Record<string, unknown>[] };
+    const poll = project(room, own(cy)).view().blocks.find((block) => block.kind === 'poll') as { cards: Record<string, unknown>[] } | undefined;
 
     expect(flow().at).toBe(1);
     expect([card('ada'), card('bo')].sort()).toEqual(['A', 'B']);
-    expect(poll.cards).toEqual([{ id: 'A', name: card('ada') === 'A' ? 'apple' : 'pear' }, { id: 'B', name: card('ada') === 'A' ? 'pear' : 'apple' }]);
+    expect(poll?.cards).toEqual([{ id: 'A', name: card('ada') === 'A' ? 'apple' : 'pear' }, { id: 'B', name: card('ada') === 'A' ? 'pear' : 'apple' }]);
     expect(offered(ada)).toEqual([card('bo')]);
     expect(offered(bo)).toEqual([card('ada')]);
     expect(offered(cy)).toEqual(['A', 'B']);
@@ -124,7 +124,7 @@ describe('a round with answers', () => {
     act(ada, 'vote', { target: card('bo') });
     const votes: Record<string, number> = { ada: 2, bo: 1 };
     const [first, second] = flow().answers.map((answer) => answer.who) as [string, string];
-    const revealed = () => (project(room, own(cy)).view().blocks.find((block) => block.kind === 'reveal') as { answers?: Record<string, unknown>[] }).answers;
+    const revealed = () => (project(room, own(cy)).view().blocks.find((block) => block.kind === 'reveal') as { answers?: Record<string, unknown>[] } | undefined)?.answers;
 
     expect(flow().at).toBe(2);
     expect(value(first, 'score')).toBe(votes[first]);

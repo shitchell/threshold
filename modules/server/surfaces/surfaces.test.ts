@@ -258,8 +258,8 @@ describe('project: one function decides what each surface is told', () => {
       return { tally, gold, health };
     };
     const shown = () => {
-      const block = project(room, own(bo)).view().blocks.find((each) => each.kind === 'status') as { lines: { name: string; value: unknown }[] };
-      return Object.fromEntries(block.lines.filter(({ name }) => ['tally', 'gold', 'health'].includes(name)).map(({ name, value }) => [name, value]));
+      const block = project(room, own(bo)).view().blocks.find((each) => each.kind === 'status') as { lines: { name: string; value: unknown }[] } | undefined;
+      return Object.fromEntries((block?.lines ?? []).filter(({ name }) => ['tally', 'gold', 'health'].includes(name)).map(({ name, value }) => [name, value]));
     };
     const [before, after] = [{ tally: 0, gold: 0, health: 3 }, { tally: 1, gold: 1, health: expect.closeTo(2, 6) as unknown }];
     expect(read(first)).toEqual(before);
