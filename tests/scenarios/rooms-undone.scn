@@ -1,6 +1,6 @@
 # An entry that begins play is one unit (guardrail G-04): where its `start` runs away, the joining and the beginning are undone with it.
 seed 7
-games hub circle
+games hub circle wide
 ada> enter circle
   @ room.status = lobby
 bo! enter circle                    # the second of two brings the lobby to its maximum, and `start` raises itself for ever
@@ -11,3 +11,11 @@ ada> look
   cannot start
   @ room.status = lobby             # and play has not begun
   @ room.rev = 2
+cy> enter wide                      # the same of the command: a lobby of two to eight, whose `start` somebody says
+dee> enter {cy.room}
+  can start
+cy! start
+  + all of it was undone
+  can start                         # play has not begun, and the lobby still has its two
+  @ room.status = lobby
+  @ dee.presence = playing
