@@ -15,7 +15,7 @@ export interface Raised {
   name: string;
   who?: Traveler;
   data?: Record<string, unknown>;
-  /** What its batch does is sealed: whom it is about is told at once, and everyone else once an action releases. */
+  /** What its batch does is sealed: one traveler is told at once — whose value it moved, or whom it is about (the setting `sealedToldTo`) — and everyone else once an action releases. */
   sealed?: true;
   /** Once its batch has applied, the Room's sealed changes are released: everyone is told them. */
   releases?: true;

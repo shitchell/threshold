@@ -15,7 +15,7 @@ export interface Recorded extends Ended {
   words?: string;
   /** The one traveler who is told of it; where there is none, the whole Room is. */
   only?: string;
-  /** Whom a sealed action is about, where a spine raised the action that did this sealed: they are told of it at once, and everyone else when the Room's sealed changes are released. */
+  /** Whom a sealed action is about, where a spine raised the action that did this sealed: one traveler is told of it at once — whose value it moved, or this one, as `surfaces` decides — and everyone else when the Room's sealed changes are released. */
   sealed?: string;
   /** For an effect that holds a group: how each effect of the group ended, as far as the group went. */
   group?: Recorded[];
