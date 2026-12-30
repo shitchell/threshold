@@ -1,0 +1,16 @@
+# can and cannot read the sender's command list (TESTING 2's table) — under a companion's line the companion's own: takeover alone, and after the handoff its session's.
+seed 7
+games hub surfaces
+ws
+ada> enter surfaces
+ada:companion! poke                 # a second surface of ada's session, attached as a companion
+  + commands: takeover              # its reply prints the one command it is offered
+  can takeover                      # and its command list reads the same
+  cannot poke
+ada:companion> takeover             # the handoff
+  + commands: look · poke
+  can poke                          # the list of the surface now in control
+  cannot takeover
+ada! poke                           # her one-shot is the companion now
+  can takeover
+  cannot poke

@@ -1,0 +1,43 @@
+# The role gates every kind of message, and belongs to one session: a surface without it moves no traveler between Rooms and answers no question, bo's takeover moves nothing of ada's, and what a takeover hands over was told for that session alone.
+seed 7
+games hub surfaces chain
+ws
+ada> enter surfaces
+bo> enter {ada.room}
+bo:companion! leave                 # bo's companion attaches; leave is no act of the Game, and is refused all the same
+  + takeover
+  @ bo.room = {ada.room}
+ada> shout                          # bo has a companion connected and no primary: what happens is kept for his next primary
+ada> hoard
+bo:companion> takeover              # the handover gives the companion what was kept, as bo may be told it
+  + ada shouts.
+  + ada hides something.
+  - for your ears only
+  - stash 0 → 1
+ada> poke                           # bo's takeover is bo's: ada's own surface still acts
+  + score 0 → 1
+ada:companion! poke                 # and ada's companion still does not
+  @ ada.score = 1
+bo! leave                           # bo's one-shot asks for the role, and his companion holds it
+  + takeover
+  @ bo.room = {ada.room}
+bo:companion> leave                 # the surface in control moves him
+  @ bo.room != {ada.room}
+bo! enter {ada.room}                # and from the hub his one-shot does not move him back
+  @ bo.room != {ada.room}
+ada:companion> takeover             # ada's handoff, while bo's companion is in control of bo
+ada:companion> poke
+  @ ada.score = 2
+bo:companion> enter {ada.room}      # each companion holds the role of its own session, and of no other
+  @ bo.room = {ada.room}
+bo:companion> poke
+  @ bo.score = 1
+  @ ada.score = 2
+cy> enter chain                     # a question put to one traveler is answered by a message of its own kind
+cy> dare
+  + Jump the gap?
+cy:companion! yes                   # refused from her companion
+stage! yes                          # and from the screen of her Room
+cy> yes                             # so the question is still open, and her own surface answers it
+  + cy jumps.
+cy! yes                             # once
