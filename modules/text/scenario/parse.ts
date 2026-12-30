@@ -28,6 +28,8 @@ export type Step = Written & { asserts: Assertion[] } & (
 
 export interface Scenario {
   seed: number;
+  /** The units the surface of each name asks for, where the file says: `units bo imperial`. A name it does not give asks for none. */
+  units: Record<string, 'metric' | 'imperial'>;
   /** The Games that load, where the file names them; otherwise all of `games/`. */
   games?: string[];
   /** Each server setting the file sets, as it is written. */
@@ -55,7 +57,7 @@ const offered = /^(can|cannot)\s+(\S.*)$/;
 const setting = /^set\s+([^=\s]+)=(.*)$/;
 
 const KINDS =
-  'a header is seed 7, games a b, set name=value or ws, before the first command; a step is "name> command" (it must be accepted), "name! command" (it must be refused), "name:companion> command" or "name:companion! command" (sent from a companion surface of the session of that traveler), "stage! command" (sent from a stage of the Room of the last sender), advance 20s or restart; an assertion stands under a step: + text, - text, ~ regex, name + text, can <command>, cannot <command>, @ name.value = 2 (also != > < has lacks); a # that starts a line or follows a space starts a note, and \\# writes a #';
+  'a header is seed 7, games a b, set name=value, units bo imperial or ws, before the first command; a step is "name> command" (it must be accepted), "name! command" (it must be refused), "name:companion> command" or "name:companion! command" (sent from a companion surface of the session of that traveler), "stage! command" (sent from a stage of the Room of the last sender), advance 20s or restart; an assertion stands under a step: + text, - text, ~ regex, name + text, can <command>, cannot <command>, @ name.value = 2 (also != > < has lacks); a # that starts a line or follows a space starts a note, and \\# writes a #';
 
 /** One line as an assertion, where it is one. */
 function assertion(text: string, line: number): Assertion | Unread | undefined {
@@ -82,7 +84,7 @@ function assertion(text: string, line: number): Assertion | Unread | undefined {
  * a line or follows a space starts a note, which is left out; so is an empty line. `\#` writes a `#` that starts none.
  */
 export function parse(text: string): Scenario | Unread {
-  const scenario: Scenario = { seed: 1, set: {}, ws: false, steps: [], asserts: 0, at: { games: 1, set: 1 } };
+  const scenario: Scenario = { seed: 1, units: {}, set: {}, ws: false, steps: [], asserts: 0, at: { games: 1, set: 1 } };
 
   for (const [index, raw] of text.split('\n').entries()) {
     const line = index + 1;
@@ -126,6 +128,8 @@ export function parse(text: string): Scenario | Unread {
       const [, set = '', value = ''] = setting.exec(written) ?? [];
       scenario.set[set] = value;
       scenario.at.set = line;
+    } else if (step === undefined && word === 'units' && rest.length === 2 && (rest[1] === 'metric' || rest[1] === 'imperial')) {
+      scenario.units[rest[0] ?? ''] = rest[1];
     } else if (step === undefined && written === 'ws') {
       scenario.ws = true;
     } else {

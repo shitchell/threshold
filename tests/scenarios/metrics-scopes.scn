@@ -1,0 +1,16 @@
+# Scope decides where a value lives (ARCH 4.5): a `game` value is on the traveler, and a `room` value is gone with its Room.
+seed 7
+games hub vault
+ada> enter vault
+ada> count
+  + tally 0 → 1
+ada> earn
+  + gold 0 → 1
+  @ ada.tally = 1
+ada> leave                          # the vault is kept until it is empty: its Room ends here
+ada> enter vault                    # a second visit, and a new Room
+  + gold 1                          # the `game` value is there
+  + tally 0                         # and the `room` value starts afresh
+  - tally 1
+  @ ada.gold = 1
+  @ ada.tally = 0

@@ -38,7 +38,7 @@ describe('do prints the blocks that differ from what its profile last printed, a
   it('a poke changes the status block and not the hall: the status is printed and the hall is not', async () => {
     const { threshold } = await poked();
     const reply = await threshold('do', '--as', 'ada', 'poke');
-    expect(reply.lines.join('\n')).toMatch(/\bcoins 1 · score 1\b/);
+    expect(reply.lines.join('\n')).toMatch(/\bcoins 1\nscore 1\b/);
     expect(hall(reply)).toBe('');
   });
 

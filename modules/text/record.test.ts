@@ -2,8 +2,9 @@ import { existsSync, mkdtempSync, readFileSync, utimesSync, writeFileSync } from
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { world } from '../../tests/support/in-process';
-import { logCommand, logSession, startSession } from './files';
+import { logCommand, logSession, startSession, writeProfile } from './files';
 import { call, type Io } from './index';
+import { runFile } from './scenario';
 import { parse } from './scenario/parse';
 import { open } from './socket';
 
@@ -98,6 +99,35 @@ describe('threshold record: the session log, as a scenario file', () => {
       'ada! pkoe',
       '',
     ]);
+  });
+
+  it('a name whose surface asks for imperial units is written as the header units bo imperial, and the file plays bo again in feet and inches: ada, who asks for none, is given no line', async () => {
+    const { threshold, home } = world({ games: ['hub'], fixtures: ['vault'] });
+    startSession(home, ['clock manual', 'seed 7', 'games hub vault']);
+    writeProfile(home, 'bo', { units: 'imperial', servers: {} });
+    const code = / ([A-Z]{4}) · here:/.exec((await threshold('do', '--as', 'ada', 'enter vault')).lines.join('\n'))?.[1] ?? '';
+    await threshold('do', '--as', 'bo', `enter ${code}`);
+    expect((await threshold('do', '--as', 'bo', 'measure')).lines).toContain('height 5 ft 11 in');
+    const file = join(home, 'imperial.scn');
+
+    expect((await threshold('record', file)).code).toBe(0);
+    const written = readFileSync(file, 'utf8');
+    expect(written.split('\n').slice(1)).toEqual(['seed 7', 'games hub vault', 'units bo imperial', 'ada> enter vault', `bo> enter ${code}`, 'bo> measure', '']);
+    const again = await runFile('imperial.scn', `${written}  + height 5 ft 11 in\n  - 1.8 m\n`, { home: freshHome(), stem: 'imperial', processes: false });
+    expect(again.lines).toEqual([expect.stringMatching(/^ok\s+imperial\.scn\s+3 steps · 2 asserts$/)]);
+  });
+
+  it('each name that sent a command and whose profile asks is given its line, metric as well, under the seed and the Games, in the order the names first sent: a name that sent nothing is given none', async () => {
+    const home = freshHome();
+    startSession(home, ['clock manual', 'seed 7', 'games hub vault']);
+    writeProfile(home, 'cy', { units: 'metric', servers: {} });
+    writeProfile(home, 'bo', { units: 'imperial', servers: {} });
+    writeProfile(home, 'zed', { units: 'imperial', servers: {} });
+    for (const name of ['bo', 'ada', 'cy', 'bo']) logCommand(home, name, 'look', true);
+    const file = join(home, 'asked.scn');
+
+    expect((await record(home, [file])).code).toBe(0);
+    expect(readFileSync(file, 'utf8').split('\n').slice(1)).toEqual(['seed 7', 'games hub vault', 'units bo imperial', 'units cy metric', 'bo> look', 'ada> look', 'cy> look', 'bo> look', '']);
   });
 
   it('with no command sent from this home: exit code 1, and no file is written', async () => {

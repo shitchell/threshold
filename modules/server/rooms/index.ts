@@ -5,6 +5,7 @@ import { ConfigError, setting } from '../config';
 import { actions, answers, intake, seat, type Asked, type Outcome, type Row, type Unit, type Waiting } from '../dispatch';
 import type { Loaded } from '../loader/judge';
 import { nearest } from '../loader/nearest';
+import { registry, sheet, type Carried, type Sheet } from '../metrics';
 import { node, type Node } from '../node';
 import { seeded } from '../random';
 import type { Traveler } from '../sessions';
@@ -27,6 +28,10 @@ export interface Room {
   state: unknown;
   /** The things of this Room by id, each with its values: one for every traveler who has taken a seat. */
   things: Map<string, Row>;
+  /** The Game's metrics as the Realm's registry holds them, by the names the Game's rules use. */
+  readonly sheet: Sheet;
+  /** What each traveler who is here carries from Room to Room, by their name: their values of the metrics that live on the traveler. */
+  carried: Carried;
   /** The marks of what has applied once in this Room. */
   once: Set<string>;
   /** The open question of each traveler who has one, by their name. */
@@ -53,6 +58,9 @@ export class Rooms {
   private readonly live = new Map<string, Room>();
   private readonly where = new Map<Traveler, Room>();
   private readonly places = new Map<string, Node>();
+  /** The Realm's definitions of metrics: rebuilt at boot from the Games that loaded, and only ever added to. */
+  readonly metrics = registry();
+  private readonly sheets = new Map<Loaded, Sheet>();
   /** Told of each Room that ends, where somebody keeps them: the dev channel does. */
   ended: (room: Room) => void = () => {};
 
@@ -63,6 +71,7 @@ export class Rooms {
     private readonly random: () => number,
     private readonly store: Store,
   ) {
+    for (const each of catalogue.games) if (each.accepted) this.sheetOf(each);
     const game = this.hubGame();
     const spines = catalogue.hosts.get(game.id);
     if (spines === undefined) throw new ConfigError(`the hub's Game, ${game.id}, did not load: threshold check says why`);
@@ -83,6 +92,13 @@ export class Rooms {
     if (game !== undefined && unlisted.length === 1) return game;
     const found = unlisted.length === 0 ? 'none is unlisted' : `${unlisted.map((each) => each.id).join(' and ')} are unlisted`;
     throw new ConfigError(`no hub: of the Games loaded, ${found}, and the hub is the only Game that is · name the hub's Game with --games as well, or say which it is with the setting hub`);
+  }
+
+  /** The sheet of a Game's metrics: made once, when its metrics are declared in the Realm's registry. */
+  private sheetOf(game: Loaded): Sheet {
+    const made = this.sheets.get(game) ?? sheet(game, this.metrics);
+    this.sheets.set(game, made);
+    return made;
   }
 
   /** The Room this traveler is in. */
@@ -135,17 +151,19 @@ export class Rooms {
   /**
    * A traveler in the hub joins a Room: the action of their entry's unit. Gives how it is undone: then the Room and
    * the hub hold who they held before it, in the order they came, neither has changed, and the store keeps what it
-   * kept of where the traveler is. Of the Room's things the undoing takes the seat the joining set, out of the list
+   * kept of where the traveler is, and what the traveler carries is with them in the hub, as they carried it. Of the Room's things the undoing takes the seat the joining set, out of the list
    * the Room then holds, and nothing else: what the unit's other actions did to them the unit puts back itself,
    * before it undoes the joining.
    */
   private join(traveler: Traveler, room: Room, presence: Presence, tx: Transaction): () => void {
     const { hub } = this;
     const key = `traveler/${traveler.name}`;
-    const was = { rev: room.rev, seated: room.things.has(traveler.name), kept: tx.get(key), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
+    const was = { rev: room.rev, seated: room.things.has(traveler.name), kept: tx.get(key), carried: hub.carried.get(traveler.name), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
     this.move(traveler, room, presence, tx);
     return () => {
       room.present.delete(traveler);
+      room.carried.delete(traveler.name);
+      if (was.carried !== undefined) hub.carried.set(traveler.name, was.carried);
       if (!was.seated) room.things.delete(traveler.name);
       room.rev = was.rev;
       hub.present.clear();
@@ -241,6 +259,8 @@ export class Rooms {
       spines,
       state: structuredClone(game.def?.state),
       things: new Map(),
+      sheet: this.sheetOf(game),
+      carried: new Map(),
       once: new Set(),
       asked: new Map(),
       outcome: undefined,
@@ -264,11 +284,13 @@ export class Rooms {
     return as === 'watch' || room.game.answers?.enter.answer === 'watch' || playing >= seats ? 'watching' : 'playing';
   }
 
-  /** Takes a traveler from the Room they are in to another: a question open for them there closes. A Room kept until empty ends when its last traveler goes. */
+  /** Takes a traveler from the Room they are in to another, with what they carry: a question open for them there closes. A Room kept until empty ends when its last traveler goes. */
   private move(traveler: Traveler, to: Room, presence: Presence, tx: Transaction): void {
     const from = this.where.get(traveler);
+    const carried = from?.carried.get(traveler.name) ?? {};
     if (from !== undefined) {
       from.present.delete(traveler);
+      from.carried.delete(traveler.name);
       from.asked.delete(traveler.name);
       from.met.delete(traveler.name);
       from.rev += 1;
@@ -280,6 +302,7 @@ export class Rooms {
       }
     }
     to.present.set(traveler, presence);
+    to.carried.set(traveler.name, carried);
     if (presence === 'playing') seat(to, traveler);
     to.rev += 1;
     this.where.set(traveler, to);

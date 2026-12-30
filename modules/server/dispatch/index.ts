@@ -9,7 +9,7 @@ import { followOns, triggered } from './follow';
 import { decider, failed, type Recorded } from './records';
 import { players } from './table';
 
-export { actions, status, type Hidden } from './batch';
+export { actions, type Hidden } from './batch';
 export { answered, answers, question } from './question';
 export type { Recorded } from './records';
 export { seat, type Asked, type Outcome, type Row } from './table';
@@ -170,7 +170,7 @@ function alone({ refusal, records }: Batched, action: Action): Recorded[] {
  */
 function unit(room: Room, parts: Part[], store: Store): Unit[] {
   return store.transaction((tx) => {
-    const holds = () => ({ state: room.state, things: room.things, once: room.once, asked: room.asked, outcome: room.outcome, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) });
+    const holds = () => ({ state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) });
     const before = holds();
     const reads = sight(room);
     const twice = setting(room.node, 'strictRules');

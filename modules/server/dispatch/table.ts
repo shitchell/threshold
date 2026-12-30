@@ -1,13 +1,11 @@
 import type { Outcome } from '../../shared/view/blocks/result';
+import { made, read, type Carried, type Value } from '../metrics';
 import type { Room } from '../rooms';
 import type { Traveler } from '../sessions';
 
-export type { Outcome };
+export type { Outcome, Value };
 
-/** What a thing holds for one metric. */
-export type Value = number | boolean;
-
-/** One thing of a Room, as the Room keeps it: what it is, and its value for each metric it has. */
+/** One thing of a Room, as the Room keeps it: what it is, and its value for each metric that lives in the Room. */
 export interface Row {
   readonly id: string;
   readonly kind: string;
@@ -25,10 +23,12 @@ export interface Asked {
   yes: unknown[];
 }
 
-/** Everything a batch may change: the Room's state, its things, the marks of what has applied once, the open questions, and how the Room ended. */
+/** Everything a batch may change: the Room's state, its things, what each traveler here carries, the marks of what has applied once, the open questions, and how the Room ended. */
 export interface Held {
   state: unknown;
   things: Map<string, Row>;
+  /** What each traveler who is here carries, by their id: their values of the metrics that live on the traveler. */
+  carried: Carried;
   once: Set<string>;
   /** The open question of each traveler who has one, by their id. */
   asked: Map<string, Asked>;
@@ -38,17 +38,18 @@ export interface Held {
 
 /** A copy of everything a batch may change, for the batch to apply its effects on. */
 export function holding(room: Room): Held {
-  return structuredClone({ state: room.state, things: room.things, once: room.once, asked: room.asked, outcome: room.outcome });
+  return structuredClone({ state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome });
 }
 
-/** What a metric reads as where nothing was written: a flag is down, a number is 0. */
-export const unwritten = (kind: string): Value => (kind === 'flag' ? false : 0);
-
-/** A traveler takes a seat: from then on the Room keeps a thing for them, with each metric the Game declares at its start. */
+/**
+ * A traveler takes a seat. Of the metrics they carry, each one the Game uses and they have none of is made, at its
+ * start, in a record of its own: the one they came with is left as it was. From their first seat on the Room keeps a
+ * thing for them, with each metric that lives in the Room at its start.
+ */
 export function seat(room: Room, traveler: Traveler): void {
+  room.carried.set(traveler.name, { ...made(room.sheet, 'traveler'), ...room.carried.get(traveler.name) });
   if (room.things.has(traveler.name)) return;
-  const starts = Object.entries(room.game.def?.metrics ?? {}).map(([name, { kind, opts }]) => [name, opts.start ?? unwritten(kind)]);
-  room.things.set(traveler.name, { id: traveler.name, kind: 'traveler', name: traveler.name, values: Object.fromEntries(starts) as Record<string, Value> });
+  room.things.set(traveler.name, { id: traveler.name, kind: 'traveler', name: traveler.name, values: made(room.sheet, 'room') });
 }
 
 /** The ids of the things that are in the Room now: its travelers who play, in seat order, then every thing that is no traveler. */
@@ -57,7 +58,7 @@ export function here(room: Room): string[] {
   return [...playing, ...[...room.things.values()].flatMap((row) => (row.kind === 'traveler' ? [] : [row.id]))];
 }
 
-/** The travelers who play in the Room now, in seat order, each as the Room keeps them. */
+/** The travelers who play in the Room now, in seat order, each as the Game reads them: what the Room keeps for them, and what they carry. */
 export function players(room: Room): Row[] {
-  return here(room).flatMap((id) => room.things.get(id) ?? []).filter((row) => row.kind === 'traveler');
+  return here(room).flatMap((id) => room.things.get(id) ?? []).filter((row) => row.kind === 'traveler').map((row) => read(room.sheet, room.carried, row));
 }

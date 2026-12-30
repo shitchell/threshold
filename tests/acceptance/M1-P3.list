@@ -2,6 +2,9 @@
 # Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
 
 a `game`-scoped value is there on a second visit; after the Room has ended (a fixture with `room.keep: 'until-empty'`), a new Room starts the `room`-scoped value afresh; health reaches exactly zero · M1-20
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/metrics-scopes.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/metrics-health.scn
+  modules/server/metrics/bounded.test.ts > zero means zero
 
 a lobby offers `start` at its minimum, and a door with a warning is entered only with `confirm` · M1-21
 

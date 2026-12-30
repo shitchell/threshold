@@ -40,7 +40,7 @@ function realm(game: 'duel' | 'duel-arrival', ...names: string[]) {
   };
   /** The values a traveler is shown as their own, by name. */
   const shown = (name: string): Record<string, unknown> =>
-    Object.fromEntries(project(rooms.of(who(name)), own(who(name))).view().blocks.flatMap((block) => (block.kind === 'status' ? (block as unknown as { values: { name: string; value: unknown }[] }).values.map(({ name: metric, value }) => [metric, value]) : [])));
+    Object.fromEntries(project(rooms.of(who(name)), own(who(name))).view().blocks.flatMap((block) => (block.kind === 'status' ? (block as unknown as { lines: { name: string; value: unknown }[] }).lines.map(({ name: metric, value }) => [metric, value]) : [])));
   return { rooms, room, store, who, waits, shown };
 }
 

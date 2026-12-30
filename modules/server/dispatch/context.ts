@@ -1,5 +1,5 @@
 import type { Room } from '../rooms';
-import { unwritten, type Row } from './table';
+import type { Row } from './table';
 
 /** A thing as a rule reads it. */
 export interface Thing {
@@ -43,7 +43,7 @@ export interface Seen {
  * it finds nobody.
  */
 export function context(room: Room, { state, rows }: Seen, about: About) {
-  const lacking = Object.fromEntries(Object.entries(room.game.def?.metrics ?? {}).map(([name, { kind }]) => [name, unwritten(kind)]));
+  const lacking = Object.fromEntries([...room.sheet.entries.values()].map(({ name, kind, at }) => [name, kind.read(kind.start, at)]));
   const basics = { ...lacking, health: 0, height: 0, score: 0, contents: frozen([]), is: () => false };
 
   const nothing: Thing = Object.freeze({ ...basics, id: '', kind: 'nothing', name: 'nothing', get opponent() { return nothing; } });

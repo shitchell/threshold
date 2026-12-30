@@ -64,8 +64,8 @@ changes no other paragraph. Until then the id is `—`.
 - negative: —
 
 **zero means zero** · M1-20
-- positive: —
-- negative: —
+- positive: modules/server/metrics/bounded.test.ts > zero means zero
+- negative: modules/server/metrics/bounded.test.ts > above zero is not zero: eleven hits on twelve points leave one point, and a sliver the snap does not reach stays
 
 **a sealed value stays sealed** · M1-22
 - positive: —

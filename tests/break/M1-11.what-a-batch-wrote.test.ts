@@ -26,6 +26,12 @@ function commands(reply: Reply): string[] {
 /** The lines of a reply that tell of a value that moved. */
 const moved = (reply: Reply) => reply.lines.filter((line) => line.includes('→'));
 
+/**
+ * The status block of a reply, line for line: all that stands under the last line that holds `above` and over the
+ * command list. Under a line that tells of a value that moved, the one line that says a spend failed comes first.
+ */
+const status = (reply: Reply, above: string) => reply.lines.slice(reply.lines.findLastIndex((line) => line.includes(above)) + 1, -1);
+
 describe('a batch that is refused, and a group that is undone, leave nothing behind', () => {
   it('refused at its last effect: no value of anyone, no flag, no spend, no state and no mark of once stays — and unsealed, the same act applies whole', async () => {
     const { threshold } = world({ games: ['hub'], fixtures: await loaded(`${games}/whole`) });
@@ -40,8 +46,8 @@ describe('a batch that is refused, and a group that is undone, leave nothing beh
     expect(refused.code).toBe(1);
     expect(refused.lines.join('\n')).toContain('Sealed.');
     expect(moved(refused)).toEqual([]);
-    expect(ada.lines).toContain('coins 1 · armed false');
-    expect(bo.lines).toContain('coins 1 · armed false');
+    expect(status(ada, 'here:')).toEqual(['coins 1', 'armed false']);
+    expect(status(bo, 'here:')).toEqual(['coins 1', 'armed false']);
     expect(commands(ada)).not.toContain('through');
 
     expect(applied.code).toBe(0);
@@ -61,7 +67,7 @@ describe('a batch that is refused, and a group that is undone, leave nothing beh
     expect(undone.code).toBe(0);
     expect(moved(undone)).toEqual(['score 0 → 1']);
     expect(undone.lines).not.toContain('Inside.');
-    expect(undone.lines).toContain('coins 1 · armed false · score 1');
+    expect(status(undone, '→')).toEqual([expect.any(String), 'coins 1', 'armed false', 'score 1']);
     expect(commands(undone)).not.toContain('through');
 
     expect(paid.code).toBe(0);

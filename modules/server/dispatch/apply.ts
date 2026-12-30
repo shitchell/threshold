@@ -1,5 +1,5 @@
 import { readdirSync } from 'node:fs';
-import type { Metrics } from './metrics';
+import type { Metrics } from '../metrics';
 import { failed, type Recorded } from './records';
 import type { Held, Row } from './table';
 

@@ -1,0 +1,13 @@
+# Health is stored on one scale and read in the Game's own: three one-heart hits on three hearts leave exactly zero (ARCH item 7).
+seed 7
+games hub vault
+ada> enter vault
+  + health 3/3
+ada> bruise
+  + health 3 → 2
+  + health 2/3
+ada> bruise
+ada> bruise
+  + health 1 → 0
+  + health 0/3
+  @ ada.health = 0

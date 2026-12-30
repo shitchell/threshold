@@ -49,13 +49,13 @@ export async function join(io: Io, options: { '--as'?: string; '--url'?: string 
 
   const socket = await io.open(url);
   const deadline = await answerDeadline();
-  const session = await connect(socket, { session: kept, name, surface: { kind: 'text', role } }, undefined, deadline);
+  const session = await connect(socket, { session: kept, name, surface: { kind: 'text', role, ...(profile.units === undefined ? {} : { units: profile.units }) } }, undefined, deadline);
   const given = session.welcome.session;
   if (given !== undefined && (given.id !== kept?.id || given.secret !== kept.secret)) {
-    writeProfile(io.home, name, { servers: { ...profile.servers, [url]: { session: { id: given.id, secret: given.secret }, printed: {} } } });
+    writeProfile(io.home, name, { ...profile, servers: { ...profile.servers, [url]: { session: { id: given.id, secret: given.secret }, printed: {} } } });
   }
   await session.request((seq) => ({ type: 'ping', seq }));
-  return { session, name, url, viewer: { units: 'metric', name: session.welcome.traveler?.name }, made: given !== undefined && given.id !== kept?.id, deadline };
+  return { session, name, url, viewer: { units: profile.units ?? 'metric', name: session.welcome.traveler?.name }, made: given !== undefined && given.id !== kept?.id, deadline };
 }
 
 /**
