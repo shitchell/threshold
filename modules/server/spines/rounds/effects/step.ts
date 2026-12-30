@@ -1,23 +1,25 @@
 import type { EffectType } from '../../../dispatch/apply';
 import type { Flow, Table } from '../flow';
 
-type Card = { id: string; name: string };
+type Card = { id: string; name: string; by?: string };
 
 /**
  * `step`: a step of the round begins, or after the last round none does. A poll lays out its cards as things of the
- * Room, each made of the poll's material; a reveal takes the table it shows. A step with a clock says so as data: the
+ * Room, each made of the poll's material, and where they are the round's answers, each answer keeps its card; a reveal
+ * takes the table it shows, and how many of the answers it shows as it begins. A step with a clock says so as data: the
  * Room starts the clock once this unit is kept, so a unit that is undone leaves the clocks as they ran.
  * - applied: always (`began`; after the last round `ended`).
  */
-const step: EffectType = ({ at, step: id, kind, cards, of, right, table, lasts, late, time, before }, on) => {
+const step: EffectType = ({ at, step: id, kind, cards, of, right, table, shown, lasts, late, time, before }, on) => {
   const flow = on.held.flow.rounds as Flow;
   const { clock: _clock, ...kept } = flow;
-  const next: Flow = { ...kept, at: Number(at), done: [], looking: [] };
+  const next: Flow = { ...kept, at: Number(at), done: [], looking: [], shown: Number(shown ?? 0) };
   if (kind === 'poll') {
     for (const card of flow.cards) on.held.things.delete(card);
     const laid = cards as Card[];
     for (const card of laid) on.held.things.set(card.id, { id: card.id, kind: 'card', name: card.name, values: {}, ...(typeof of === 'string' ? { of } : {}) });
     next.cards = laid.map((card) => card.id);
+    if (laid.some((card) => card.by !== undefined)) next.answers = laid.flatMap((card) => (card.by === undefined ? [] : [{ who: card.by, text: card.name, card: card.id }]));
     next.picks = {};
     next.before = before as Record<string, number>;
     delete next.right;

@@ -8,7 +8,7 @@ import { milliseconds } from '../../rooms/settings';
 import type { Traveler } from '../../sessions';
 import answers from '../answers/rounds';
 import type { Effect, Raised, Spine } from '../index';
-import { canPick, count, entry, fresh, inPlay, of, ranked, running, score, steps, type StepDef, type Table } from './flow';
+import { canPick, count, drawn, entry, fresh, inPlay, of, open, ranked, running, score, steps, type Answered, type StepDef, type Table } from './flow';
 
 const fx = (effect: string, given: Record<string, unknown> = {}): Effect => ({ ...given, effect });
 
@@ -32,8 +32,8 @@ function plays(room: Room, traveler: Traveler): boolean {
 
 /** The action that moves the flow on from where it stands now: it does nothing once the flow has moved. The end of a sealed step releases what the step sealed. */
 function next(room: Room): Raised {
-  const { round, at } = of(room);
-  return { name: 'next', data: { round, at }, ...(sealed(room) ? { releases: true as const } : {}) };
+  const { round, at, shown } = of(room);
+  return { name: 'next', data: { round, at, shown }, ...(sealed(room) ? { releases: true as const } : {}) };
 }
 
 /** Whether the running step is over before its clock: its `until` holds, or it is a poll and nobody who is here can still pick. */
@@ -46,11 +46,26 @@ function over(room: Room): boolean {
   return now.def.kind === 'poll' && !playing.some((row) => !away.has(row.id) && canPick(room, row, now.def));
 }
 
-/** What a reveal shows of the round's poll: the right card, and each traveler's picks with what the round brought them. */
+/** Who picked the card that shows an answer, in seat order. */
+const pickers = (room: Room, { card }: Answered): string[] => Object.entries(of(room).picks).flatMap(([who, cards]) => (card !== undefined && cards.includes(card) ? [who] : []));
+
+/** The beat of a reveal that paces itself, in milliseconds. */
+const beat = (room: Room) => milliseconds(setting(room.node, 'revealBeat')) ?? 0;
+
+/** `shown`, raised about the author of each of these answers, with the picks it got as the amount. */
+function showing(room: Room, answers: Answered[]): Raised[] {
+  return answers.map((answer) => {
+    const who = named(room, answer.who);
+    return { name: 'shown', ...(who === undefined ? {} : { who }), data: { amount: pickers(room, answer).length } };
+  });
+}
+
+/** What a reveal shows of the round: the right card, each traveler's picks with what the round brought them, and the round's answers, each with who picked it. */
 function table(room: Room): Table {
   const flow = of(room);
   const right = flow.right === undefined ? undefined : room.things.get(flow.right);
   return {
+    ...(flow.answers.length === 0 ? {} : { answers: flow.answers.map((answer) => ({ ...answer, picks: pickers(room, answer) })) }),
     ...(right === undefined ? {} : { right: { id: right.id, name: right.name } }),
     rows: players(room).map((row) => {
       const cards = flow.picks[row.id] ?? [];
@@ -59,14 +74,14 @@ function table(room: Room): Table {
   };
 }
 
-/** What the effect `step` is given for the step at this place: its cards, its table, and its clock where it has one. */
+/** What the effect `step` is given for the step at this place: its cards — a poll over an earlier step's answers has one for each, in a drawn order, unsigned — its table, and its clock where it has one. A reveal with no clock of its own holds one beat for each answer, and shows the first as it begins; one with a clock shows them all. */
 function beginning(room: Room, at: number, id: string, def: StepDef): Record<string, unknown> {
   const base = { at, step: id, kind: def.kind ?? 'bare', time: room.time() };
   const waited = inPlay(room).flatMap((row) => named(room, row.id) ?? []);
   const late = Math.max(0, ...waited.map((traveler) => room.allowance(traveler)));
   if (def.kind === 'reveal') {
-    const beat = milliseconds(setting(room.node, 'revealBeat')) ?? 0;
-    return { ...base, table: table(room), lasts: duration(def.lasts) ?? beat, late: 0 };
+    const answers = of(room).answers.length;
+    return { ...base, table: table(room), shown: def.lasts === undefined ? Math.min(1, answers) : answers, lasts: duration(def.lasts) ?? beat(room), late: 0 };
   }
   if (def.kind !== 'poll') return { ...base, lasts: duration(def.lasts), late };
   const about = entry(room);
@@ -74,7 +89,10 @@ function beginning(room: Room, at: number, id: string, def: StepDef): Record<str
   const right = def.right ?? about?.right;
   return {
     ...base,
-    cards: (Array.isArray(choices) ? choices : []).map((name, place) => ({ id: letter(place), name: String(name) })),
+    cards:
+      typeof def.choices === 'string'
+        ? drawn(room, at).map(({ who, text }, place) => ({ id: letter(place), name: text, by: who }))
+        : (Array.isArray(choices) ? choices : []).map((name, place) => ({ id: letter(place), name: String(name) })),
     of: def.of,
     right: typeof right === 'number' ? letter(right) : undefined,
     before: Object.fromEntries(players(room).map((row) => [row.id, score(row)])),
@@ -83,10 +101,12 @@ function beginning(room: Room, at: number, id: string, def: StepDef): Record<str
   };
 }
 
-/** The flow's next move, as effects: the round's next step; after its last, the next round; after the last round, the result, ranked by score. */
+/** The flow's next move, as effects: the next answer of a reveal that paces itself; then the round's next step; after its last, the next round; after the last round, the result, ranked by score. */
 function advance(room: Room): Effect[] {
   const flow = of(room);
   const all = steps(room);
+  const now = running(room)?.def;
+  if (now?.kind === 'reveal' && now.lasts === undefined && flow.shown < flow.answers.length) return [fx('beat', { lasts: beat(room), time: room.time() })];
   const [id, def] = all[flow.at + 1] ?? [];
   if (flow.round >= 0 && id !== undefined && def !== undefined) return [fx('step', beginning(room, flow.at + 1, id, def))];
   if (flow.round + 1 < count(room)) return [fx('round', { round: flow.round + 1, of: count(room) })];
@@ -109,7 +129,7 @@ function left(room: Room, traveler: Traveler | undefined, capped: boolean): numb
 /**
  * `rounds`: a lobby, then round after round, each its steps in order, each step on its own clock; after the last round
  * the result, ranked by score. What it knows of a Room is in that Room's `flow`, and only its own effects change it:
- * `round`, `step`, `pick`, `out`, `look`. Its scoreboard is on every surface but while a sealed step runs: then a
+ * `round`, `step`, `beat`, `answer`, `pick`, `out`, `look`. Its scoreboard is on every surface but while a sealed step runs: then a
  * traveler's surface shows their prompt, and `look` puts the scoreboard on it, as that surface may read it.
  */
 const rounds: Spine = {
@@ -137,13 +157,13 @@ const rounds: Spine = {
 
   own: (room, { name, who, data = {} }) => {
     const flow = of(room);
-    if (name === 'next') return data.round === flow.round && data.at === flow.at ? advance(room) : [];
+    if (name === 'next') return data.round === flow.round && data.at === flow.at && data.shown === flow.shown ? advance(room) : [];
     if (name === 'look') return who !== undefined && sealed(room) ? [fx('look', { who: who.name })] : [];
     if (name === 'enter') return who !== undefined && flow.round >= 0 && room.outcome === undefined ? [fx('out', { who: who.name })] : [];
     const now = running(room);
     if (who === undefined || now?.def.kind !== 'poll' || data.poll !== now.id) return [];
     const { costs } = now.def;
-    const pick = fx('pick', { who: who.name, card: data.target, again: costs !== undefined, ...(flow.right === undefined ? {} : { right: data.target === flow.right }) });
+    const pick = fx('pick', { who: who.name, card: data.target, again: costs !== undefined, notOwn: now.def.notOwn === true, ...(flow.right === undefined ? {} : { right: data.target === flow.right }) });
     return [...(costs === undefined ? [] : [fx('add', { to: who.name, metric: costs, by: -1 })]), pick];
   },
 
@@ -152,7 +172,9 @@ const rounds: Spine = {
     const flow = of(room);
     const did = (effect: string) => applied.some((each) => each.effect === effect);
     if (action.name === 'start') return flow.round < 0 ? [next(room)] : [];
-    if (action.name === 'next') return did('round') ? [{ name: 'round' }] : did('step') && over(room) ? [next(room)] : [];
+    if (action.name === 'next' && did('round')) return [{ name: 'round' }];
+    if (action.name === 'next' && running(room)?.def.kind === 'reveal') return did('step') ? showing(room, flow.answers.slice(0, flow.shown)) : did('beat') ? showing(room, flow.answers.slice(flow.shown - 1, flow.shown)) : [];
+    if (action.name === 'next') return did('step') && over(room) ? [next(room)] : [];
     if (action.name === 'round') return flow.at === -1 ? [next(room)] : [];
     return over(room) ? [next(room)] : [];
   },
@@ -165,6 +187,7 @@ const rounds: Spine = {
       entry: entry(room),
       left: left(room, named(room, who), true),
       ...(now?.def.on === undefined ? {} : { on: { label: `rounds.steps.${now.id}.on`, rules: now.def.on } }),
+      ...(now?.def.interpret === undefined ? {} : { interpret: now.def.interpret }),
     };
   },
 
@@ -197,7 +220,7 @@ const rounds: Spine = {
       const picked = traveler === undefined ? [] : (flow.picks[traveler.name] ?? []);
       blocks.push({ kind: 'poll', ...(typeof question === 'string' ? { question } : {}), cards, ...(now.def.of === undefined ? {} : { of: now.def.of }), picked });
     }
-    if (now?.def.kind === 'reveal' && flow.table !== undefined) blocks.push({ kind: 'reveal', ...flow.table });
+    if (now?.def.kind === 'reveal' && flow.table !== undefined) blocks.push({ kind: 'reveal', ...flow.table, ...(flow.table.answers === undefined ? {} : { answers: flow.table.answers.slice(0, flow.shown) }) });
     const board = !sealed(room) || traveler === undefined || flow.looking.includes(traveler.name);
     return [header, ...blocks, ...(board ? [{ kind: 'scores', rows: scores }] : [])];
   },
@@ -206,8 +229,7 @@ const rounds: Spine = {
   commands: (room, traveler) => {
     const now = running(room);
     if (now?.def.kind !== 'poll' || !plays(room, traveler)) return [LOOK];
-    const picked = of(room).picks[traveler.name] ?? [];
-    const options = of(room).cards.flatMap((id) => room.things.get(id) ?? []).filter(({ id }) => !picked.includes(id)).map(({ id, name }) => ({ id, name }));
+    const options = open(room, traveler.name, now.def).flatMap((id) => room.things.get(id) ?? []).map(({ id, name }) => ({ id, name }));
     const command: Command = { name: now.label, label: now.label, slots: [{ slot: 'target', options }] };
     return options.length === 0 ? [LOOK] : [command, LOOK];
   },

@@ -9,6 +9,7 @@ const pick: Words<Told> = ({ outcome, reason, card, right }) => {
   if (reason === 'finished') return ['You have answered this one already.'];
   if (reason === 'same-card') return [`You picked ${card} already.`];
   if (reason === 'picked') return ['You have picked already.'];
+  if (reason === 'own-answer') return [`${card} is your own answer.`];
   return [`There is no card ${card} to pick.`];
 };
 

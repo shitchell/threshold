@@ -1,5 +1,6 @@
 import { players, type Row } from '../../dispatch/table';
 import type { When } from '../../dispatch/when';
+import { seeded } from '../../random';
 import type { Room } from '../../rooms';
 
 /** One step as a Game writes it, as far as `rounds` reads it. */
@@ -14,12 +15,23 @@ export interface StepDef {
   right?: number;
   costs?: string;
   of?: string;
+  notOwn?: boolean;
+  interpret?: Record<string, unknown>;
+}
+
+/** One answer of the round, as an `ask` step sealed it: its author, its text, and the card that shows it once a poll of the round has laid the answers out. */
+export interface Answered {
+  who: string;
+  text: string;
+  card?: string;
 }
 
 /** What a reveal shows of the poll before it: the right card, and for each traveler what they picked and what it brought. */
 export interface Table {
   right?: { id: string; name: string };
   rows: { who: string; cards: string[]; right?: boolean; gained: number }[];
+  /** The round's answers, each with its author and who picked it, where the round has any. */
+  answers?: (Answered & { picks: string[] })[];
 }
 
 /** The clock of the running step, as data: the Room starts the real one once the unit that began the step is kept. */
@@ -55,6 +67,12 @@ export interface Flow {
   looking: string[];
   /** Each traveler's score as the round's poll began. */
   before: Record<string, number>;
+  /** The round's answers: in the order they were sealed, and once a poll has laid them out, in the order of their cards. */
+  answers: Answered[];
+  /** How many of the round's answers the running reveal has shown. */
+  shown: number;
+  /** What the order of a poll's cards over the answers is drawn from: drawn once, by the Room's dice, as the Room opened. */
+  seed: number;
   table?: Table;
   clock?: Timed;
   clocks: number;
@@ -99,7 +117,7 @@ export function fresh(room: Room): Flow {
       [order[at], order[other]] = [order[other] as number, order[at] as number];
     }
   }
-  return { round: -1, order, at: -1, cards: [], picks: {}, done: [], out: [], looking: [], before: {}, clocks: 0 };
+  return { round: -1, order, at: -1, cards: [], picks: {}, done: [], out: [], looking: [], before: {}, answers: [], shown: 0, seed: Math.floor(room.random() * 2 ** 31), clocks: 0 };
 }
 
 export const score = (row: Row): number => (typeof row.values.score === 'number' ? row.values.score : 0);
@@ -110,10 +128,32 @@ export const inPlay = (room: Room): Row[] => players(room).filter((row) => !of(r
 /** Those who play, the highest score first; of two with one score, the one who sat down first. */
 export const ranked = (room: Room): Row[] => [...players(room)].sort((a, b) => score(b) - score(a));
 
-/** Whether this traveler can still pick in the running poll: not finished, a card left they have not picked, and where a pick costs, something to pay with; where it costs nothing, one pick. */
+/** The round's answers in the order a poll at this place lays them out: drawn from the flow's seed, the round and the place, so the same poll draws the same order however often it is asked. */
+export function drawn(room: Room, at: number): Answered[] {
+  const flow = of(room);
+  const dice = seeded(flow.seed + flow.round * 1009 + at);
+  const order = [...flow.answers];
+  for (let place = order.length - 1; place > 0; place -= 1) {
+    const other = Math.floor(dice() * (place + 1));
+    [order[place], order[other]] = [order[other] as Answered, order[place] as Answered];
+  }
+  return order;
+}
+
+/** Whether a card shows this traveler's own answer. */
+export const ownCard = (room: Room, who: string, card: string): boolean => of(room).answers.some((answer) => answer.card === card && answer.who === who);
+
+/** The cards of the running poll this traveler may still pick: those that are there, that they have not picked, and where nobody may pick their own answer, not theirs. */
+export function open(room: Room, who: string, step: StepDef): string[] {
+  const flow = of(room);
+  const picked = flow.picks[who] ?? [];
+  return flow.cards.filter((card) => room.things.has(card) && !picked.includes(card) && !(step.notOwn === true && ownCard(room, who, card)));
+}
+
+/** Whether this traveler can still pick in the running poll: not finished, a card left they may pick, and where a pick costs, something to pay with; where it costs nothing, one pick. */
 export function canPick(room: Room, row: Row, step: StepDef): boolean {
   const flow = of(room);
   const picked = flow.picks[row.id] ?? [];
-  if (flow.done.includes(row.id) || !flow.cards.some((card) => room.things.has(card) && !picked.includes(card))) return false;
+  if (flow.done.includes(row.id) || open(room, row.id, step).length === 0) return false;
   return step.costs === undefined ? picked.length === 0 : Number(row.values[step.costs] ?? 0) > 0;
 }

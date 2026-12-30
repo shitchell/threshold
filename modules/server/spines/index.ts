@@ -33,6 +33,8 @@ export interface Moment {
   left: number;
   /** The rules of what runs now, which answer an action before the Game's `on`: a step's own. `label` is what the log knows them by. */
   on?: { label: string; rules: Record<string, unknown> };
+  /** The meanings of what runs now, which say what an item confers before the Game's `interpret` does: a step's own. */
+  interpret?: Record<string, unknown>;
 }
 
 /** One clock a spine's flow needs running, as data: `token` tells it from a clock of the same name asked for before. */
