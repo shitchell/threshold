@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-30 23:37 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0, M1-P1 and M1-P2 proven; **M1-P3 running** — its manager 3, launched 2026-12-30 23:37 Manila time)
+**Last updated**: 2026-12-31 06:08 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0, M1-P1 and M1-P2 proven; **M1-P3 running** — its manager 4, launched 2026-12-31 06:08 Manila time)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,16 +101,16 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P3 running** — manager 3 (`resume`) since 2026-12-30 23:37 Manila time. **Handovers 2: a third stops
-  the phase** (PLAN stop 8). Light mode until 2026-12-31 12:00 Manila. If the PM is gone, relaunch it: the ledger's last line.
+- **Status**: **M1-P3 running** — manager 4 (`resume`) since 2026-12-31 06:08 Manila time, after PM answer 1. **Handovers 2:
+  a third stops the phase** (PLAN stop 8); questions 1 of 3. Light mode until 2026-12-31 12:00 Manila. PM gone: relaunch it.
 - **Phases proven**: 3 of 7 — M1-P0, M1-P1, M1-P2 (gate exit 0 in series, the reference: 1132 tests, 14 scenario files,
   8 through real processes; side by side one test went red under another project's load — `.ai/gates.md` section 1).
-- **Tip**: `build/v0` — `6eb727f` at manager 3's launch, the PM's launch commit on top; the phase's own commits follow
+- **Tip**: `build/v0` — `45ab967` at manager 4's launch, the PM's launch commit on top; the phase's own commits follow
   (`git log -1`). Not pushed since `7e66d93` (the push is the top session's). Worktrees are the manager's while it runs.
 - **M1-P2**: four managers (one ended by the usage limit at 10:23 on 2026-12-29, not counted; one handover), four tool
   changes, every Open chunk dispatched and reviewed twice: `.ai/reports/M1-P2.md`. M1-P1: `.ai/reports/M1-P1.md`.
-- **M1-P3 so far**: 2 of 4 chunks (M1-20, M1-21; each two dispatches, two reviews) after `M1-P3-C1`, `T1` (the gate's
-  bound and `gate wait`: `.ai/gates.md` 1 and 6) and `T2`; left M1-22, M1-23, the close. Clock: Manila from 12-30.
+- **M1-P3 so far**: 3 of 4 chunks (M1-20, 21, 22; each two counted dispatches, two reviews) after `M1-P3-C1`, `T1`, `T2`;
+  M1-23 reviewed and broken, its fix M1-23b next (PM answer 1: `score` takes a fraction), then the close. Clock: Manila.
 - **Spend**: ≈601M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 57M, managers 93M, workers 451M).
   M1-P2 ≈ 242M of PLAN's 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M. Reported, no stop (PLAN stop 5).
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
@@ -155,6 +155,10 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
    change). The PM's default: the cap stands; it moved the phase's two owed tool changes to M1-P4 so that manager 3
    can fit M1-22, M1-23 and the close. If manager 3 hands over all the same, the build stops there as "size, not
    failure", and going on is the owner's word or the top session's ruling (as with stop 5 on 2026-12-29).
+7. **Whether `score` may hold a fraction** (the PM's default, 2026-12-31, `.ai/residue.md` C; built in M1-23b as a
+   setting). In the family party game a watcher's vote weighs 0.5, so an answer can earn 3.5; ARCH 4.5 made `score` a
+   whole number and the half-vote sum was refused, paying the author nothing. Default now: `score` takes the fraction
+   (the contract types it `number`); counts and budgets stay whole. The setting's other value is ARCH's row as written.
 
 ## Known-broken / in flight
 
