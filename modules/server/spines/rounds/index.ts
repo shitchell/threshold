@@ -8,11 +8,11 @@ import { milliseconds } from '../../rooms/settings';
 import type { Traveler } from '../../sessions';
 import answers from '../answers/rounds';
 import type { Effect, Raised, Spine } from '../index';
-import { canPick, count, drawn, entry, fresh, inPlay, of, open, ranked, running, score, steps, type Answered, type StepDef, type Table } from './flow';
+import { canPick, cardId, count, drawn, entry, fresh, inPlay, laid, of, open, ranked, running, score, steps, type Answered, type StepDef, type Table } from './flow';
 
 const fx = (effect: string, given: Record<string, unknown> = {}): Effect => ({ ...given, effect });
 
-/** The id of the card at a place among a poll's choices: `A`, `B`, … */
+/** The letter of the card at a place among a poll's choices: `A`, `B`, … */
 const letter = (at: number) => String.fromCharCode(65 + at);
 
 const duration = (written: string | undefined) => (written === undefined ? undefined : milliseconds(written));
@@ -63,10 +63,10 @@ function showing(room: Room, answers: Answered[]): Raised[] {
 /** What a reveal shows of the round: the right card, each traveler's picks with what the round brought them, and the round's answers, each with who picked it. */
 function table(room: Room): Table {
   const flow = of(room);
-  const right = flow.right === undefined ? undefined : room.things.get(flow.right);
+  const [right] = flow.right === undefined ? [] : laid(room, [flow.right]);
   return {
     ...(flow.answers.length === 0 ? {} : { answers: flow.answers.map((answer) => ({ ...answer, picks: pickers(room, answer) })) }),
-    ...(right === undefined ? {} : { right: { id: right.id, name: right.name } }),
+    ...(right === undefined ? {} : { right }),
     rows: players(room).map((row) => {
       const cards = flow.picks[row.id] ?? [];
       return { who: row.id, cards, ...(flow.right === undefined ? {} : { right: cards.includes(flow.right) }), gained: score(row) - (flow.before[row.id] ?? score(row)) };
@@ -101,10 +101,11 @@ function beginning(room: Room, at: number, id: string, def: StepDef): Record<str
   };
 }
 
-/** The flow's next move, as effects: the next answer of a reveal that paces itself; then the round's next step; after its last, the next round; after the last round, the result, ranked by score. */
+/** The flow's next move, as effects: in a Room that has its result, no step runs any more; else the next answer of a reveal that paces itself; then the round's next step; after its last, the next round; after the last round, the result, ranked by score. */
 function advance(room: Room): Effect[] {
   const flow = of(room);
   const all = steps(room);
+  if (room.outcome !== undefined) return [fx('step', { at: all.length, step: '', time: room.time() })];
   const now = running(room)?.def;
   if (now?.kind === 'reveal' && now.lasts === undefined && flow.shown < flow.answers.length) return [fx('beat', { lasts: beat(room), time: room.time() })];
   const [id, def] = all[flow.at + 1] ?? [];
@@ -145,14 +146,15 @@ const rounds: Spine = {
     return [...(now?.def.kind === 'poll' && plays(room, traveler) ? [now.label] : []), LOOK.name];
   },
 
-  /** A pick in the running poll: `right` or `wrong` where the poll has a right card, and otherwise `pick`. What it does is sealed until the step ends. */
+  /** A pick in the running poll: `right` or `wrong` where the poll has a right card, and otherwise `pick`. It is about the thing the card of that letter is. What it does is sealed until the step ends. */
   handle: (room, input) => {
     const now = running(room);
     if (input.name === LOOK.name) return sealed(room) ? [{ name: 'look', who: input.who }] : [];
     if (now === undefined) return [];
     const { right } = of(room);
-    const name = right === undefined ? 'pick' : input.target === right ? 'right' : 'wrong';
-    return [{ name, who: input.who, data: { target: input.target, poll: now.id }, sealed: true }];
+    const card = input.target;
+    const name = right === undefined ? 'pick' : card === right ? 'right' : 'wrong';
+    return [{ name, who: input.who, data: { target: card === undefined ? undefined : cardId(card), card, poll: now.id }, sealed: true }];
   },
 
   own: (room, { name, who, data = {} }) => {
@@ -163,12 +165,13 @@ const rounds: Spine = {
     const now = running(room);
     if (who === undefined || now?.def.kind !== 'poll' || data.poll !== now.id) return [];
     const { costs } = now.def;
-    const pick = fx('pick', { who: who.name, card: data.target, again: costs !== undefined, notOwn: now.def.notOwn === true, ...(flow.right === undefined ? {} : { right: data.target === flow.right }) });
+    const pick = fx('pick', { who: who.name, card: data.card, again: costs !== undefined, notOwn: now.def.notOwn === true, ...(flow.right === undefined ? {} : { right: data.card === flow.right }) });
     return [...(costs === undefined ? [] : [fx('add', { to: who.name, metric: costs, by: -1 })]), pick];
   },
 
+  /** What follows a batch. A step ends, too, when the Room gets its result while it runs: so a sealed step releases what it sealed. */
   after: (room, { action, applied }) => {
-    if (status(room) !== 'playing') return [];
+    if (status(room) !== 'playing') return status(room) === 'resolved' && running(room) !== undefined ? [next(room)] : [];
     const flow = of(room);
     const did = (effect: string) => applied.some((each) => each.effect === effect);
     if (action.name === 'start') return flow.round < 0 ? [next(room)] : [];
@@ -216,7 +219,7 @@ const rounds: Spine = {
     const blocks: Block[] = [];
     if (now?.def.kind === 'poll') {
       const question = now.def.question ?? entry(room)?.question;
-      const cards = flow.cards.flatMap((id) => room.things.get(id) ?? []).map(({ id, name }) => ({ id, name }));
+      const cards = laid(room, flow.cards);
       const picked = traveler === undefined ? [] : (flow.picks[traveler.name] ?? []);
       blocks.push({ kind: 'poll', ...(typeof question === 'string' ? { question } : {}), cards, ...(now.def.of === undefined ? {} : { of: now.def.of }), picked });
     }
@@ -229,7 +232,7 @@ const rounds: Spine = {
   commands: (room, traveler) => {
     const now = running(room);
     if (now?.def.kind !== 'poll' || !plays(room, traveler)) return [LOOK];
-    const options = open(room, traveler.name, now.def).flatMap((id) => room.things.get(id) ?? []).map(({ id, name }) => ({ id, name }));
+    const options = laid(room, open(room, traveler.name, now.def));
     const command: Command = { name: now.label, label: now.label, slots: [{ slot: 'target', options }] };
     return options.length === 0 ? [LOOK] : [command, LOOK];
   },

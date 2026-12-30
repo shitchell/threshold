@@ -1,0 +1,43 @@
+import { describe, expect, it } from 'vitest';
+import { world } from '../../../../tests/support/in-process';
+import { Sessions } from '../../sessions';
+import { cardId } from './flow';
+
+/** Trivia on the real server through the real text client: ada and one more traveler, of this name, in one Room that has started. */
+async function started(name: string) {
+  const { threshold } = world({ games: ['hub', 'trivia'] });
+  const as = (who: string) => (typed: string) => threshold('do', '--as', who, typed);
+  const code = / lobby ([A-Z]{4}) /.exec((await as('ada')('enter trivia')).lines.join('\n'))?.[1] ?? '';
+  await as(name)(`enter ${code}`);
+  await as('ada')('start');
+  return { ada: as('ada'), other: as(name) };
+}
+
+describe('a card and a traveler are never one thing of a Room', () => {
+  it.each(['A', 'B', 'C', 'D'])('a traveler called %s, as a card of the poll is lettered, picks, pays and is paid as anybody is', async (name) => {
+    const { other } = await started(name);
+
+    const { lines } = await other('guess b');
+
+    expect(lines).toContain('You pick B. Right.');
+    expect(lines).toContain('guesses 1 → 0');
+    expect(lines).toContain('score 0 → 20');
+  });
+
+  it('the card a traveler is called as is still there for the others to pick, and is right for them', async () => {
+    const { ada, other } = await started('B');
+    await other('guess a');
+
+    const { lines } = await ada('guess b');
+
+    expect(lines).toContain('You pick B. Right.');
+    expect(lines).toContain('REVEAL  B Saturn · ada B right +20 · B A');
+  });
+
+  it.each(['A', 'B', 'Z'])('no traveler can say hello by the id of the card %s, and one can by its letter', (letter) => {
+    const sessions = new Sessions();
+
+    expect(sessions.attach({ name: cardId(letter) })).toHaveProperty('refused');
+    expect(sessions.attach({ name: letter })).toHaveProperty('session.traveler.name', letter);
+  });
+});

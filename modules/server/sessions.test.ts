@@ -28,6 +28,14 @@ describe('sessions', () => {
     expect(back.session).toBe(session);
   });
 
+  it.each(['a\nb', '\u001fA', 'ada\u0000', '\u007f', 'a\u0085b'])('refuses a first hello whose name holds a control character: %j', (name) => {
+    expect(new Sessions().attach({ name })).toEqual({ refused: 'a name holds no control character' });
+  });
+
+  it.each(['A', 'José Ñ', 'card A', '-_-', '名前', '🙂'])('takes any other name that is not empty: %j', (name) => {
+    expect(joined(new Sessions(), { name }).session.traveler.name).toBe(name);
+  });
+
   it('refuses a known id with the wrong secret', () => {
     const sessions = new Sessions();
     const { session } = joined(sessions, { name: 'ada' });

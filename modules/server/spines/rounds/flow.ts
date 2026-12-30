@@ -19,14 +19,14 @@ export interface StepDef {
   interpret?: Record<string, unknown>;
 }
 
-/** One answer of the round, as an `ask` step sealed it: its author, its text, and the card that shows it once a poll of the round has laid the answers out. */
+/** One answer of the round, as an `ask` step sealed it: its author, its text, and the letter of the card that shows it once a poll of the round has laid the answers out. */
 export interface Answered {
   who: string;
   text: string;
   card?: string;
 }
 
-/** What a reveal shows of the poll before it: the right card, and for each traveler what they picked and what it brought. */
+/** What a reveal shows of the poll before it: the right card, and for each traveler what they picked and what it brought. A card is named by its letter. */
 export interface Table {
   right?: { id: string; name: string };
   rows: { who: string; cards: string[]; right?: boolean; gained: number }[];
@@ -53,11 +53,11 @@ export interface Flow {
   order: number[];
   /** The place among the round's steps of the one that runs: -1 before the first, their count after the last. */
   at: number;
-  /** The ids of the cards of the round's poll, in order. */
+  /** The letters of the cards of the round's poll, in order: what the flow knows a card by, and a surface shows and sends. */
   cards: string[];
-  /** The id of the right card, where the poll has one. */
+  /** The letter of the right card, where the poll has one. */
   right?: string;
-  /** The cards each traveler picked in the round's poll, by their name, in the order they picked. */
+  /** The letters of the cards each traveler picked in the round's poll, by their name, in the order they picked. */
   picks: Record<string, string[]>;
   /** Who has finished the running step. */
   done: string[];
@@ -79,6 +79,20 @@ export interface Flow {
 }
 
 export const of = (room: Room): Flow => room.flow.rounds as Flow;
+
+/**
+ * The id of the thing a card is, by its letter. It holds a control character, which no name holds (`Sessions.attach`),
+ * and a traveler's id is their name: so a card and a traveler are never one thing of a Room, whatever a traveler is called.
+ */
+export const cardId = (letter: string): string => `\u001f${letter}`;
+
+/** Of the cards of these letters, those that are in the Room: each by its letter, with its wording. */
+export function laid(room: Room, letters: string[]): { id: string; name: string }[] {
+  return letters.flatMap((letter) => {
+    const row = room.things.get(cardId(letter));
+    return row === undefined ? [] : [{ id: letter, name: row.name }];
+  });
+}
 
 /** The round's steps, in order, each with its id. */
 export const steps = (room: Room): [string, StepDef][] => Object.entries((room.game.def?.rounds?.steps ?? {}) as Record<string, StepDef>);
@@ -147,7 +161,7 @@ export const ownCard = (room: Room, who: string, card: string): boolean => of(ro
 export function open(room: Room, who: string, step: StepDef): string[] {
   const flow = of(room);
   const picked = flow.picks[who] ?? [];
-  return flow.cards.filter((card) => room.things.has(card) && !picked.includes(card) && !(step.notOwn === true && ownCard(room, who, card)));
+  return flow.cards.filter((card) => room.things.has(cardId(card)) && !picked.includes(card) && !(step.notOwn === true && ownCard(room, who, card)));
 }
 
 /** Whether this traveler can still pick in the running poll: not finished, a card left they may pick, and where a pick costs, something to pay with; where it costs nothing, one pick. */
