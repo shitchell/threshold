@@ -2,7 +2,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { loaded, world, type Reply } from '../../../tests/support/in-process';
 
-/** The fixture Games the loader refuses, each by its folder: every one of them adds at least one notice. */
+/** The fixture Games of `tests/fixtures/refused/`, each by its folder. The loader refuses seven, with a notice for each reason; the eighth only the type checker refuses. */
 const refused = [
   'bad-shape/no-game-call',
   'bad-shape/state-holds-a-function',
