@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-29 21:30 by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0, M1-P1 and M1-P2 proven; **M1-P3 running** — its manager 1 was launched at 21:30)
+**Last updated**: 2026-12-30 15:27 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0, M1-P1 and M1-P2 proven; **M1-P3 running** — its manager 2, launched 2026-12-30 15:27 Manila time)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,16 +101,16 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P3 running since 2026-12-29 21:30** — manager 1, `start` mode, launched by the successor PM
-  (M1-P2 proven at 21:27). No pause file. If the PM is gone, relaunch it: it goes on from the ledger's last line.
+- **Status**: **M1-P3 running** — manager 2 (`resume`) since 2026-12-30 15:27 Manila time, after manager 1's handover
+  (1 of this phase). Light mode until 2026-12-31 00:00 Manila. If the PM is gone, relaunch it: the ledger's last line.
 - **Phases proven**: 3 of 7 — M1-P0, M1-P1, M1-P2 (gate exit 0 in series, the reference: 1132 tests, 14 scenario files,
   8 through real processes; side by side one test went red under another project's load — `.ai/gates.md` section 1).
-- **Tip**: `build/v0` — `a5b8154` at M1-P3's launch (pushed by the top session), the PM's launch commit on top; the
-  phase's own commits follow (`git log -1`). Worktrees are the manager's while it runs.
+- **Tip**: `build/v0` — `7e66d93` at manager 2's launch (pushed by the top session), the PM's launch commit on top;
+  the phase's own commits follow (`git log -1`). Worktrees are the manager's while it runs.
 - **M1-P2**: four managers (one ended by the usage limit at 10:23 on 2026-12-29, not counted; one handover), four tool
   changes, every Open chunk dispatched and reviewed twice: `.ai/reports/M1-P2.md`. M1-P1: `.ai/reports/M1-P1.md`.
-- **Before M1-P3's first chunk** (the PM's, `.ai/residue.md` C): `M1-P3-C1`, a deadline in the text client's one-shot
-  calls, and a bound in the gate — P3 hung for 34 minutes at M1-19 with no bound on a process that never ends.
+- **M1-P3 so far**: 0 of 4 chunks; merged ahead of them `M1-P3-C1` (the text client's `answerDeadline`, 30 s), `T1` (the
+  gate's bound `GATE_BOUND`, 900 s, its report file, `gate wait`: `.ai/gates.md` 1 and 6) and `T2`. Clock: Manila from 12-30.
 - **Spend**: ≈601M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 57M, managers 93M, workers 451M).
   M1-P2 ≈ 242M of PLAN's 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M. Reported, no stop (PLAN stop 5).
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
