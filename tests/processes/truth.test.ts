@@ -22,7 +22,7 @@ const codeOf = (reply: Reply) => / ([A-Z]{4}) · here:/.exec(reply.lines.join('\
 
 describe('the truth tools, through real processes and a real socket: up --seed 7 --clock manual --fixtures poke, and ada has done poke, then overspend', () => {
   const home = folder();
-  const got = {} as Record<'last' | 'room' | 'failed' | 'advanced' | 'again' | 'looked', Reply>;
+  const got = {} as Record<'last' | 'room' | 'failed' | 'advanced' | 'again' | 'looked' | 'diagnostics', Reply>;
   let code = '';
 
   beforeAll(() => {
@@ -36,6 +36,7 @@ describe('the truth tools, through real processes and a real socket: up --seed 7
     got.advanced = call(home, ['advance', '20s']);
     got.again = call(home, ['advance', '20s']);
     got.looked = call(home, ['look', '--as', 'ada']);
+    got.diagnostics = call(home, ['inspect', 'diagnostics']);
   }, 180_000);
 
   afterAll(() => {
@@ -71,6 +72,13 @@ describe('the truth tools, through real processes and a real socket: up --seed 7
     expect(got.again.lines[0]).toMatch(/^advanced 20s · clock 40s · /);
   });
 
+  it('inspect diagnostics: the line that counts the server notices, which look prints too, and under it a line for the warning the hub loaded with, exit code 0', () => {
+    expect(got.diagnostics.code).toBe(0);
+    expect(got.diagnostics.lines[0]).toMatch(/^\d+ server notices?$/);
+    expect(got.looked.lines).toContain(got.diagnostics.lines[0]);
+    expect(got.diagnostics.lines.slice(1).filter((line) => line.includes('built-later') && line.includes('hub'))).toHaveLength(1);
+  });
+
   it('none of it was a traveler or an act: ada is alone in her Room and her score is still 1', () => {
     expect(got.looked.code).toBe(0);
     expect(got.looked.lines.join('\n')).toMatch(/here: ada \(you\)$/m);
@@ -80,7 +88,7 @@ describe('the truth tools, through real processes and a real socket: up --seed 7
 
 describe('a server started without --dev, through real processes and a real socket', () => {
   const home = folder();
-  const got = {} as Record<'inspected' | 'log' | 'advanced' | 'looked', Reply>;
+  const got = {} as Record<'inspected' | 'log' | 'diagnostics' | 'advanced' | 'looked', Reply>;
   let server: ChildProcess | undefined;
   let pid = 0;
 
@@ -100,6 +108,7 @@ describe('a server started without --dev, through real processes and a real sock
     const code = codeOf(call(home, ['do', '--as', 'ada', '--url', url, 'enter poke']));
     got.inspected = call(home, ['inspect', 'room', code, '--url', url]);
     got.log = call(home, ['inspect', 'log', code, '--url', url]);
+    got.diagnostics = call(home, ['inspect', 'diagnostics', '--url', url]);
     got.advanced = call(home, ['advance', '20s', '--url', url]);
     got.looked = call(home, ['look', '--as', 'ada', '--url', url]);
   }, 180_000);
@@ -117,6 +126,10 @@ describe('a server started without --dev, through real processes and a real sock
     expect(got.inspected.lines).toHaveLength(1);
     expect(got.inspected.lines[0]).toContain('--dev');
     expect(got.inspected.lines[0]).not.toContain('poke');
+  });
+
+  it('inspect diagnostics is refused as inspect room is: the same one line, exit code 1', () => {
+    expect(got.diagnostics).toEqual(got.inspected);
   });
 
   it('refuses the log and the clock in the same words, exit code 1', () => {

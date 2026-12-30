@@ -1,25 +1,28 @@
 import { readdirSync } from 'node:fs';
 import type { ClientMessage, ServerMessage } from '../../shared/wire';
 import type { Clock } from '../clock';
+import type { DiagnosticList } from '../diagnostics';
 import type { Refusal, Room, Rooms } from '../rooms';
 
 /** One question as it came off the wire. */
 export type Asked = Extract<ClientMessage, { type: 'dev' }>;
 
-/** What the dev channel reads: the Rooms of its server, its clock, the seed it was started with, and the Rooms that have ended. */
+/** What the dev channel reads: the Rooms of its server, its clock, the seed it was started with, its list of diagnostics, and the Rooms that have ended. */
 export interface Held {
   readonly rooms: Rooms;
   readonly clock: Clock;
   readonly seed: number;
+  /** The one list of the server's diagnostics: what the loader wrote, and what a unit has since shown to be a bug of its Game. */
+  readonly diagnostics: DiagnosticList;
   /** The Rooms that have ended since the server started, the latest last: a Room is gone once it empties, and its result must still be readable. */
   readonly gone: Room[];
 }
 
 /** What the dev channel of a server reads. From here on it keeps every Room that ends. */
-export function holdFor(rooms: Rooms, clock: Clock, seed: number): Held {
+export function holdFor(rooms: Rooms, clock: Clock, seed: number, diagnostics: DiagnosticList): Held {
   const gone: Room[] = [];
   rooms.ended = (room) => void gone.push(room);
-  return { rooms, clock, seed, gone };
+  return { rooms, clock, seed, diagnostics, gone };
 }
 
 /**

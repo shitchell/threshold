@@ -1,0 +1,34 @@
+# The Check lines of M1-P3-T2: the "done when" clauses (1) to (5) and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# The example names a real server; its first test makes the same calls in one process, as the tests of dryrun.test.ts do, and the result file holds what the real calls printed.
+
+(1) `threshold inspect diagnostics` prints one line for each notice the server holds — its code, its Game, what it names (the rule or the key) and its message — under one line that counts them, and exits 0; where the server holds none it prints one line that says so, exit 0
+  modules/server/dev/diagnostics.test.ts > threshold inspect diagnostics: the notices the server holds > prints one line that counts them — the number look counts — and under it one line for each, exit code 0
+  modules/server/dev/diagnostics.test.ts > threshold inspect diagnostics: the notices the server holds > each line holds the code of its notice, its Game and its message, which names the key
+  modules/server/dev/diagnostics.test.ts > threshold inspect diagnostics: the notices the server holds > says of each whether it is an error or a warning, and ends it with its hint
+  modules/server/dev/diagnostics.test.ts > threshold inspect diagnostics: the notices the server holds > where the server holds none, prints one line that says so, exit code 0
+  modules/server/dev/diagnostics.test.ts > threshold inspect diagnostics: the notices the server holds > counts one where it holds one
+  modules/server/dev/diagnostics.test.ts > threshold inspect diagnostics: the notices the server holds > is no traveler and changes nothing: asked twice it prints the same, and the hub holds who it held
+  tests/processes/truth.test.ts > the truth tools, through real processes and a real socket: up --seed 7 --clock manual --fixtures poke, and ada has done poke, then overspend > inspect diagnostics: the line that counts the server notices, which look prints too, and under it a line for the warning the hub loaded with, exit code 0
+
+(2) under `THRESH_STRICT=1`, after `roll` in `tests/fixtures/paths/dice`, it prints one line holding `impure-rule`, `dice` and `actions.roll`, and the test at `modules/server/dispatch/dryrun.test.ts:94` asserts on that printed line
+  modules/server/dispatch/dryrun.test.ts > THRESH_STRICT=1: every rule is asked twice, and two different lists are a diagnostic > the diagnostic names the rule and its Game, once
+
+(3) asked of a server that was not started with `--dev` it is refused as `inspect room` is: the same one line, exit 1
+  tests/processes/truth.test.ts > a server started without --dev, through real processes and a real socket > inspect diagnostics is refused as inspect room is: the same one line, exit code 1
+
+(4) its negative counterpart: after an action whose rule raises no notice the count is what it was and no line names that rule
+  modules/server/dispatch/dryrun.test.ts > THRESH_STRICT=1: every rule is asked twice, and two different lists are a diagnostic > a pure rule adds no line: after spend, inspect diagnostics counts what it counted and no line names actions.spend; after roll it counts one more
+
+(5) `threshold help` is still at most 40 lines, and the line of `inspect` names `diagnostics`; if the list can pass the line budget `inspect log` keeps (the constant of `modules/server/dev/asks/log.ts`), `--last <n>` as there — the worker's call, on a `residue:` line
+  modules/text/subcommands/inspect.test.ts > threshold help: the line of inspect > names diagnostics, and the card is still at most 40 lines
+  modules/text/help.test.ts > threshold help, the tool card > is at most 40 lines, and its exit code is 0
+  modules/server/dev/diagnostics.test.ts > threshold inspect diagnostics: the notices the server holds > with more than ten prints the last ten under a line that says how many came before; --last N prints the last N
+  modules/text/subcommands/inspect.test.ts > threshold inspect diagnostics, called wrongly > ["inspect","diagnostics","dice"] is a usage error whose line names diagnostics, exit code 2
+  modules/text/subcommands/inspect.test.ts > threshold inspect diagnostics, called wrongly > ["inspect","diagnostics","--failed"] is a usage error whose line names diagnostics, exit code 2
+  modules/text/subcommands/inspect.test.ts > threshold inspect diagnostics, called wrongly > ["inspect","room","--last","3"] is a usage error whose line names diagnostics, exit code 2
+  modules/text/subcommands/inspect.test.ts > threshold inspect diagnostics, called wrongly > ["inspect","traveler","ada","--last","3"] is a usage error whose line names diagnostics, exit code 2
+  modules/text/subcommands/inspect.test.ts > threshold inspect diagnostics, called wrongly > --last few is a usage error that says what --last needs, as it is of inspect log, exit code 2
+
+example: on a server started with `THRESH_STRICT=1 threshold up --fixtures dice` (the form the tests of `dryrun.test.ts` use), `threshold do --as ada "enter dice"`, `threshold do --as ada roll`, then `threshold inspect diagnostics` → a line that counts 1 notice and a line holding `impure-rule`, `dice`, `actions.roll` and the message, exit 0
+  modules/server/dispatch/dryrun.test.ts > THRESH_STRICT=1: every rule is asked twice, and two different lists are a diagnostic > the diagnostic names the rule and its Game, once
+  modules/server/dispatch/dryrun.test.ts > THRESH_STRICT=1: every rule is asked twice, and two different lists are a diagnostic > a pure rule adds no line: after spend, inspect diagnostics counts what it counted and no line names actions.spend; after roll it counts one more

@@ -1,13 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { loaded, world, type Reply } from '../../../tests/support/in-process';
-import { catalogue } from '../boot';
-import { settings } from '../config';
-import { defaults } from '../loader';
-import { node } from '../node';
-import { seeded } from '../random';
-import { Rooms } from '../rooms';
-import memoryStore from '../store/memory';
 
 /** A Game with a rule that is not pure, `roll`, and a pure one, `spend`, possible while a coin is left. */
 const dice = fileURLToPath(new URL('../../../tests/fixtures/paths/dice', import.meta.url));
@@ -92,21 +85,37 @@ describe('THRESH_STRICT=1: every rule is asked twice, and two different lists ar
   });
 
   it('the diagnostic names the rule and its Game, once', async () => {
-    const served = await catalogue({ games: ['hub'], fixtures: [dice] }, defaults);
-    const at = node({ id: 'lan', type: 'realm' });
-    for (const [name, { default: value }] of Object.entries(settings)) at.state.set(name, value);
-    at.state.set('strictRules', true);
-    const rooms = new Rooms(at, served, seeded(7), memoryStore());
-    const ada = { name: 'ada' };
-    rooms.arrive(ada);
-    expect(rooms.enter(ada, 'dice', 'play')).toBeUndefined();
-    const raised = () => served.diagnostics.entries().filter((entry) => entry.code === 'impure-rule');
-    rooms.act(ada, { name: 'spend' }, () => {});
-    expect(raised()).toEqual([]);
-    rooms.act(ada, { name: 'roll' }, () => {});
-    rooms.act(ada, { name: 'roll' }, () => {});
-    expect(raised()).toHaveLength(1);
-    expect(raised()[0]?.game).toBe('dice');
-    expect(raised()[0]?.message).toContain('actions.roll');
+    vi.stubEnv('THRESH_STRICT', '1');
+    const { threshold, ada } = await entered(dice, 'dice');
+    const before = noticesOf(await threshold('look', '--as', 'ada'));
+    expect((await ada('roll')).code).toBe(0);
+    expect((await ada('roll')).code).toBe(0);
+    const reply = await threshold('inspect', 'diagnostics');
+    expect(reply.code).toBe(0);
+    expect(noticesOf(reply)).toBe(before + 1);
+    const naming = reply.lines.filter((line) => line.includes('impure-rule'));
+    expect(naming).toHaveLength(1);
+    expect(naming[0]).toContain('dice');
+    expect(naming[0]).toContain('actions.roll');
+    expect(naming[0]).toContain('gave two different lists of effects');
+    expect(reply.lines.at(-1)).toBe(naming[0]);
+  });
+
+  it('a pure rule adds no line: after spend, inspect diagnostics counts what it counted and no line names actions.spend; after roll it counts one more', async () => {
+    vi.stubEnv('THRESH_STRICT', '1');
+    const { threshold, ada } = await entered(dice, 'dice');
+    const asked = async () => {
+      const reply = await threshold('inspect', 'diagnostics');
+      expect(reply.lines[0]).toMatch(/^\d+ server notices?$/);
+      return { count: noticesOf(reply), lines: reply.lines };
+    };
+    const before = await asked();
+    expect((await ada('spend')).code).toBe(0);
+    const after = await asked();
+    expect(after.count).toBe(before.count);
+    expect(after.lines).toEqual(before.lines);
+    expect(after.lines.join('\n')).not.toContain('actions.spend');
+    expect((await ada('roll')).code).toBe(0);
+    expect((await asked()).count).toBe(before.count + 1);
   });
 });
