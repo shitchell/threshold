@@ -1,3 +1,4 @@
+import { Unanswered } from '../../shared/client';
 import type { ServerMessage } from '../../shared/wire';
 import { say } from '../../shared/words';
 import { arrive } from '../join';
@@ -27,18 +28,28 @@ export default async function (args: string[], io: Io): Promise<number> {
     // It has happened once an event that is waited for was heard, and after it the commands that are possible since.
     const happened = await new Promise<boolean>((resolve, reject) => {
       let found = false;
+      let settled = false;
       let over: NodeJS.Timeout | undefined;
+      let owed: NodeJS.Timeout | undefined;
       const settle = (did: boolean) => {
+        settled = true;
         clearTimeout(over);
+        clearTimeout(owed);
         resolve(did);
       };
       joined.session.listen((message) => {
         heard.push(message);
         if (message.type === 'event' && (awaited === 'change' || message.kind === awaited)) found = true;
         if (message.type === 'commands' && found) settle(true);
-      }, reject);
+      }, (error) => {
+        clearTimeout(owed);
+        reject(error);
+      });
       missed = heard.length;
-      if (!found) over = setTimeout(() => settle(false), timeout * 1000);
+      if (settled) return;
+      // Until it happens the wait holds for as long as it was asked to. Where it was in the backlog, the commands after it are an answer the server owes now.
+      if (found) owed = setTimeout(() => reject(new Unanswered(joined.deadline)), joined.deadline * 1000);
+      else over = setTimeout(() => settle(false), timeout * 1000);
     });
 
     if (switches.has('--json')) {

@@ -1,4 +1,5 @@
 import { PROTOCOL, decode, encode, type ClientMessage, type Frame, type Message, type ServerMessage } from '../wire';
+import unanswered from '../words/reply/unanswered';
 
 /** Who is told what a socket receives. */
 export interface Listener {
@@ -11,6 +12,8 @@ export interface Listener {
 export interface Socket {
   send(frame: Frame): void;
   close(): void;
+  /** Ends the connection at once, with no goodbye: the other end does not answer. */
+  drop(): void;
   /** Hands `to` every frame in order, those that came before this call included. */
   listen(to: Listener): void;
 }
@@ -49,6 +52,8 @@ export interface WebSocketLike {
   onclose: ((event: any) => void) | null;
   send(data: string | Uint8Array): void;
   close(): void;
+  /** Ends the connection without the closing handshake. The `ws` package's has it; a browser's has only `close`. */
+  terminate?(): void;
 }
 
 const OPEN = 1;
@@ -65,15 +70,25 @@ export function overWebSocket(ws: WebSocketLike): Socket {
       if (ws.readyState === OPEN) ws.send(frame);
     },
     close: () => ws.close(),
+    drop: () => (ws.terminate === undefined ? ws.close() : ws.terminate()),
     listen: (to) => inbox.listen(to),
   };
 }
 
 type FromServer<Type extends ServerMessage['type']> = Extract<ServerMessage, { type: Type }>;
 type Hello = Extract<ClientMessage, { type: 'hello' }>;
+/** The timer of an answer that is waited for, where there is a deadline. */
+type Due = ReturnType<typeof setTimeout> | undefined;
 
 /** There is no connection, or it ended. Its message is plain words. */
 export class ConnectionError extends Error {}
+
+/** An answer of the server did not come within the deadline, of so many seconds, and the connection was given up. */
+export class Unanswered extends ConnectionError {
+  constructor(readonly seconds: number) {
+    super(unanswered({ seconds }, { units: 'metric' }).join(' '));
+  }
+}
 
 /** How one request ended: its `done`, and what the server sent between the request and it. */
 export interface Reply {
@@ -98,10 +113,14 @@ export interface Session {
   close(): void;
 }
 
-/** Says hello over `socket`, and gives the session once the server has welcomed it. */
-export function connect(socket: Socket, who: Pick<Hello, 'session' | 'name' | 'surface'>, protocol = PROTOCOL): Promise<Session> {
+/**
+ * Says hello over `socket`, and gives the session once the server has welcomed it. Given a `deadline`, in seconds, the
+ * welcome and the `done` of each request are waited for that long and no longer: the connection is then dropped, and
+ * what was waiting fails as `Unanswered`.
+ */
+export function connect(socket: Socket, who: Pick<Hello, 'session' | 'name' | 'surface'>, protocol = PROTOCOL, deadline?: number): Promise<Session> {
   return new Promise((resolve, reject) => {
-    const open = new Map<number, { received: ServerMessage[]; settle(reply: Reply): void; fail(error: Error): void }>();
+    const open = new Map<number, { received: ServerMessage[]; settle(reply: Reply): void; fail(error: Error): void; due: Due }>();
     let view: FromServer<'view'> | undefined;
     let commands: FromServer<'commands'> | undefined;
     let seq = 0;
@@ -112,11 +131,24 @@ export function connect(socket: Socket, who: Pick<Hello, 'session' | 'name' | 's
     const end = (error: ConnectionError) => {
       if (ended !== undefined) return;
       ended = error;
+      clearTimeout(welcomeDue);
       reject(error);
-      for (const request of open.values()) request.fail(error);
+      for (const request of open.values()) {
+        clearTimeout(request.due);
+        request.fail(error);
+      }
       open.clear();
       listener?.ended?.(error);
     };
+    /** Starts the wait for one answer: the timer to clear once it has come. */
+    const due = (): Due =>
+      deadline === undefined
+        ? undefined
+        : setTimeout(() => {
+            end(new Unanswered(deadline));
+            socket.drop();
+          }, deadline * 1000);
+    const welcomeDue = due();
     const between = (message: ServerMessage) => {
       for (const request of open.values()) request.received.push(message);
       if (listener === undefined) unheard.push(message);
@@ -131,7 +163,7 @@ export function connect(socket: Socket, who: Pick<Hello, 'session' | 'name' | 's
         new Promise((settle, fail) => {
           if (ended !== undefined) return fail(ended);
           seq += 1;
-          open.set(seq, { received: [], settle, fail });
+          open.set(seq, { received: [], settle, fail, due: due() });
           socket.send(encode(make(seq)));
         }),
       listen: (to, whenEnded) => {
@@ -156,12 +188,14 @@ export function connect(socket: Socket, who: Pick<Hello, 'session' | 'name' | 's
         }
         switch (message.type) {
           case 'welcome':
+            clearTimeout(welcomeDue);
             return resolve(session(message));
           case 'bye':
             return end(new ConnectionError(`the server ended the connection: ${message.reason}`));
           case 'done': {
             const request = open.get(message.re);
             open.delete(message.re);
+            clearTimeout(request?.due);
             return request?.settle({ done: message, received: request.received });
           }
           case 'view':

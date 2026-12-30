@@ -1,6 +1,7 @@
-import { ConnectionError } from '../shared/client';
+import { ConnectionError, Unanswered } from '../shared/client';
 import { decode, encode, type ServerMessage } from '../shared/wire';
 import { say } from '../shared/words';
+import { answerDeadline } from './deadline';
 import { readStarted } from './files';
 import type { Io } from './io';
 
@@ -22,15 +23,22 @@ export type Answered = { truth: From<'truth'> } | { refused: From<'done'> };
 /**
  * Asks the dev channel of a server one question, over a connection of its own that says no hello: it belongs to no
  * session, so asking makes no traveler. The server is the one `url` names, or `THRESHOLD_URL`, or the one `up` started.
+ * Its answer is waited for as long as the setting `answerDeadline` says.
  */
 export async function ask(io: Io, url: string | undefined, question: Question): Promise<Answered> {
   const at = url ?? io.url ?? readStarted(io.home)?.url;
   if (at === undefined) {
     throw new ConnectionError('cannot connect: no server is up for this home. Start one with `threshold up`, or name one with --url.');
   }
+  const deadline = await answerDeadline();
   const socket = await io.open(at);
+  let due: NodeJS.Timeout | undefined;
   try {
     return await new Promise<Answered>((answered, failed) => {
+      due = setTimeout(() => {
+        failed(new Unanswered(deadline));
+        socket.drop();
+      }, deadline * 1000);
       let truth: From<'truth'> | undefined;
       socket.listen({
         frame: (frame) => {
@@ -52,6 +60,7 @@ export async function ask(io: Io, url: string | undefined, question: Question): 
       socket.send(encode({ type: 'dev', seq: 1, ...question }));
     });
   } finally {
+    clearTimeout(due);
     socket.close();
   }
 }
