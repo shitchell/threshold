@@ -38,8 +38,8 @@ function lines(records: Recorded[], under: string, depth: number, failed: boolea
   });
 }
 
-/** How many units are answered where the question does not say. */
-const LAST = 10;
+/** How many units of a log, and how many diagnostics, are answered where the question does not say. */
+export const LAST = 10;
 
 /**
  * `log`: the units a live Room ran, the latest last, as the dispatcher kept them. With `failed`, only the units that

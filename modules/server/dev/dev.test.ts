@@ -231,7 +231,7 @@ describe('the dev channel reads, and changes nothing but the clock', () => {
 
   it('every question has its words, and so has every refusal the channel gives', async () => {
     const questions = readdirSync(new URL('./asks/', import.meta.url)).map((file) => file.replace(/\.ts$/, ''));
-    expect(questions).toEqual(expect.arrayContaining(['advance', 'log', 'room', 'rooms', 'traveler']));
+    expect(questions).toEqual(expect.arrayContaining(['advance', 'diagnostics', 'log', 'room', 'rooms', 'traveler']));
     expect(await wordless('truth', questions)).toEqual([]);
     expect(await wordless('refusal', ['no-dev-channel', 'no-such-question', 'no-such-room', 'no-such-traveler', 'clock-not-manual'])).toEqual([]);
   });

@@ -48,7 +48,7 @@ export class Server {
     this.realm = node({ id: 'lan', type: 'realm', tags: ['locked'] });
     for (const [name, value] of Object.entries(options.config)) this.realm.state.set(name, value);
     this.rooms = new Rooms(this.realm, options.catalogue, seeded(options.seed), options.store);
-    this.held = options.dev ? holdFor(this.rooms, this.clock, options.seed) : undefined;
+    this.held = options.dev ? holdFor(this.rooms, this.clock, options.seed, this.diagnostics) : undefined;
   }
 
   /** Takes one new connection: it says hello, is welcomed or told why not, and then its requests are answered. */
