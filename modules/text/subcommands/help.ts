@@ -16,6 +16,7 @@ export default async function (_args: string[], io: Io): Promise<number> {
     if (line !== undefined) io.out(`  ${line}`);
   }
   io.out('  --url URL or THRESHOLD_URL names a server other than the one `up` started for this home');
+  io.out('  a control character in a line is printed as its escape, \\u001f: no terminal shows one. --json prints each wire message as it is');
   io.out('exit codes: 0 accepted · 1 refused (the reason is printed) · 2 usage or connection · 3 wait timed out');
   return 0;
 }

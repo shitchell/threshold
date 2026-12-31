@@ -5,8 +5,8 @@ import { parse as quantity } from '../shared/units';
 
 /** What a subcommand is given besides its words: where it prints, the home folder, and how it reaches a server. */
 export interface Io {
-  /** Prints a line of the reply. */
-  out(line: string): void;
+  /** Prints a line of the reply. A wire message, which `--json` asks for, is printed `asItIs`: what a terminal is given of any other line is `printable`. */
+  out(line: string, asItIs?: boolean): void;
   /** Prints a line about a call that could not be made: its usage, or the connection. */
   err(line: string): void;
   /** The folder of `THRESHOLD_HOME`: profiles, the server's address and the usage log. */

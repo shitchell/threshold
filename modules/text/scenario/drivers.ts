@@ -103,11 +103,11 @@ export async function inOneProcess(scenario: Scenario): Promise<Driver> {
   };
 }
 
-/** One call of the text client as a process of its own, from `home`, in the folder `cwd`: out first, then err. */
+/** One call of the text client as a process of its own, from `home`, in the folder `cwd`: out first, then err — each line as it was sent (`THRESH_SENT=1`), for the play to judge. */
 function oneCall(home: string, cwd: string, args: string[]): Promise<Reply> {
   return new Promise((resolve) => {
     const { THRESHOLD_URL: _named, ...env } = process.env;
-    const child = spawn(threshold, args, { cwd, env: { ...env, THRESHOLD_HOME: home, THRESH_STRICT: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(threshold, args, { cwd, env: { ...env, THRESHOLD_HOME: home, THRESH_STRICT: '1', THRESH_SENT: '1' }, stdio: ['ignore', 'pipe', 'pipe'] });
     let [out, err] = ['', ''];
     child.stdout.setEncoding('utf8').on('data', (chunk: string) => (out += chunk));
     child.stderr.setEncoding('utf8').on('data', (chunk: string) => (err += chunk));

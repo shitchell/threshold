@@ -141,5 +141,5 @@ export async function printReply(io: Io, joined: Joined, said: Said): Promise<vo
 
 /** Prints wire messages as they are, one per line. */
 export function printJson(io: Io, messages: ServerMessage[]): void {
-  for (const message of messages) io.out(JSON.stringify(message));
+  for (const message of messages) io.out(JSON.stringify(message), true);
 }

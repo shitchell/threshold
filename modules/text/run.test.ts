@@ -225,3 +225,54 @@ describe('threshold run --show: each step line of a file, and under it what its 
     expect(code).toBe(1);
   });
 });
+
+/** Two of the characters no terminal shows: U+001F, which begins the id of a traveler's thing, and U+007F. */
+const [US, DEL] = ['\u001f', '\u007f'];
+/** A control character, but the newline that ends a line. */
+const CONTROL = /[\u0000-\u0009\u000b-\u001f\u007f]/;
+
+describe('threshold run: a line a traveler was shown holds a control character', () => {
+  /** ada names a door that is none, with control characters in the word: the refusal names the word as it was sent. */
+  const door = `seed 7\ngames hub trivia\nada! door no${US}wh${DEL}ere\n`;
+
+  it('whatever the file asserts, it fails at the step: FAIL names the step, the traveler and the line, each character as its escape, exit code 1', async () => {
+    const { code, lines } = await run(['-'], `${door}  + did you mean\n`);
+    expect(lines[0]).toMatch(/^FAIL -:3\s+ada! door no\\u001fwh\\u007fere\s+ada was shown a control character.*"No Game or Room \\"no\\u001fwh\\u007fere\\" here/);
+    expect(lines.filter((line) => CONTROL.test(line))).toEqual([]);
+    expect(lines.at(-1)).toMatch(/^1 file · 0 passed · 1 failed · 0 skipped · 1 asserts/);
+    expect(code).toBe(1);
+  });
+
+  it('a line of the file still reads what was sent, and not what is printed: under that step ~ [^\\x1f] fails, ~ \\x1f holds, and - of the six characters of the escape holds', async () => {
+    const { code, lines } = await run(['--show', '-'], `${door}  ~ ^[^\\x1f]*ere[^\\x1f]*$\n  ~ no\\x1fwh\\x7fere\n  - no\\u001fwh\n`);
+    expect(lines).toContain('  FAIL ~ ^[^\\x1f]*ere[^\\x1f]*$');
+    expect(lines).toContain('  ok   ~ no\\x1fwh\\x7fere');
+    expect(lines).toContain('  ok   - no\\u001fwh');
+    expect(lines.find((line) => line.startsWith('FAIL'))).toMatch(/^FAIL -:3\s+ada! door /);
+    expect(code).toBe(1);
+  });
+
+  it('run --show and the transcript it keeps: the step line and what was shown under it hold each escape, and no control character', async () => {
+    const { lines, home } = await run(['--show', '-'], `${door}  + did you mean\n`);
+    const kept = readFileSync(join(home, 'runs', 'stdin.txt'), 'utf8').trimEnd().split('\n');
+    for (const shown of [lines, kept]) {
+      expect(shown[0]).toBe('ada! door no\\u001fwh\\u007fere');
+      expect(shown[1]).toMatch(/^ {2}\| No Game or Room "no\\u001fwh\\u007fere" here/);
+      expect(shown.filter((line) => CONTROL.test(line))).toEqual([]);
+    }
+    expect(lines.slice(0, kept.length)).toEqual(kept);
+  });
+
+  it('what another traveler is shown next counts too: FAIL at the line that reads it, which names that traveler, exit code 1', async () => {
+    const start = 'seed 7\ngames hub round-unprintable\nada> enter round-unprintable\nbo> enter {ada.room}\n';
+    const { code, lines } = await run(['-'], `${start}ada> nudge\n  - psst\n  bo + psst\n`);
+    expect(lines[0]).toMatch(/^FAIL -:7\s+bo \+ psst\s+bo was shown a control character.*psst\\u001fpsst"/);
+    expect(code).toBe(1);
+  });
+
+  it('a file in which nobody is shown one passes: the same door, named in letters', async () => {
+    const { code, lines } = await run(['-'], 'seed 7\ngames hub trivia\nada! door nowhere\n  ~ ^[^\\x1f]*nowhere[^\\x1f]*$\n');
+    expect(lines[0]).toMatch(/^ok\s+-\s+1 steps · 1 asserts$/);
+    expect(code).toBe(0);
+  });
+});

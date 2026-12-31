@@ -30,6 +30,12 @@ describe('threshold help, the tool card', () => {
     expect(run).toMatch(/ --show: .*step line.*shown/);
   });
 
+  it('says how a control character is printed, and on the line of run that a file fails for one', async () => {
+    const reply = await world().threshold('help');
+    expect(reply.lines.some((line) => /control character.*printed as its escape, \\u001f.*--json/.test(line))).toBe(true);
+    expect(reply.lines.find((line) => line.startsWith('  run '))).toMatch(/fails.*shown a control character/);
+  });
+
   it('says what the exit codes mean', async () => {
     const reply = await world().threshold('help');
     expect(reply.lines.some((line) => line.includes('0 accepted') && line.includes('1 refused') && line.includes('2 usage'))).toBe(true);
