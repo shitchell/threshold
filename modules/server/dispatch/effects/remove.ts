@@ -1,3 +1,4 @@
+import { called } from '../../../shared/ids';
 import type { EffectType } from '../apply';
 
 /**
@@ -8,7 +9,7 @@ import type { EffectType } from '../apply';
  */
 const remove: EffectType = ({ thing }, on) => {
   const removed = on.thing(thing);
-  if (removed === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { thing: String(thing) } };
+  if (removed === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { thing: called(thing) } };
   if (removed.kind === 'traveler') return { outcome: 'failed', reason: 'a-traveler', data: { thing: removed.name } };
   on.held.things.delete(removed.id);
   return { outcome: 'applied', reason: 'removed', data: { thing: removed.name } };

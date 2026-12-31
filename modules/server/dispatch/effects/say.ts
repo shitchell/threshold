@@ -1,3 +1,4 @@
+import { called } from '../../../shared/ids';
 import type { EffectType } from '../apply';
 
 /**
@@ -9,9 +10,9 @@ import type { EffectType } from '../apply';
 const say: EffectType = ({ text, to }, on) => {
   if (typeof text !== 'string') return { outcome: 'failed', reason: 'not-a-text', data: {} };
   const heard = to === undefined ? undefined : on.thing(to);
-  if (to !== undefined && heard === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { to: String(to) } };
+  if (to !== undefined && heard === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { to: called(to) } };
   const filled = text.replaceAll('{who}', on.names.who).replaceAll('{target}', on.names.target);
-  return { outcome: 'applied', reason: 'said', data: { text: filled }, ...(heard === undefined ? {} : { only: heard.id }) };
+  return { outcome: 'applied', reason: 'said', data: { text: filled }, ...(heard === undefined ? {} : { only: heard.name }) };
 };
 
 export default say;

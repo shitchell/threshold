@@ -1,3 +1,4 @@
+import { called } from '../../../shared/ids';
 import type { EffectType } from '../apply';
 
 /**
@@ -10,7 +11,7 @@ import type { EffectType } from '../apply';
 const add: EffectType = ({ to, metric, by }, on) => {
   const thing = on.thing(to);
   const { outcome, reason, ...moved } = on.metrics.add(on.held, thing, String(metric), by);
-  return { outcome, reason, data: { who: thing?.name ?? String(to), metric: String(metric), ...(typeof by === 'number' ? { by } : {}), ...moved } };
+  return { outcome, reason, data: { who: thing?.name ?? called(to), metric: String(metric), ...(typeof by === 'number' ? { by } : {}), ...moved } };
 };
 
 export default add;

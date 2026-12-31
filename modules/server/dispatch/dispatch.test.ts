@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { travelerId } from '../../shared/ids';
 import { loaded, world } from '../../../tests/support/in-process';
 import { catalogue } from '../boot';
 import { manualClock } from '../clock';
@@ -352,11 +353,11 @@ describe('intake and the unit', () => {
     act(ada, 'gain');
     expect(transactions() - before).toBe(2);
     expect(store.get(`room/${code}/state`)).toEqual({ pokes: 1, title: 'batch', notes: { ada: 'was here' } });
-    expect(store.get(`room/${code}/thing/ada`)).toMatchObject({ score: 2, coins: 1 });
+    expect(store.get(`room/${code}/thing/${travelerId('ada')}`)).toMatchObject({ score: 2, coins: 1 });
 
     act(ada, 'no');
     expect(transactions() - before).toBe(3);
-    expect(store.get(`room/${code}/thing/ada`)).toMatchObject({ score: 2 });
+    expect(store.get(`room/${code}/thing/${travelerId('ada')}`)).toMatchObject({ score: 2 });
   });
 
   it('a committed unit moves the Room’s rev by one, and a refused unit does not move it', () => {

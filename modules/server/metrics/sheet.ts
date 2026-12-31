@@ -113,7 +113,7 @@ export function made(sheet: Sheet, where: Entry['where']): Record<string, Value>
  */
 export function read(sheet: Sheet, carried: ReadonlyMap<string, Record<string, Value>>, row: Row, held = false): Row {
   if (row.kind !== 'traveler') return row;
-  const kept = carried.get(row.id) ?? {};
+  const kept = carried.get(row.name) ?? {};
   const values: Record<string, Value> = {};
   for (const entry of sheet.entries.values()) {
     if (entry.where !== 'traveler') continue;

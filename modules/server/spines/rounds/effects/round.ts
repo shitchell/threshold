@@ -1,6 +1,6 @@
 import type { EffectType } from '../../../dispatch/apply';
 import { renew } from '../../../metrics';
-import { cardId, type Flow } from '../flow';
+import type { Flow } from '../flow';
 
 /**
  * `round`: a new round begins — each metric that renews with the round is back at its start, the marks, the cards
@@ -10,7 +10,7 @@ import { cardId, type Flow } from '../flow';
 const round: EffectType = ({ round: raised, of }, on) => {
   const flow = on.held.flow.rounds as Flow;
   renew(on.sheet, on.held);
-  for (const card of flow.cards) on.held.things.delete(cardId(card));
+  for (const card of flow.cards) on.held.things.delete(card);
   for (const row of on.held.things.values()) delete row.marks;
   const { right: _right, table: _table, clock: _clock, poll: _poll, ...kept } = flow;
   on.held.flow.rounds = { ...kept, round: Number(raised), at: -1, cards: [], picks: {}, weights: {}, weighed: {}, done: [], out: [], looking: [], before: {}, answers: [], shown: 0 } satisfies Flow;

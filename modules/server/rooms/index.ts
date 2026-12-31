@@ -1,6 +1,6 @@
 import type { Act, Command } from '../../shared/commands';
 import type { Card, Warning } from '../../shared/wire/messages/card';
-import { joinCode } from '../../shared/ids';
+import { joinCode, travelerId } from '../../shared/ids';
 import type { Catalogue } from '../boot';
 import type { Clock } from '../clock';
 import { ConfigError, setting } from '../config';
@@ -206,7 +206,7 @@ export class Rooms {
   private warnings(traveler: Traveler, game: Loaded, room: Room | undefined): Warning[] {
     const metrics = this.sheetOf(game);
     const carried = new Map([[traveler.name, { ...made(metrics, 'traveler'), ...this.of(traveler).carried.get(traveler.name) }]]);
-    const kept = room?.things.get(traveler.name) ?? { id: traveler.name, kind: 'traveler', name: traveler.name, values: made(metrics, 'room') };
+    const kept = room?.things.get(travelerId(traveler.name)) ?? { id: travelerId(traveler.name), kind: 'traveler', name: traveler.name, values: made(metrics, 'room') };
     const row = read(metrics, carried, kept);
     return (game.def?.triggers ?? []).flatMap(({ raise, ...test }) => (meets(test, row) ? [{ raise, metric: test.metric, value: row.values[test.metric] ?? 0 }] : []));
   }
@@ -312,13 +312,13 @@ export class Rooms {
   private join(traveler: Traveler, room: Room, presence: Presence, tx: Transaction): () => void {
     const { hub } = this;
     const key = `traveler/${traveler.name}`;
-    const was = { rev: room.rev, seated: room.things.has(traveler.name), kept: tx.get(key), carried: hub.carried.get(traveler.name), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
+    const was = { rev: room.rev, seated: room.things.has(travelerId(traveler.name)), kept: tx.get(key), carried: hub.carried.get(traveler.name), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
     this.move(traveler, room, presence, tx);
     return () => {
       room.present.delete(traveler);
       room.carried.delete(traveler.name);
       if (was.carried !== undefined) hub.carried.set(traveler.name, was.carried);
-      if (!was.seated) room.things.delete(traveler.name);
+      if (!was.seated) room.things.delete(travelerId(traveler.name));
       room.rev = was.rev;
       hub.present.clear();
       for (const [each, how] of was.hub.present) hub.present.set(each, how);

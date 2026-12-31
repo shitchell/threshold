@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { travelerId } from '../../../shared/ids';
 import { match } from '../../../shared/commands';
 import { catalogue } from '../../boot';
 import { manualClock } from '../../clock';
@@ -55,7 +56,7 @@ function started(seed = 7, wrap: (host: Host) => Host = (host) => host) {
   const cardOf = (wording: string) => cards(cy).find((card) => card.name === wording)?.id ?? '';
   const offered = (who: Traveler) => rooms.commands(who).commands.find((command) => command.name === 'vote')?.slots[0]?.options?.map((option) => option.id);
   const told = (who: Traveler, unit: Unit) => project(room, own(who)).events(unit);
-  const value = (name: string, metric: string) => room.things.get(name)?.values[metric];
+  const value = (name: string, metric: string) => room.things.get(travelerId(name))?.values[metric];
   return { rooms, room, clock, act, ada, bo, cy, blocks, block, header, cards, cardOf, offered, told, value };
 }
 

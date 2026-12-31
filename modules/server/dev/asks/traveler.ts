@@ -1,3 +1,4 @@
+import { travelerId } from '../../../shared/ids';
 import type { Question } from '..';
 import { read } from '../../metrics';
 import { standing } from '../../rooms';
@@ -10,7 +11,7 @@ const traveler: Question = ({ name = '' }, { rooms }) => {
     return { refusal: { kind: 'no-such-traveler', word: name, known: live.flatMap((room) => [...room.present.keys()].map((each) => each.name)) } };
   }
   const scopes = live.flatMap((room) => {
-    const row = room.things.get(name);
+    const row = room.things.get(travelerId(name));
     const values = row === undefined || !room.carried.has(name) ? row?.values : read(room.sheet, room.carried, row, true).values;
     return values === undefined ? [] : [{ code: room.code, game: room.game.id, values }];
   });

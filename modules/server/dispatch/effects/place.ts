@@ -1,3 +1,4 @@
+import { called } from '../../../shared/ids';
 import type { EffectType } from '../apply';
 
 /**
@@ -8,7 +9,7 @@ import type { EffectType } from '../apply';
  */
 const place: EffectType = ({ thing, at }, on) => {
   const placed = on.thing(thing);
-  if (placed === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { thing: String(thing) } };
+  if (placed === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { thing: called(thing) } };
   if (typeof at !== 'string' || at === '') return { outcome: 'failed', reason: 'not-a-place', data: { thing: placed.name } };
   placed.at = at;
   return { outcome: 'applied', reason: 'placed', data: { thing: placed.name, at } };

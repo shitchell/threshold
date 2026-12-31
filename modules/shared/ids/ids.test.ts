@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { effectId, instanceId, joinCode, unitId } from './index';
+import { effectId, instanceId, joinCode, travelerId, travelerOf, unitId } from './index';
 
 it('two items of one type get apple-1 and apple-2', () => {
   const realm = new Map<string, number>();
@@ -39,4 +39,16 @@ it('a join code in use is not given again', () => {
 
 it('says so when every join code is in use', () => {
   expect(() => joinCode(() => 0, { has: () => true })).toThrow(/every join code is in use/);
+});
+
+it.each(['ada', 'A', 'troll', '8H', 'a b'])('the id of the thing the traveler %j is, is no name and not the name, and gives the name back', (name) => {
+  const id = travelerId(name);
+
+  expect(id).not.toBe(name);
+  expect(/\p{Cc}/u.test(id)).toBe(true);
+  expect(travelerOf(id)).toBe(name);
+});
+
+it.each(['A', 'troll', '8H', '', undefined])('the id %j, as a spine or a Game writes one, is the id of no traveler’s thing', (id) => {
+  expect(travelerOf(id)).toBeUndefined();
 });

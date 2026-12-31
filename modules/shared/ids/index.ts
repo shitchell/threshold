@@ -42,3 +42,26 @@ export function unitId(n: number): string {
 export function effectId(n: number, k: number): string {
   return `${unitId(n)}.${k}`;
 }
+
+/** What starts the id of every traveler's thing: a control character, which no name holds. An id that a spine writes does not begin with it, and one that a Game writes is taken not to. */
+const TRAVELER = '\u001f';
+
+/**
+ * The id of the thing a traveler is in a Room, from their name. An id that a spine or a Game writes — a poll's card
+ * `A`, a world's `troll` — is that thing's alone: in one Room no traveler and no thing share an id, whatever a
+ * traveler is called.
+ */
+export function travelerId(name: string): string {
+  return `${TRAVELER}${name}`;
+}
+
+/** The name of the traveler whose thing has this id; nothing, where it is the id of another thing or no id. */
+export function travelerOf(id: string | undefined): string | undefined {
+  return id?.startsWith(TRAVELER) ? id.slice(TRAVELER.length) : undefined;
+}
+
+/** What a line calls the thing of this id where the thing is not there to give its name: a traveler by their name, and any other thing by the id it was given. */
+export function called(id: unknown): string {
+  const given = String(id);
+  return travelerOf(given) ?? given;
+}

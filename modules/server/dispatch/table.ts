@@ -1,3 +1,4 @@
+import { travelerId } from '../../shared/ids';
 import type { Outcome } from '../../shared/view/blocks/result';
 import { made, read, type Carried, type Value } from '../metrics';
 import type { Room } from '../rooms';
@@ -29,10 +30,10 @@ export interface Asked {
 export interface Held {
   state: unknown;
   things: Map<string, Row>;
-  /** What each traveler who is here carries, by their id: their values of the metrics that live on the traveler. */
+  /** What each traveler who is here carries, by their name: their values of the metrics that live on the traveler. */
   carried: Carried;
   once: Set<string>;
-  /** The open question of each traveler who has one, by their id. */
+  /** The open question of each traveler who has one, by their name. */
   asked: Map<string, Asked>;
   /** How the Room ended, once it has. */
   outcome: Outcome | undefined;
@@ -48,17 +49,18 @@ export function holding(room: Room): Held {
 /**
  * A traveler takes a seat. Of the metrics they carry, each one the Game uses and they have none of is made, at its
  * start, in a record of its own: the one they came with is left as it was. From their first seat on the Room keeps a
- * thing for them, with each metric that lives in the Room at its start.
+ * thing for them, under the id made of their name, with each metric that lives in the Room at its start.
  */
 export function seat(room: Room, traveler: Traveler): void {
   room.carried.set(traveler.name, { ...made(room.sheet, 'traveler'), ...room.carried.get(traveler.name) });
-  if (room.things.has(traveler.name)) return;
-  room.things.set(traveler.name, { id: traveler.name, kind: 'traveler', name: traveler.name, values: made(room.sheet, 'room') });
+  const id = travelerId(traveler.name);
+  if (room.things.has(id)) return;
+  room.things.set(id, { id, kind: 'traveler', name: traveler.name, values: made(room.sheet, 'room') });
 }
 
 /** The ids of the things that are in the Room now: its travelers who play, in seat order, then every thing that is no traveler. */
 export function here(room: Room): string[] {
-  const playing = [...room.present].flatMap(([traveler, presence]) => (presence === 'playing' && room.things.has(traveler.name) ? [traveler.name] : []));
+  const playing = [...room.present].flatMap(([traveler, presence]) => (presence === 'playing' && room.things.has(travelerId(traveler.name)) ? [travelerId(traveler.name)] : []));
   return [...playing, ...[...room.things.values()].flatMap((row) => (row.kind === 'traveler' ? [] : [row.id]))];
 }
 

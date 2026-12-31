@@ -1,4 +1,5 @@
 import type { Command } from '../../../shared/commands';
+import { travelerId } from '../../../shared/ids';
 import type { Block } from '../../../shared/view';
 import { setting } from '../../config';
 import { players } from '../../dispatch/table';
@@ -8,7 +9,7 @@ import { milliseconds } from '../../rooms/settings';
 import type { Traveler } from '../../sessions';
 import answers from '../answers/rounds';
 import type { Effect, Raised, Spine } from '../index';
-import { answered, canPick, cardId, count, drawn, entry, fresh, inPlay, laid, of, open, ownCard, question, ranked, running, score, steps, weight, type Answered, type StepDef, type Table } from './flow';
+import { answered, canPick, count, drawn, entry, fresh, inPlay, laid, of, open, ownCard, question, ranked, running, score, steps, weight, type Answered, type StepDef, type Table } from './flow';
 
 const fx = (effect: string, given: Record<string, unknown> = {}): Effect => ({ ...given, effect });
 
@@ -57,15 +58,15 @@ function over(room: Room): boolean {
   const playing = inPlay(room);
   if (now.def.until !== undefined && holds(now.def.until, playing)) return true;
   const away = new Set([...room.away].map((traveler) => traveler.name));
-  const here = playing.filter((row) => !away.has(row.id));
-  if (now.def.kind === 'ask') return !here.some((row) => !answered(room, row.id, now.id));
+  const here = playing.filter((row) => !away.has(row.name));
+  if (now.def.kind === 'ask') return !here.some((row) => !answered(room, row.name, now.id));
   return now.def.kind === 'poll' && !here.some((row) => canPick(room, row, now.def));
 }
 
 /** How many of those who play the round have answered the step of this id, and how many they are. */
 function tally(room: Room, step: string): { answered: number; of: number } {
   const playing = inPlay(room);
-  return { answered: playing.filter((row) => answered(room, row.id, step)).length, of: playing.length };
+  return { answered: playing.filter((row) => answered(room, row.name, step)).length, of: playing.length };
 }
 
 /** Who picked the card that shows an answer, in the order the flow holds their picks. */
@@ -93,8 +94,8 @@ function table(room: Room): Table {
     ...(flow.answers.length === 0 ? {} : { answers: flow.answers.map((answer) => ({ ...answer, picks: pickers(room, answer), weight: votes(room, answer) })) }),
     ...(right === undefined ? {} : { right }),
     rows: players(room).map((row) => {
-      const cards = flow.picks[row.id] ?? [];
-      return { who: row.id, cards, ...(flow.right === undefined ? {} : { right: cards.includes(flow.right) }), gained: score(row) - (flow.before[row.id] ?? score(row)) };
+      const cards = flow.picks[row.name] ?? [];
+      return { who: row.name, cards, ...(flow.right === undefined ? {} : { right: cards.includes(flow.right) }), gained: score(row) - (flow.before[row.name] ?? score(row)) };
     }),
   };
 }
@@ -102,7 +103,7 @@ function table(room: Room): Table {
 /** What the effect `step` is given for the step at this place: its cards — a poll over an earlier `ask` step's answers has one for each, in a drawn order, unsigned — its table, and its clock where it has one. A reveal with no clock of its own holds one beat for each answer, and shows the first as it begins; one with a clock shows them all. */
 function beginning(room: Room, at: number, id: string, def: StepDef): Record<string, unknown> {
   const base = { at, step: id, kind: def.kind ?? 'bare', time: room.time() };
-  const waited = inPlay(room).flatMap((row) => named(room, row.id) ?? []);
+  const waited = inPlay(room).flatMap((row) => named(room, row.name) ?? []);
   const late = Math.max(0, ...waited.map((traveler) => room.allowance(traveler)));
   if (def.kind === 'reveal') {
     const answers = of(room).answers.length;
@@ -121,7 +122,7 @@ function beginning(room: Room, at: number, id: string, def: StepDef): Record<str
     from: typeof def.choices === 'string' ? def.choices : undefined,
     of: def.of,
     right: typeof right === 'number' ? letter(right) : undefined,
-    before: Object.fromEntries(players(room).map((row) => [row.id, score(row)])),
+    before: Object.fromEntries(players(room).map((row) => [row.name, score(row)])),
     lasts: duration(def.lasts),
     late,
   };
@@ -194,10 +195,9 @@ const rounds: Spine = {
     if (now.def.kind === 'ask') return [{ name: 'answer', who: input.who, data: { text: input.text, ask: now.id }, sealed: true }];
     const { right, answers: sealedSoFar } = of(room);
     const card = input.target;
-    const thing = card === undefined ? undefined : cardId(card);
-    if (right !== undefined) return [{ name: card === right ? 'right' : 'wrong', who: input.who, data: { target: thing, card, poll: now.id }, sealed: true }];
+    if (right !== undefined) return [{ name: card === right ? 'right' : 'wrong', who: input.who, data: { target: card, card, poll: now.id }, sealed: true }];
     const author = sealedSoFar.find((answer) => answer.card !== undefined && answer.card === card)?.who;
-    return [{ name: 'pick', who: input.who, data: { target: author ?? thing, amount: weighs(room, input.who, now.def), card, poll: now.id }, sealed: true }];
+    return [{ name: 'pick', who: input.who, data: { target: author === undefined ? card : travelerId(author), amount: weighs(room, input.who, now.def), card, poll: now.id }, sealed: true }];
   },
 
   own: (room, { name, who, data = {} }) => {
@@ -213,7 +213,7 @@ const rounds: Spine = {
     if (now.def.kind !== 'poll' || data.poll !== now.id) return [];
     const costs = plays(room, who) ? now.def.costs : undefined;
     const pick = fx('pick', { who: who.name, card: data.card, again: costs !== undefined, notOwn: now.def.notOwn === true, weight: weighs(room, who, now.def), ...(flow.right === undefined ? {} : { right: data.card === flow.right }) });
-    return [...(costs === undefined ? [] : [fx('add', { to: who.name, metric: costs, by: -1 })]), pick];
+    return [...(costs === undefined ? [] : [fx('add', { to: travelerId(who.name), metric: costs, by: -1 })]), pick];
   },
 
   /** What follows a batch. A step ends, too, when the Room gets its result while it runs: so a sealed step releases what it sealed. An answer that was sealed is followed by `answered`, which no step seals: the Room is told how many have answered, and no word of the answer. */

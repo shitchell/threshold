@@ -1,3 +1,4 @@
+import { travelerId, travelerOf } from '../../shared/ids';
 import type { Room } from '../rooms';
 import type { Raised } from '../spines';
 import type { About, Context } from './context';
@@ -42,19 +43,19 @@ function rulesOf(on: Record<string, unknown>, label: string, room: Room, name: s
 
 /** The rules that answer an action: those of what runs now in the spine's flow — a step's own `on` — and then the Game's `on` (ARCH 2, item 15). */
 function onRules(room: Room, name: string, about: About): Answer[] {
-  const running = room.spines.now(room, about.who).on;
+  const running = room.spines.now(room, travelerOf(about.who)).on;
   return [...(running === undefined ? [] : rulesOf(running.rules, running.label, room, name, about)), ...rulesOf(room.game.def?.on ?? {}, 'on', room, name, about)];
 }
 
 /** An action a spine raised, with what the Game's `on` adds to it. */
 export function ofSpine(room: Room, raised: Raised): Action {
-  const about = { who: raised.who?.name, target: text(raised.data?.target), choice: text(raised.data?.choice), amount: number(raised.data?.amount) };
+  const about = { who: raised.who === undefined ? undefined : travelerId(raised.who.name), target: text(raised.data?.target), choice: text(raised.data?.choice), amount: number(raised.data?.amount) };
   return { name: raised.name, about, raised, answers: onRules(room, raised.name, about) };
 }
 
 /** An action that an effect, a trigger or the Room itself raised, about things named by their ids, with what the Game's `on` adds to it. */
 export function ofIds(room: Room, name: string, given: { who?: unknown; target?: unknown; amount?: unknown }): Action {
   const about = { who: text(given.who), target: text(given.target), amount: number(given.amount) };
-  const who = [...room.present.keys()].find((traveler) => traveler.name === about.who);
+  const who = [...room.present.keys()].find((traveler) => traveler.name === travelerOf(about.who));
   return { name, about, raised: { name, ...(who === undefined ? {} : { who }), data: { target: about.target, amount: about.amount } }, answers: onRules(room, name, about) };
 }

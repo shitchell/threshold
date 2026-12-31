@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Command } from '../../shared/commands';
+import { travelerId } from '../../shared/ids';
 import type { Block } from '../../shared/view';
 import { setting } from '../config';
 import { question, told, type Hidden, type Recorded, type Unit } from '../dispatch';
@@ -36,7 +37,7 @@ const same = (one: Recorded) => (other: Recorded) => typeof one.data.metric === 
  * where it moved no traveler's — or its actor, whoever's value it moved.
  */
 function first(room: Room, { data, sealed }: Recorded): string | undefined {
-  const theirs = setting(room.node, 'sealedToldTo') === 'owner' && typeof data.who === 'string' && room.things.get(data.who)?.kind === 'traveler';
+  const theirs = setting(room.node, 'sealedToldTo') === 'owner' && typeof data.who === 'string' && room.things.has(travelerId(data.who));
   return theirs ? (data.who as string) : sealed;
 }
 
@@ -113,17 +114,17 @@ function readBy(room: Room, whose: Traveler | undefined): Room {
     before.set(who, was);
   }
   if (owned.length === 0 && before.size === 0) return room;
-  const kept = (id: string, values: Record<string, Value>, where: Entry['where']) => {
+  const kept = (name: string | undefined, values: Record<string, Value>, where: Entry['where']) => {
     const read = { ...values };
-    for (const [entry, stored] of before.get(id) ?? []) {
+    for (const [entry, stored] of (name === undefined ? undefined : before.get(name)) ?? []) {
       if (entry.where !== where) continue;
       if (!entry.made && stored === (entry.absent ?? entry.start)) delete read[entry.key];
       else read[entry.key] = stored;
     }
-    if (id !== whose?.name) for (const entry of owned) if (entry.where === where) delete read[entry.key];
+    if (name === undefined || name !== whose?.name) for (const entry of owned) if (entry.where === where) delete read[entry.key];
     return read;
   };
-  const things = new Map([...room.things].map(([id, row]) => [id, { ...row, values: kept(id, row.values, 'room') }] as const));
+  const things = new Map([...room.things].map(([id, row]) => [id, { ...row, values: kept(row.kind === 'traveler' ? row.name : undefined, row.values, 'room') }] as const));
   const carried = new Map([...room.carried].map(([id, record]) => [id, kept(id, record, 'traveler')] as const));
   return { ...room, things, carried };
 }

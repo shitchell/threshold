@@ -16,12 +16,12 @@ function applied(records: Recorded[]): Recorded[] {
 export function triggered(room: Room, log: Recorded[], reason: 'became-true' | 'true-on-entry'): Action[] {
   const raised: Action[] = [];
   for (const row of players(room)) {
-    const met = room.met.get(row.id) ?? new Set<number>();
-    room.met.set(row.id, met);
+    const met = room.met.get(row.name) ?? new Set<number>();
+    room.met.set(row.name, met);
     (room.game.def?.triggers ?? []).forEach(({ raise, ...test }, at) => {
       const now = meets(test, row);
       if (now && !met.has(at)) {
-        log.push({ effect: 'raise', rule: `triggers.${at}`, outcome: 'applied', reason, data: { action: raise, who: row.id } });
+        log.push({ effect: 'raise', rule: `triggers.${at}`, outcome: 'applied', reason, data: { action: raise, who: row.name } });
         raised.push(ofIds(room, raise, { who: row.id }));
       }
       if (now) met.add(at);
@@ -56,7 +56,7 @@ function resolving(room: Room): Action[] {
  */
 export function followOns(room: Room, cause: Action, ended: Recorded[], log: Recorded[], queue: readonly Action[]): Action[] {
   const done = applied(ended);
-  const raises = done.filter(({ effect }) => effect === 'raise').map(({ data }) => ofIds(room, String(data.action), data));
+  const raises = done.filter(({ effect }) => effect === 'raise').map(({ data, about }) => ofIds(room, String(data.action), { amount: data.amount, ...about }));
   const triggers = triggered(room, log, 'became-true');
   const reactions = room.spines.after(room, { action: cause.raised, applied: done.map(({ effect, data }) => ({ ...data, effect })) }).map((raised) => ofSpine(room, raised));
   return [...raises, ...triggers, ...reactions, ...(queue.some(({ ends }) => ends) ? [] : resolving(room))];

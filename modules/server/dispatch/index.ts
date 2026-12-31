@@ -1,3 +1,4 @@
+import { travelerOf } from '../../shared/ids';
 import { setting } from '../config';
 import type { Refusal, Room } from '../rooms';
 import type { Input, Raised } from '../spines';
@@ -108,7 +109,7 @@ export function intake(room: Room, input: Input, store: Store, ended: Waiting['e
 export function tick(room: Room, store: Store, world: Raised[] = []): Unit[] {
   const held = ticks.get(room) ?? 0;
   ticks.set(room, held + 1);
-  const seats = players(room).map((row) => row.id);
+  const seats = players(room).map((row) => row.name);
   const turn = (raised: Raised) => {
     const seat = seats.indexOf(raised.who?.name ?? '');
     return seat < 0 ? seats.length : (seat - (held % seats.length) + seats.length) % seats.length;
@@ -154,7 +155,7 @@ function run(room: Room, store: Store, world: Raised[]): Unit[] {
 function marked(action: Action, records: Recorded[]): Recorded[] {
   const { who } = action.about;
   if (action.raised.sealed !== true || who === undefined) return records;
-  const seal = (record: Recorded): Recorded => ({ ...record, sealed: who, ...(record.group === undefined ? {} : { group: record.group.map(seal) }) });
+  const seal = (record: Recorded): Recorded => ({ ...record, sealed: travelerOf(who) ?? who, ...(record.group === undefined ? {} : { group: record.group.map(seal) }) });
   return records.map(seal);
 }
 

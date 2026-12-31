@@ -1,3 +1,4 @@
+import { called } from '../../../shared/ids';
 import type { EffectType, Ground } from '../apply';
 import { filled } from '../fill';
 import type { Asked } from '../table';
@@ -22,13 +23,13 @@ function kept(question: unknown, names: Ground['names']): Asked | undefined {
  */
 const ask: EffectType = ({ who, question }, on) => {
   const asked = on.thing(who);
-  if (asked === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { who: String(who) } };
+  if (asked === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { who: called(who) } };
   if (asked.kind !== 'traveler') return { outcome: 'not-applicable', reason: 'not-a-traveler', data: { who: asked.name } };
   const open = kept(question, on.names);
   if (open === undefined) return { outcome: 'failed', reason: 'not-a-question', data: { who: asked.name } };
-  if (on.held.asked.has(asked.id)) return { outcome: 'failed', reason: 'already-asked', data: { who: asked.name } };
-  on.held.asked.set(asked.id, open);
-  return { outcome: 'applied', reason: 'asked', data: { who: asked.name, say: open.say }, only: asked.id };
+  if (on.held.asked.has(asked.name)) return { outcome: 'failed', reason: 'already-asked', data: { who: asked.name } };
+  on.held.asked.set(asked.name, open);
+  return { outcome: 'applied', reason: 'asked', data: { who: asked.name, say: open.say }, only: asked.name };
 };
 
 export default ask;

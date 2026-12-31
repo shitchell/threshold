@@ -1,5 +1,5 @@
 import type { EffectType } from '../../../dispatch/apply';
-import { cardId, type Flow } from '../flow';
+import type { Flow } from '../flow';
 
 /**
  * `pick`: a traveler picks a card of the running poll, by its letter, and the pick weighs what it is given: 1 where it is
@@ -14,7 +14,7 @@ const pick: EffectType = ({ who, card, right, again, notOwn, weight }, on) => {
   const flow = on.held.flow.rounds as Flow;
   const id = String(who);
   const letter = typeof card === 'string' && flow.cards.includes(card) ? card : undefined;
-  const thing = letter === undefined ? undefined : on.held.things.get(cardId(letter));
+  const thing = letter === undefined ? undefined : on.held.things.get(letter);
   const told = { who: id, card: String(card ?? '') };
   const failed = (reason: string) => ({ outcome: 'failed' as const, reason, data: told });
   if (letter === undefined || thing === undefined) return failed('no-such-card');

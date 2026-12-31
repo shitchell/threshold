@@ -60,12 +60,12 @@ describe('a follow-on runs after its cause, as a batch of its own', () => {
     expect((await as('bob')(`enter ${code} confirm`)).code).toBe(0);
   });
 
-  it('a table in `on` is read by the id, then the kind, of the thing the action happened to', async () => {
+  it('a table in `on` is read by the kind of the thing the action happened to, and a key that is a traveler’s name is no id of theirs: the entry `bob` answers no touch of the traveler bob', async () => {
     const { ada, as, code } = await chain();
     await as('bob')(`enter ${code} confirm`);
     const onBob = await ada('tag');
-    expect(onBob.lines.indexOf('bob flinches.')).toBeGreaterThanOrEqual(0);
-    expect(onBob.lines.indexOf('ada touches bob.')).toBeGreaterThan(onBob.lines.indexOf('bob flinches.'));
+    expect(onBob.lines).toContain('ada touches bob.');
+    expect(onBob.lines).not.toContain('bob flinches.');
     const onAda = await as('bob')('tag');
     expect(onAda.lines).toContain('bob touches ada.');
     expect(onAda.lines).not.toContain('bob flinches.');

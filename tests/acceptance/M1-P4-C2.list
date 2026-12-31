@@ -1,0 +1,20 @@
+# The Check lines of M1-P4-C2: the four clauses of the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# Clause (4), `gate chunk M1-P4-C2` exit 0, is a run and takes no test id; the result file holds what it printed, and what `threshold run tests/scenarios games` printed for clause (3).
+
+(1) a scenario file in which travelers called `A` and `B` play trivia beside its cards — an answer of `A` lands on the card, each traveler's `score` moves under their own name, and `@ A.score` reads the traveler's
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-named-as-cards.scn
+
+(2) a test at the place a rule reads a card finds it by its letter
+  modules/server/dispatch/context.test.ts > a card of a poll, as a rule reads it > has the id of its letter, and is the one thing of that id in a Room where travelers are called A and B
+  modules/server/dispatch/context.test.ts > a card of a poll, as a rule reads it > is another thing than the traveler called as it is lettered: who acts is the traveler, under an id that is no letter
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-card-by-letter.scn
+  modules/server/spines/rounds/cards.test.ts > a table of `on`, where the thing an action happened to is a card > is read by the id of the card, its letter, and then by its kind — beside a traveler called as a card is lettered
+
+(3) every `.scn` file that exists under `tests/scenarios/` and `games/` passes as it is — one that cannot stay as it is is named in the result with its reason
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-22.a-traveler-named-as-a-card.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-22.the-other-seat-is-a-card.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-23.names-their-own-answer.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/session.scn
+
+example: `threshold run tests/scenarios/rounds-named-as-cards.scn; echo $?` → `ok …`, `0`
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-named-as-cards.scn
