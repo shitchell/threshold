@@ -1,4 +1,5 @@
 import { travelerOf } from '../../shared/ids';
+import { heldIn, insideOf, inventoryOf, WORLD, type Instance } from '../items';
 import type { Room } from '../rooms';
 import type { Row } from './table';
 
@@ -38,7 +39,7 @@ export interface Seen {
 }
 
 /**
- * Everything a rule may read, frozen: the state it sees as a copy, the things it sees in seat order, and whom the
+ * Everything a rule may read, frozen: the state it sees as a copy, the things it sees in seat order and then the items that lie in the world, what each traveler carries as their `contents`, and whom the
  * action is about. A thing's `opponent` is a seat and never another kind of thing: of a traveler the next traveler in
  * seat order, and after the last the first. What the action does not carry reads as the thing `nothing`, as 0 or as ''. The id of `nothing` is the empty
  * text, the one id no thing of a Room has, so that an effect on it finds nobody.
@@ -48,14 +49,23 @@ export function context(room: Room, { state, rows }: Seen, about: About) {
   const basics = { ...lacking, health: 0, height: 0, score: 0, contents: frozen([]), is: () => false };
 
   const nothing: Thing = Object.freeze({ ...basics, id: '', kind: 'nothing', name: 'nothing', get opponent() { return nothing; } });
-  const things: Thing[] = rows.map((row, at) => Object.freeze({ ...basics, ...row.values, id: row.id, kind: row.kind, name: row.name, get opponent() { return other(at); } }));
+  /** An item as a rule reads it, and nothing more of it: its instance as `id`, its definition as `kind`, its name, its tags, and what it holds. */
+  const item = (instance: Instance): Thing => {
+    const definition = room.library.get(instance.type);
+    const tags = definition?.tags ?? [];
+    const contents = Object.freeze(heldIn(room.items, insideOf(instance.id)).map(item));
+    return Object.freeze({ ...basics, id: instance.id, kind: instance.type, name: definition?.name ?? instance.type, contents, is: (tag: string) => tags.includes(tag), get opponent() { return nothing; } });
+  };
+  const carried = new Map(rows.filter((row) => row.kind === 'traveler').map((row) => [row.id, Object.freeze(heldIn(room.items, inventoryOf(row.name)).map(item))] as const));
+  const lying = heldIn(room.items, WORLD).map(item);
+  const things: Thing[] = rows.map((row, at) => Object.freeze({ ...basics, ...row.values, id: row.id, kind: row.kind, name: row.name, contents: carried.get(row.id) ?? basics.contents, get opponent() { return other(at); } }));
   const seats = things.filter((each) => each.kind === 'traveler');
   /** The seat after the seat of the thing at this place: nothing, where it has no seat or its seat is the only one. */
   const other = (at: number): Thing => {
     const seat = seats.indexOf(things[at] as Thing);
     return seat < 0 || seats.length < 2 ? nothing : (seats[(seat + 1) % seats.length] as Thing);
   };
-  const thing = (id: string | undefined) => things.find((each) => each.id === id) ?? nothing;
+  const thing = (id: string | undefined) => [...things, ...lying, ...[...carried.values()].flat()].find((each) => each.id === id) ?? nothing;
   const flow = room.spines.now(room, travelerOf(about.who));
 
   return Object.freeze({
@@ -71,7 +81,7 @@ export function context(room: Room, { state, rows }: Seen, about: About) {
     left: flow.left,
     world: Object.freeze({
       travelers: Object.freeze(things.filter((each) => each.kind === 'traveler')),
-      things: (kind?: string) => (kind === undefined ? [...things] : things.filter((each) => each.id === kind || each.kind === kind)),
+      things: (kind?: string) => (kind === undefined ? [...things, ...lying] : [...things, ...lying].filter((each) => each.id === kind || each.kind === kind)),
     }),
   });
 }

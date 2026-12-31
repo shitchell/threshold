@@ -185,7 +185,7 @@ function alone({ refusal, records }: Batched, action: Action): Recorded[] {
  */
 function unit(room: Room, parts: Part[], store: Store): Unit[] {
   return store.transaction((tx) => {
-    const holds = () => ({ state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) });
+    const holds = () => ({ state: room.state, things: room.things, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) });
     const before = holds();
     const reads = sight(room);
     const twice = setting(room.node, 'strictRules');

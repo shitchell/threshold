@@ -1,0 +1,11 @@
+# Travelers called as an item and as an instance (G-07): the word names the thing that lies there, and each holds what they took.
+seed 7
+games hub armoury
+apple> enter armoury
+apple-1> enter {apple.room}
+apple> grab apple
+  @ apple.inventory has apple-1
+  @ apple-1.inventory lacks apple-1
+apple-1> grab lantern
+  @ apple-1.inventory has lantern-1
+  @ apple.inventory lacks lantern-1

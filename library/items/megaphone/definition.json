@@ -1,0 +1,7 @@
+{
+  "name": "megaphone",
+  "tags": ["loud"],
+  "dimensions": [0.35, 0.22, 0.22],
+  "mass": 1.4,
+  "material": "plastic"
+}

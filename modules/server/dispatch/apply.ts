@@ -1,4 +1,5 @@
 import { existsSync, readdirSync } from 'node:fs';
+import type { Mover } from '../items';
 import type { Metrics, Sheet } from '../metrics';
 import { failed, type Recorded } from './records';
 import type { Held, Row } from './table';
@@ -12,6 +13,8 @@ export interface Ground {
   /** The Game's metrics: what renews with a round is read from it. */
   readonly sheet: Sheet;
   readonly metrics: Metrics;
+  /** How an item changes hands here: the one place that moves one. */
+  readonly items: Mover;
   /** The Game's state as it declared it: what a patch is checked against. */
   readonly declared: unknown;
   /** The ids of the things in the Room now. */
@@ -41,8 +44,8 @@ export type EffectType = (given: Given, on: Applying) => Omit<Recorded, 'effect'
 
 const spines = new URL('../spines/', import.meta.url);
 
-/** The folders that hold effect types: the contract's effects here, and under each spine the effects that are its own, which only it returns. */
-const folders = [new URL('./effects/', import.meta.url), ...readdirSync(spines).sort().map((spine) => new URL(`${spine}/effects/`, spines)).filter((folder) => existsSync(folder))];
+/** The folders that hold effect types: the contract's effects here, the effects of the stock commands of what a traveler holds, and under each spine the effects that are its own, which only it returns. */
+const folders = [new URL('./effects/', import.meta.url), new URL('../items/effects/', import.meta.url), ...readdirSync(spines).sort().map((spine) => new URL(`${spine}/effects/`, spines)).filter((folder) => existsSync(folder))];
 
 /** Every effect type, found by its file: adding one adds a file there and edits none. */
 const types = new Map<string, EffectType>();

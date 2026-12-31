@@ -1,0 +1,9 @@
+{
+  "name": "apple",
+  "tags": ["fruit"],
+  "implies": { "fruit": ["food"] },
+  "affordances": [{ "verb": "consume", "confers": { "vitality": 20 } }],
+  "dimensions": [0.08, 0.08, 0.08],
+  "mass": 0.18,
+  "material": "plant"
+}

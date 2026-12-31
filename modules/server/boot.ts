@@ -1,7 +1,9 @@
-import { basename, join, relative } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ConfigError } from './config';
 import { diagnosticList, type DiagnosticList } from './diagnostics';
+import { readItems, type Definition } from './items';
+import { declared as itemSettings } from './items/settings';
 import { gameFolder, gameFolders, loadAll, stopsBoot, type Loaded, type LoaderSettings } from './loader';
 import { nearest } from './loader/nearest';
 import { host, type Host } from './spines';
@@ -15,6 +17,8 @@ export interface Catalogue {
   /** The spines of each loaded Game whose spines all have a server half, by the Game's id. */
   hosts: Map<string, Host>;
   diagnostics: DiagnosticList;
+  /** The library's item definitions, by id. */
+  items: Map<string, Definition>;
 }
 
 /**
@@ -64,11 +68,13 @@ export function once(named: string[]): string[] {
   return folders;
 }
 
-/** Loads the Games a server is started with, each accepted or refused by itself, and finds the spines of each. */
-export async function catalogue(which: Which, settings: LoaderSettings): Promise<Catalogue> {
+/** Loads the Games a server is started with, each accepted or refused by itself, finds the spines of each, and reads the items of the library folder the setting `library` names. */
+export async function catalogue(which: Which, settings: LoaderSettings & { library?: string }): Promise<Catalogue> {
   const diagnostics = diagnosticList();
   const named = once([...folders('games', which.games, '--games'), ...fixtureFolders(which.fixtures ?? [], process.cwd())]);
   const games = await loadAll(named, settings, diagnostics);
+  const items = readItems(resolve(root, settings.library ?? itemSettings.library.default));
+  diagnostics.add(...items.diagnostics);
   if (stopsBoot(games, settings)) {
     const refused = games.filter((game) => !game.accepted).map((game) => game.id);
     throw new ConfigError(`refusedGameStopsBoot is on, and ${refused.join(', ')} did not load: threshold check says why`);
@@ -78,5 +84,5 @@ export async function catalogue(which: Which, settings: LoaderSettings): Promise
     const hosted = game.accepted ? await host(game) : undefined;
     if (hosted !== undefined) hosts.set(game.id, hosted);
   }
-  return { games, hosts, diagnostics };
+  return { games, hosts, diagnostics, items: items.definitions };
 }

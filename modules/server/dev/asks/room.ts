@@ -1,4 +1,5 @@
 import { travelerId } from '../../../shared/ids';
+import { heldIn, shown, WORLD } from '../../items';
 import { read } from '../../metrics';
 import { standing, status, type Room } from '../../rooms';
 import type { Question } from '..';
@@ -6,7 +7,7 @@ import type { Question } from '..';
 /**
  * A Room as it is held: its code and Game, its count of committed units, how it stands and, once it has resolved, its
  * outcome; and each traveler in it with what the Room keeps for them — their values, where they are, their marks — and
- * the values they carry that its Game uses, as the Game reads them. Of a Room that has ended: everyone who had a seat in it.
+ * the values they carry that its Game uses, as the Game reads them; and the items that lie in its world. Of a Room that has ended: everyone who had a seat in it.
  */
 export function roomTruth(room: Room, seed: number, ended = false) {
   const kept = (id: string) => {
@@ -23,15 +24,19 @@ export function roomTruth(room: Room, seed: number, ended = false) {
     status: status(room),
     seed,
     travelers: ended ? gone : here,
+    world: heldIn(room.items, WORLD).map((each) => shown(room.library, each)),
     ...(room.outcome === undefined ? {} : { outcome: room.outcome }),
     ...(ended ? { ended: true } : {}),
   };
 }
 
-/** `room`: one Room, by its join code: the live one, or else the latest that ended with that code. */
+/** `room`: one Room, by its join code: the live one — with every item instance of the Realm and the one container each is in — or else the latest that ended with that code. */
 const room: Question = ({ code = '' }, { rooms, seed, gone }) => {
   const live = rooms.byCode(code);
-  if (live !== undefined) return { data: roomTruth(live, seed) };
+  if (live !== undefined) {
+    const realmItems = rooms.all().flatMap((each) => [...each.items.instances.values()].map((instance) => ({ ...shown(each.library, instance), in: instance.in, room: each.code })));
+    return { data: { ...roomTruth(live, seed), realmItems } };
+  }
   const ended = [...gone].reverse().find((each) => each.code === code.toUpperCase());
   if (ended !== undefined) return { data: roomTruth(ended, seed, true) };
   return { refusal: { kind: 'no-such-room', word: code, known: rooms.all().map((each) => `${each.code} ${each.game.id}`) } };

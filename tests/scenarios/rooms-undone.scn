@@ -7,7 +7,8 @@ bo! enter circle                    # the second of two brings the lobby to its 
   + all of it was undone
   @ room.game = hub                 # bo is in the hub, as he was
 ada> look
-  - bo
+  - · bo                            # he is not among those here
+  - : bo                            # nor the first of them, nor watching
   cannot start
   @ room.status = lobby             # and play has not begun
   @ room.rev = 2

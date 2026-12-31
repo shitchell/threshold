@@ -60,8 +60,8 @@ changes no other paragraph. Until then the id is `—`.
 - negative: modules/server/surfaces/surfaces.test.ts > through the real server > a companion is welcomed as one, is told what happens as it happens and is refused at intake; after its takeover the old primary is told, and refused
 
 **the inventory is shown in every Game** · M1-25
-- positive: —
-- negative: —
+- positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-inventory.scn
+- negative: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-inventory-empty.scn
 
 **zero means zero** · M1-20
 - positive: modules/server/metrics/bounded.test.ts > zero means zero

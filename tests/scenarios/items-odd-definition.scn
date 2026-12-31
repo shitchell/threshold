@@ -1,0 +1,9 @@
+# A definition with a key and a verb the server does not know loads, with one warning (ARCH 4.6, v0:P11): the item is real all the same.
+seed 7
+games hub oddments
+set library=tests/fixtures/library/odd
+ada> enter oddments
+  + 2 server notices                # the hub's own, as in items-inventory.scn, and one for the verb juggle
+ada> grab whistle
+  + whistle-1
+  @ ada.inventory has whistle-1
