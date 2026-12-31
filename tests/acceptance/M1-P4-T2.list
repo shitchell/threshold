@@ -1,0 +1,37 @@
+# The Check lines of M1-P4-T2: the "done when" clauses and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# The tests of modules/text/run.test.ts call `threshold run` in this process, on a server of its own; those of tests/processes/run.test.ts call bin/threshold as a process. The tests under (4) that do not name --show stood before this chunk and pass unchanged.
+# The clause "`gate chunk M1-P4-T2` exit 0, with this list holding these lines and their test ids" is a gate run and takes no test id: the result file holds what it printed.
+
+(1) `threshold run --show <file>` prints each step line of the file and under it what its sender was shown, for a file that passes
+  modules/text/run.test.ts > threshold run --show: each step line of a file, and under it what its sender was shown, above its ok or FAIL > a file that passes: its step lines in their order, under each what its sender was shown and each assertion with how it ended, then ok and the summary, exit code 0
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run --show tests/scenarios/sealed-score.scn: each step line of the file, under each what its sender was shown, then its ok line, exit code 0
+  modules/text/run.test.ts > threshold run --show: each step line of a file, and under it what its sender was shown, above its ok or FAIL > several files: each is shown above its own ok or FAIL
+  tests/processes/run.test.ts > threshold run --keep, one file after another in one home, through real processes and a real socket > run --keep --until 4 --show wrong.scn: the step lines as far as line 4, under each what its sender was shown, above the kept line, exit code 0
+
+(2) for one that fails
+  modules/text/run.test.ts > threshold run --show: each step line of a file, and under it what its sender was shown, above its ok or FAIL > a file that fails: above its FAIL line stands what its transcript holds, line for line, as far as the assertion that failed, exit code 1
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run --show of a file marked ws that holds in one process and not through real processes: what is shown is the play that failed, exit code 1
+
+(3) and for one with no assertion (which still exits 1)
+  modules/text/run.test.ts > threshold run --show: each step line of a file, and under it what its sender was shown, above its ok or FAIL > a file with no assertion is played to be shown, and still fails for having none: exit code 1
+  modules/text/run.test.ts > threshold run --show: each step line of a file, and under it what its sender was shown, above its ok or FAIL > a file with no assertion and a step that does not go as written: FAIL at that step, under which stands what was shown for it, exit code 1
+  modules/text/run.test.ts > threshold run --show: each step line of a file, and under it what its sender was shown, above its ok or FAIL > several files: each is shown above its own ok or FAIL
+
+(4) a run without the flag prints what it prints today, and every exit code is as it was
+  modules/text/run.test.ts > threshold run --show: each step line of a file, and under it what its sender was shown, above its ok or FAIL > without --show a file with no assertion is not played: its FAIL and the summary and no more, and no transcript is written
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a file whose assertions hold: ok with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a file with no assertion: FAIL, and exit code 1
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a false assertion: FAIL wrong.scn:5, what ada was shown, the path of the transcript and the --keep --until command, exit code 1
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > --ws plays only the files marked ws: another is skipped, and a run in which none passed exits 1
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > no file: usage, exit code 2, and nothing is played
+  modules/text/run.test.ts > each kind of line, typed: threshold run - > every kind of line, where each holds: ok, 7 steps · 17 asserts, exit code 0
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/scenarios/: ok for each file with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/fixtures/scn/differs.scn, marked ws, on a Game that is not the same in a server process: every assertion holds both times, and it fails at the line whose transcript differs, exit code 1
+  tests/processes/run.test.ts > threshold record, then run --keep, through real processes and a real socket > run --keep --until 4 wrong.scn: the server is left up where line 4 ended, and a command by hand goes on from there
+
+(5) `threshold help` names the flag and stays inside its 40 lines
+  modules/text/help.test.ts > threshold help, the tool card > names --show on the line of run, and says what it prints
+  modules/text/help.test.ts > threshold help, the tool card > is at most 40 lines, and its exit code is 0
+
+example: `threshold run --show tests/scenarios/sealed-score.scn; echo $?` → each step line of the file, under each the lines its sender was shown, then the `ok …` line and `0`
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run --show tests/scenarios/sealed-score.scn: each step line of the file, under each what its sender was shown, then its ok line, exit code 0

@@ -23,6 +23,13 @@ describe('threshold help, the tool card', () => {
     expect(reply.lines.length).toBeGreaterThan(subcommands.length);
   });
 
+  it('names --show on the line of run, and says what it prints', async () => {
+    const reply = await world().threshold('help');
+    const run = reply.lines.find((line) => line.startsWith('  run ')) ?? '';
+    expect(run.split('   ')[0]).toContain('[--show]');
+    expect(run).toMatch(/ --show: .*step line.*shown/);
+  });
+
   it('says what the exit codes mean', async () => {
     const reply = await world().threshold('help');
     expect(reply.lines.some((line) => line.includes('0 accepted') && line.includes('1 refused') && line.includes('2 usage'))).toBe(true);

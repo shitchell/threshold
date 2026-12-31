@@ -21,6 +21,8 @@ export interface How {
   onlyWs?: boolean | undefined;
   /** Played once, through real processes, as far as the line `until`, on a server that is left up for the home. */
   keep?: { until: number } | undefined;
+  /** Its transcript is printed above its other lines, and a file with no assertion is played to give one. */
+  show?: boolean | undefined;
 }
 
 /** How one scenario file went. */
@@ -35,20 +37,22 @@ export interface Ran {
 
 /**
  * Runs one scenario file, named `name` in what is printed: in one process, and then, where it is marked `ws`, through
- * real processes, whose transcript must be the same line for line. A file with no assertion fails without being played.
+ * real processes, whose transcript must be the same line for line. A file with no assertion fails, and is played only
+ * to be shown. Where it is shown, the transcript of the last play made of it stands above its other lines.
  */
 export async function runFile(name: string, text: string, how: How): Promise<Ran> {
   const none = { asserts: 0, printed: [] };
-  const fail = (line: number | undefined, what: string, more: string[] = [], counted: Pick<Ran, 'asserts' | 'printed'> = none): Ran => ({
-    verdict: 'FAIL',
-    lines: [`FAIL ${name}${line === undefined ? '' : `:${line}`}      ${what}`, ...more],
-    ...counted,
-  });
+  /** The transcript to show: of the last play made, where the file is shown. */
+  let shown: string[] = [];
+  const said = (verdict: Ran['verdict'], lines: string[], counted: Pick<Ran, 'asserts' | 'printed'>): Ran => ({ verdict, lines: [...shown, ...lines], ...counted });
+  const fail = (line: number | undefined, what: string, more: string[] = [], counted: Pick<Ran, 'asserts' | 'printed'> = none): Ran =>
+    said('FAIL', [`FAIL ${name}${line === undefined ? '' : `:${line}`}      ${what}`, ...more], counted);
+  const unasserted = 'it has no assertion: a file with none fails — add at least one under a command';
 
   const scenario = parse(text);
   if ('refused' in scenario) return fail(scenario.line, scenario.refused);
   if (how.onlyWs && !scenario.ws) return { verdict: 'skipped', lines: [`skip ${name}    it is not marked ws`], ...none };
-  if (scenario.asserts === 0 && how.keep === undefined) return fail(undefined, 'it has no assertion: a file with none fails — add at least one under a command');
+  if (scenario.asserts === 0 && how.keep === undefined && !how.show) return fail(undefined, unasserted);
   try {
     configure({ settings: written(scenario) });
   } catch (error) {
@@ -60,6 +64,7 @@ export async function runFile(name: string, text: string, how: How): Promise<Ran
     mkdirSync(join(how.home, 'runs'), { recursive: true });
     const file = join(how.home, 'runs', `${stem}.txt`);
     writeFileSync(file, `${played.transcript.join('\n')}\n`);
+    if (how.show) shown = played.transcript;
     return file;
   };
   const again = (line: number) => (how.path === undefined ? 'save it as a file, and then threshold run --keep --until <line> <file>' : `threshold run --keep --until ${line} ${how.path}`);
@@ -92,7 +97,7 @@ export async function runFile(name: string, text: string, how: How): Promise<Ran
       const ran = failed(kept.played, kept.played.failure, file);
       return { ...ran, lines: [...ran.lines, `     ${up}`] };
     }
-    return { verdict: 'kept', lines: [`kept ${name}    ${kept.played.steps} steps · ${kept.played.asserts} asserts · ${up}`], ...counted(kept.played) };
+    return said('kept', [`kept ${name}    ${kept.played.steps} steps · ${kept.played.asserts} asserts · ${up}`], counted(kept.played));
   }
 
   const one = await through(() => inOneProcess(scenario));
@@ -100,8 +105,9 @@ export async function runFile(name: string, text: string, how: How): Promise<Ran
   const { played } = one;
   const file = transcript(how.stem, played);
   if (played.failure !== undefined) return failed(played, played.failure, file);
+  if (scenario.asserts === 0) return fail(undefined, unasserted, [], counted(played));
   const ok = `ok   ${name}    ${played.steps} steps · ${played.asserts} asserts`;
-  if (!scenario.ws || !how.processes) return { verdict: 'ok', lines: [ok], ...counted(played) };
+  if (!scenario.ws || !how.processes) return said('ok', [ok], counted(played));
 
   const home = mkdtempSync(join(tmpdir(), 'threshold-run-ws-'));
   try {
@@ -111,7 +117,7 @@ export async function runFile(name: string, text: string, how: How): Promise<Ran
     const realFile = transcript(`${how.stem}.ws`, real);
     if (real.failure !== undefined) return failed(real, real.failure, realFile, 'through real processes: ');
     const at = differ(real.transcript, played.transcript);
-    if (at === undefined) return { verdict: 'ok', lines: [`${ok} · the same transcript through real processes`], ...counted(played) };
+    if (at === undefined) return said('ok', [`${ok} · the same transcript through real processes`], counted(played));
     const line = real.from[at] ?? played.from[at] ?? 1;
     return fail(
       line,

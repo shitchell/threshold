@@ -166,3 +166,62 @@ describe('each kind of line, typed: threshold run -', () => {
     expect(reply.code).toBe(1);
   });
 });
+
+/** The lines that stand at the margin: each step line of a transcript, and after them the lines of `run` itself. */
+const margin = (lines: string[]) => lines.filter((line) => !line.startsWith(' '));
+
+describe('threshold run --show: each step line of a file, and under it what its sender was shown, above its ok or FAIL', () => {
+  it('a file that passes: its step lines in their order, under each what its sender was shown and each assertion with how it ended, then ok and the summary, exit code 0', async () => {
+    const { code, lines } = await run(['--show', '-'], every);
+    const steps = ['ada> enter poke', 'bo> enter {ada.room}', 'ada> poke', 'ada> poke', 'ada! overspend', 'advance 20s', 'restart'];
+    expect(margin(lines)).toEqual([...steps, expect.stringMatching(/^ok\s+-\s+7 steps · 17 asserts$/), expect.stringMatching(/^1 file · 1 passed · 0 failed · 0 skipped · 17 asserts · /)]);
+    expect(lines.filter((_line, at) => steps.includes(lines[at - 1] ?? '')).filter((line) => !line.startsWith('  | '))).toEqual([]);
+    expect(lines.slice(lines.lastIndexOf('ada> poke')).slice(0, 2)).toEqual(['ada> poke', '  | score 1 → 2']);
+    expect(lines[lines.indexOf('ada! overspend') + 1]).toMatch(/^ {2}\| No coins left/);
+    expect(lines).toContain('  ok   + score 1 → 2');
+    expect(lines.filter((line) => /^ {2}bo \| .*ada: score 1 → 2/.test(line))).toHaveLength(1);
+    expect(code).toBe(0);
+  });
+
+  it('a file that fails: above its FAIL line stands what its transcript holds, line for line, as far as the assertion that failed, exit code 1', async () => {
+    const { code, lines, home } = await run(['--show', 'tests/fixtures/scn/wrong.scn']);
+    const at = lines.findIndex((line) => /^FAIL wrong\.scn:5\s+\+ score 0 → 2\s+but ada was shown: "score 0 → 1"/.test(line));
+    expect(lines.slice(0, at)).toEqual(readFileSync(join(home, 'runs', 'wrong.txt'), 'utf8').trimEnd().split('\n'));
+    expect(lines.slice(lines.indexOf('ada> poke')).slice(0, 2)).toEqual(['ada> poke', '  | score 0 → 1']);
+    expect(lines[at - 1]).toBe('  FAIL + score 0 → 2');
+    expect(margin(lines)).toEqual(['ada> enter poke', 'ada> poke', lines[at], expect.stringMatching(/^1 file · 0 passed · 1 failed · 0 skipped/)]);
+    expect(lines[at + 1]).toMatch(/^\s+transcript \S+ \(\d+ lines\) · reproduce: threshold run --keep --until 5 /);
+    expect(code).toBe(1);
+  });
+
+  it('a file with no assertion is played to be shown, and still fails for having none: exit code 1', async () => {
+    const { code, lines } = await run(['--show', 'tests/fixtures/scn/no-assert.scn']);
+    expect(margin(lines)).toEqual(['ada> enter poke', 'ada> poke', expect.stringMatching(/^FAIL no-assert\.scn\s.*no assertion/), expect.stringMatching(/^1 file · 0 passed · 1 failed · 0 skipped · 0 asserts · /)]);
+    expect(lines.slice(lines.indexOf('ada> poke')).slice(0, 2)).toEqual(['ada> poke', '  | score 0 → 1']);
+    expect(code).toBe(1);
+  });
+
+  it('a file with no assertion and a step that does not go as written: FAIL at that step, under which stands what was shown for it, exit code 1', async () => {
+    const { code, lines } = await run(['--show', '-'], `${start}ada> overspend\nada> poke\n`);
+    expect(margin(lines)).toEqual(['ada> enter poke', 'ada> overspend', expect.stringMatching(/^FAIL -:3\s+ada> overspend\s+was refused: "No coins left/), expect.stringMatching(/^1 file · 0 passed · 1 failed/)]);
+    expect(lines[lines.indexOf('ada> overspend') + 1]).toMatch(/^ {2}\| No coins left/);
+    expect(code).toBe(1);
+  });
+
+  it('several files: each is shown above its own ok or FAIL', async () => {
+    const { code, lines, home } = await run(['--show', 'tests/fixtures/scn/no-assert.scn', 'tests/scenarios/restart-forgets.scn']);
+    const [none, ok] = [lines.findIndex((line) => line.startsWith('FAIL no-assert.scn')), lines.findIndex((line) => /^ok\s+restart-forgets\.scn/.test(line))];
+    expect(margin(lines.slice(0, none))).toEqual(['ada> enter poke', 'ada> poke']);
+    expect(margin(lines.slice(none + 1, ok))).toEqual(['ada> enter poke', 'ada> poke', 'restart', 'ada> enter poke']);
+    expect(lines.slice(none + 1, ok)).toEqual(readFileSync(join(home, 'runs', 'restart-forgets.txt'), 'utf8').trimEnd().split('\n'));
+    expect(lines.slice(ok + 1)).toEqual([expect.stringMatching(/^2 files · 1 passed · 1 failed · 0 skipped/)]);
+    expect(code).toBe(1);
+  });
+
+  it('without --show a file with no assertion is not played: its FAIL and the summary and no more, and no transcript is written', async () => {
+    const { code, lines, home } = await run(['tests/fixtures/scn/no-assert.scn']);
+    expect(lines).toEqual([expect.stringMatching(/^FAIL no-assert\.scn\s.*no assertion/), expect.stringMatching(/^1 file · 0 passed · 1 failed · 0 skipped · 0 asserts · median 0 lines per command$/)]);
+    expect(existsSync(join(home, 'runs'))).toBe(false);
+    expect(code).toBe(1);
+  });
+});

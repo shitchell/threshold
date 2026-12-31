@@ -4,7 +4,7 @@ import { UsageError, count, parse, type Io } from '../io';
 import { runFile, type Ran } from '../scenario';
 
 export const card =
-  'run [--ws] [--keep [--until N]] <file.scn | folder | -> …   play each scenario file on a server of its own and say ok, or FAIL file:line with what was shown. A file is plain lines: seed 7 · games a b · set name=value · units bo imperial (what the surface of bo asks for) · ws (also through real processes, with the same transcript); ada> command (must be accepted) · ada! command (must be refused) · ada:companion! command and ada:companion> takeover (sent from a companion surface of the session of ada, held open to the end of the file) · stage! command (sent from a stage of the Room of the last sender) · advance 20s · restart; and under one of them + text · - text · ~ regex · bo + text (what bo is shown next: bo has sent a command before) · can <command> · cannot <command> · @ ada.score = 2 (also != > < has lacks). A # that starts a line or follows a space starts a note, and \\# writes a #. A file with no assertion fails. --ws: only the files marked ws. --keep: one file, as far as line N, through real processes on a new server that is left up for this home, in place of the one that was up';
+  'run [--ws] [--show] [--keep [--until N]] <file.scn | folder | -> …   play each scenario file on a server of its own and say ok, or FAIL file:line with what was shown. A file is plain lines: seed 7 · games a b · set name=value · units bo imperial (what the surface of bo asks for) · ws (also through real processes, with the same transcript); ada> command (must be accepted) · ada! command (must be refused) · ada:companion! command and ada:companion> takeover (sent from a companion surface of the session of ada, held open to the end of the file) · stage! command (sent from a stage of the Room of the last sender) · advance 20s · restart; and under one of them + text · - text · ~ regex · bo + text (what bo is shown next: bo has sent a command before) · can <command> · cannot <command> · @ ada.score = 2 (also != > < has lacks). A # that starts a line or follows a space starts a note, and \\# writes a #. A file with no assertion fails. --ws: only the files marked ws. --keep: one file, as far as line N, through real processes on a new server that is left up for this home, in place of the one that was up. --show: above the ok or FAIL of a file, each step line of it and under it what its sender was shown, with each assertion and how it ended — a file with no assertion is played for it, and still fails';
 
 /** What was typed, where the file named is `-`. */
 async function typed(input: NodeJS.ReadableStream | undefined): Promise<string> {
@@ -20,7 +20,7 @@ interface Found {
 }
 
 export default async function (args: string[], io: Io): Promise<number> {
-  const { options, switches, rest } = parse(args, { options: ['--until'], switches: ['--keep', '--ws'] });
+  const { options, switches, rest } = parse(args, { options: ['--until'], switches: ['--keep', '--show', '--ws'] });
   const usage = new UsageError(`threshold ${card.split('   ')[0]} — --until goes with --keep, and --keep takes one file`);
   const keep = switches.has('--keep');
   if (rest.length === 0 || (options['--until'] !== undefined && !keep) || (keep && (rest.length !== 1 || switches.has('--ws')))) throw usage;
@@ -60,6 +60,7 @@ export default async function (args: string[], io: Io): Promise<number> {
       processes: true,
       onlyWs: switches.has('--ws'),
       keep: keep ? { until } : undefined,
+      show: switches.has('--show'),
     });
     for (const line of result.lines) io.out(line);
     ran.push(result);
