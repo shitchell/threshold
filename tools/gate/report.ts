@@ -6,7 +6,7 @@ import { join } from 'node:path';
  * The report of one run of `gate chunk` or `gate phase`: a file of that run's own, in the folder `gate` of the
  * caller's home — of the temporary folder, where the caller names no home. Its first line names it, with the pid of the run and the load; each line the run writes follows as
  * it is written; its last line is `exit <n>`. A call that was cut off, or that outlived the call that made it, is read
- * there, and `gate wait` waits on it.
+ * there, and `gate wait` waits on it. `bite` keeps the report of each of its calls so, in the folder `bite`.
  */
 
 /** The load of the machine over the last minute, as the first line and the aggregate line give it. */

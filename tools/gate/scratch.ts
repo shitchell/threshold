@@ -155,3 +155,19 @@ export function call(
     child.stdin.end(options.input ?? '');
   });
 }
+
+/** A reply of `bite`: its first line, which names its report, apart from what it printed after it. */
+export interface Bitten extends Printed {
+  first: string;
+}
+
+/**
+ * One real call of `bite` against the tree at `root`, in a home of its own where `env` names none, so that its report
+ * is written there and not in the temporary folder the call is given. `lines` and `out` are what it printed after its
+ * first line.
+ */
+export async function biteCall(args: string[], options: { root: string; env?: Record<string, string | undefined> }): Promise<Bitten> {
+  const { code, lines, out } = await call('bite', args, { root: options.root, env: { THRESHOLD_HOME: emptyFolder(), ...options.env } });
+  const first = out[0] ?? '';
+  return { code, first, lines: lines.filter((line) => line !== first), out: out.slice(1) };
+}

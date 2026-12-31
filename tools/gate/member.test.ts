@@ -2,7 +2,7 @@ import { chmodSync, cpSync, existsSync, readFileSync, symlinkSync, writeFileSync
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { call, committedTree, emptyFolder, git, removeFolders, type Printed } from './scratch';
+import { biteCall, call, committedTree, emptyFolder, git, removeFolders, type Printed } from './scratch';
 
 const repository = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -114,7 +114,7 @@ const reddened = once(async () => {
 
 /** One cycle of `bite` whose check is `gate member C1`: the break is a type error in the one source file of the fixture tree. */
 const bitten = once(() =>
-  call('bite', ['C1 types', '--in', 'src/double.ts', '--replace', 'n * 2', "'two'", '--by', `"${join(repository, 'bin/gate')}" member C1`], { root: committedTree(packaged) }),
+  biteCall(['C1 types', '--in', 'src/double.ts', '--replace', 'n * 2', "'two'", '--by', `"${join(repository, 'bin/gate')}" member C1`], { root: committedTree(packaged) }),
 );
 
 const misuses: [given: string, args: string[]][] = [
@@ -339,10 +339,17 @@ describe('gate member', () => {
       expect([ran.C1.code, ran.C2.code, ran.C4.code, ran.C5.code]).toEqual([1, 1, 1, 1]);
     }, 120_000);
 
-    it("gives bite a check that goes red under the break and green without it: --by 'gate member C1' records the cycle, and its red line is the last line that member printed, the failure under its own line", async () => {
+    it("gives bite a check that goes red under the break and green without it: --by 'gate member C1' records the cycle, and its red line is the last line that member printed, the failure under its own line; before it come what the member printed in the red run and with the break put back", async () => {
       const bite = await bitten();
-      expect(bite.out).toHaveLength(1);
-      expect(bite.out[0]).toMatch(/^broken → red:\s+→ src\/double\.ts\(\d+,\d+\): error TS2322: .*   rerun: pnpm typecheck · restored → green, file identical · recorded in /);
+      const failure = String.raw`\s+→ src\/double\.ts\(\d+,\d+\): error TS2322: .*   rerun: pnpm typecheck`;
+      expect(bite.out).toEqual([
+        'the red run, its last lines:',
+        expect.stringMatching(/^  C1 types  FAIL  /),
+        expect.stringMatching(new RegExp(`^  ${failure}$`)),
+        'the run with the break put back, its last lines:',
+        expect.stringMatching(/^  C1 types  pass  /),
+        expect.stringMatching(new RegExp(`^broken → red:${failure} · restored → green, file identical · recorded in `)),
+      ]);
       expect(bite.code).toBe(0);
     }, 120_000);
   });

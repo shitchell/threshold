@@ -1,7 +1,7 @@
 import { chmodSync, existsSync, mkdirSync, readdirSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, committedTree, emptyFolder, git, removeFolders, type Reply } from '../gate/scratch';
+import { biteCall, committedTree, emptyFolder, git, removeFolders, type Reply } from '../gate/scratch';
 
 const spec = (body: string): string => `import { expect, it } from 'vitest';\n${body}\n`;
 
@@ -57,7 +57,7 @@ async function bite(args: string[], how: { uncommitted?: Record<string, string>;
   }
   const temporary = emptyFolder();
   const before = git(root, 'status', '--porcelain');
-  const reply = await call('bite', args, { root: join(root, how.from ?? ''), env: { GATE_ROOT: root, TMPDIR: temporary } });
+  const reply = await biteCall(args, { root: join(root, how.from ?? ''), env: { GATE_ROOT: root, TMPDIR: temporary } });
   return { reply, before, after: git(root, 'status', '--porcelain'), left: readdirSync(temporary).filter((name) => !name.startsWith('tsx-')), root };
 }
 
