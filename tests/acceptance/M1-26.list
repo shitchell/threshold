@@ -9,6 +9,10 @@
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-names-both.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-not-a-target.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-aim-at-self.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-shattered.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-queued-twice.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-26.the-letter-of-a-shattered-card.scn
+  modules/shared/commands/commands.test.ts > a slot knows what a blow took out of it, and refuses it by name > its letter, its words and its marked id are refused as gone, each with the act a client may send for the server to say why: none is the card or the traveler that starts so
   modules/server/items/use.test.ts > a shot at a card of glass, in trivia > is in the log of its Room as the verb's spend and then a strike, each applied
   modules/server/items/use.test.ts > a shot at a card of glass, in trivia > takes the card out of the poll in the whole view of who shot and of the other, and leaves the other cards
   modules/server/items/use.test.ts > a use that is refused spends nothing > an apple in the lobby of trivia, where nothing gives it a meaning, is still a block of the whole view of who carries it

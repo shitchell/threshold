@@ -6,7 +6,7 @@ import type { Store, Transaction } from '../store';
 import { ofSpine, type Action } from './action';
 import { batch, gate, seen, sight, type Batched } from './batch';
 import type { Seen } from './context';
-import { followOns, triggered } from './follow';
+import { due, followOns, triggered, type Queued } from './follow';
 import { decider, failed, type Recorded } from './records';
 import { players } from './table';
 
@@ -175,7 +175,7 @@ function alone({ refusal, records }: Batched, action: Action): Recorded[] {
  * One unit, in one store transaction. First each of its actions in order: an input through the gate and each action
  * it raises as a batch of its own — or, of an entry, the joining — judged by what the Room's `judge` lets its rules
  * read: the Room as it is, or as it was when the unit began. Then every follow-on those cause, first come first
- * served, each a batch of its own against the Room as it then is. A follow-on that fails is undone alone. An action
+ * served, each a batch of its own against the Room as it then is — a use that an effect queued is taken through its chain only then, and one that is refused runs no batch. A follow-on that fails is undone alone. An action
  * that is refused is undone alone too, with what it queued — and with the Room's own action that raised it, where that
  * is a `start` or a `rematch` — and whatever else the unit holds stands. One follow-on
  * more than `followOnBudget` refuses the whole unit: then the Room is as it was before the unit, who entered is where
@@ -185,12 +185,12 @@ function alone({ refusal, records }: Batched, action: Action): Recorded[] {
  */
 function unit(room: Room, parts: Part[], store: Store): Unit[] {
   return store.transaction((tx) => {
-    const holds = () => ({ state: room.state, things: room.things, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) });
+    const holds = () => ({ state: room.state, things: room.things, broken: room.broken, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) });
     const before = holds();
     const reads = sight(room);
     const twice = setting(room.node, 'strictRules');
     const runs: Run[] = parts.map((part) => ({ part, records: [], impure: [], ran: 0, shown: 0, releases: false }));
-    const queue: { action: Action; own: Run }[] = [];
+    const queue: { action: Queued; own: Run }[] = [];
     const unjoins: (() => void)[] = [];
     const follow = (own: Run, cause: Action, ended: Recorded[]) => {
       const waiting = queue.map(({ action }) => action);
@@ -236,7 +236,13 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
         runaway = true;
         break;
       }
-      const { action, own } = next;
+      const { own } = next;
+      const turn = due(room, next.action);
+      if ('failed' in turn) {
+        own.records.push(turn.failed);
+        continue;
+      }
+      const { action } = turn;
       const ended = batch(room, action, { seen: seen(room), twice });
       own.ran += 1;
       own.impure.push(...ended.impure);

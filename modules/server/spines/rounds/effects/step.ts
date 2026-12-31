@@ -5,7 +5,7 @@ type Card = { id: string; name: string; by?: string };
 
 /**
  * `step`: a step of the round begins, or after the last round none does. A poll lays out its cards as things of the
- * Room, each under the id of its letter and made of the poll's material; where they are the answers of an `ask` step,
+ * Room, each under the id of its letter and made of the poll's material, and those of the poll before are gone, with what was known of any a blow broke; where they are the answers of an `ask` step,
  * `from` is that step's id and each of its answers keeps its card, and no other answer of the round has one; no pick
  * of the poll has a weight yet. A reveal takes the table it shows, and how many of the answers it shows as it begins. A step with a clock says so as data: the
  * Room starts the clock once this unit is kept, so a unit that is undone leaves the clocks as they ran.
@@ -16,7 +16,10 @@ const step: EffectType = ({ at, step: id, kind, cards, from, of, right, table, s
   const { clock: _clock, poll: _poll, ...kept } = flow;
   const next: Flow = { ...kept, at: Number(at), done: [], looking: [], shown: Number(shown ?? 0) };
   if (kind === 'poll') {
-    for (const card of flow.cards) on.held.things.delete(card);
+    for (const card of flow.cards) {
+      on.held.things.delete(card);
+      on.held.broken.delete(card);
+    }
     const laid = cards as Card[];
     for (const card of laid) on.held.things.set(card.id, { id: card.id, kind: 'card', name: card.name, values: {}, ...(typeof of === 'string' ? { of } : {}) });
     next.cards = laid.map((card) => card.id);

@@ -1,0 +1,21 @@
+# A use that `fx.use` queues is a follow-on (ARCH 4.3): the chain of ARCH 4.6 — `refuse`, the trial, `once` — is run as its turn comes, on the Room as it is then. The range's `feast` queues two uses of one item in one act: the first uses the apple up, and the second finds no apple to use — it is refused as her own would be, the act stands, and the meaning is had once.
+seed 7
+games hub range
+ada> enter range
+ada> grab apple-1
+ada> feast apple
+  + ada feels 20 better for the apple.
+  + You cannot use apple-1 here.    # the second use, as its turn came: she carries no such apple
+  ~ ^(?![^]*better for the apple[^]*better for the apple)
+  @ ada.inventory lacks apple-1
+bo> enter {ada.room}
+bo> grab apple-2
+bo> grab apple-3
+bo> feast apple-2                   # once a Room, for each traveler: his first use has the meaning, and his second finds the apple gone before it finds the meaning spent
+  + bo feels 20 better for the apple.
+  + You cannot use apple-2 here.
+  @ bo.inventory has apple-3
+bo> feast apple-3                   # both uses of a second apple are refused as spent, the second as its turn comes: the apple is kept
+  + One apple is enough for bo.
+  ~ ^(?![^]*better for the apple)
+  @ bo.inventory has apple-3

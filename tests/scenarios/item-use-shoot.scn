@@ -15,13 +15,19 @@ ada> shoot pistol B
   + shatters                        # the line of library/materials/glass
   + loaded 6 → 5
   cannot guess B
-  cannot shoot pistol Saturn        # the card is no target any more
+  cannot shoot pistol B             # the card is no target any more: its letter is no shot at bo, whose name begins so
+  cannot shoot pistol Saturn
   can shoot pistol C
 bo + shatters                       # the whole Room is told
 bo> look
   cannot guess B
 bo! guess B
+  + no card B                       # what a blow took out is refused by name
   @ bo.guesses = 1
+ada! shoot pistol B                 # by its letter, and by its words: in the server's words, as a marked id is
+  + B is no target for shoot
+ada! shoot pistol saturn
+  + B is no target for shoot
 ada! shoot pistol bo                # a traveler where vitality is `na`: a blow does nothing there
   + cannot shoot pistol
 ada> shoot pistol C
@@ -32,4 +38,6 @@ ada> guess D                        # nobody can still pick: the step ends, with
 advance 5s
 ada> look
   + ROUND 2 of 5
-  can shoot pistol B                # a new round lays new cards
+  can guess B                       # a new round lays new cards
+ada> shoot pistol B                 # and the letter is the new card's
+  + shatters

@@ -6,8 +6,8 @@ export type { Both };
 /** One thing a slot can be filled with. Its id is what an act carries; its name and its letter are other ways to type it. */
 export type Option = { id: string; name?: string; letter?: string };
 
-/** One slot of a command: its options, or only how many there are; a text slot has neither. One that is `optional` may be left out. Its `own` are the sender's own among what the slot knows: each is named as an option is, and is not theirs to take. */
-export type Slot = { slot: 'item' | 'target' | 'choice' | 'text'; options?: Option[]; own?: Option[]; count?: number; optional?: true };
+/** One slot of a command: its options, or only how many there are; a text slot has neither. One that is `optional` may be left out. Its `own` are the sender's own among what the slot knows: each is named as an option is, and is not theirs to take. Its `gone` are what it held until a blow took them out: each is still named as an option is, and is there for nobody to take. */
+export type Slot = { slot: 'item' | 'target' | 'choice' | 'text'; options?: Option[]; own?: Option[]; gone?: Option[]; count?: number; optional?: true };
 
 /** A command possible now. Its label is what is shown and typed; its name is what an act carries. */
 export type Command = { name: string; label: string; slots: Slot[] };
@@ -20,13 +20,15 @@ export type Refusal =
   | { kind: 'unknown'; word: string; expected: 'command' | Slot['slot']; nearest?: string }
   | { kind: 'ambiguous'; word: string; candidates: Option[] }
   | { kind: 'own'; word: string; option: Option }
+  /** `act` is what the line would send were the thing still there, where the rest of the line fits: a client may send it, for the server to refuse in its own words. */
+  | { kind: 'gone'; word: string; option: Option; act?: Act }
   | { kind: 'both'; word: string; travelers: Option[]; things: Option[] }
   | { kind: 'missing'; command: Command; slot: Slot['slot'] }
   | { kind: 'extra'; command: Command; words: string };
 
 export type Match = { act: Act } | { refusal: Refusal };
 
-const kinds: Record<Refusal['kind'], true> = { unknown: true, ambiguous: true, own: true, both: true, missing: true, extra: true };
+const kinds: Record<Refusal['kind'], true> = { unknown: true, ambiguous: true, own: true, gone: true, both: true, missing: true, extra: true };
 
 /** Every kind of refusal `match` can give: the pieces of this module that need words. */
 export const refusals = Object.keys(kinds);
@@ -89,21 +91,32 @@ function byMark(options: Option[], phrase: string): Option[] {
   return phrase.startsWith(marks.thing) ? outrightly(options.filter((option) => !isTraveler(option)), rest) : [];
 }
 
-type Named = { options: Option[] } | { own: Option } | { travelers: Option[]; things: Option[] };
+type Named = { options: Option[] } | { own: Option } | { gone: Option } | { travelers: Option[]; things: Option[] };
 
 /**
  * What a phrase names: the options its mark names; with no mark, or one that names none, the options by the strongest
  * way that names any — or one of the sender's own. Where it names outright both a traveler and another thing, `both`
  * says which is meant, or that neither is. Their own is named outright or not at all, after any option the phrase
- * names outright and before any that only starts so.
+ * names outright and before any that only starts so. What is gone is named outright or not at all, among the things
+ * that are options: the strongest way that names any of them names it where it names none that is here — so its
+ * letter is never how another option starts — and it is then the thing the phrase names, for `both` too.
  */
-function named(options: Option[], phrase: string, own: Option[], both: Both): Named {
-  const byTheirMark = byMark(options, phrase);
-  if (byTheirMark.length > 0) return { options: byTheirMark };
+function named(options: Option[], phrase: string, { own = [], gone = [] }: Pick<Slot, 'own' | 'gone'>, both: Both): Named {
+  /** Of what a way named, the options that are here — or, where it named none of them, the first that is gone. */
+  const known = (found: Option[]): Named | undefined => {
+    const here = found.filter((option) => !gone.includes(option));
+    return here.length > 0 ? { options: here } : found[0] === undefined ? undefined : { gone: found[0] };
+  };
+  const byTheirMark = known(byMark([...options, ...gone], phrase));
+  if (byTheirMark !== undefined) return byTheirMark;
   const travelers = outrightly(options.filter(isTraveler), phrase);
-  const things = outrightly(options.filter((option) => !isTraveler(option)), phrase);
-  if (travelers.length > 0 && things.length > 0) return both === 'refused' ? { travelers, things } : { options: both === 'thing' ? things : travelers };
-  if (travelers.length + things.length > 0) return { options: [...travelers, ...things] };
+  const thing = known(outrightly([...options.filter((option) => !isTraveler(option)), ...gone], phrase));
+  if (travelers.length > 0 && thing !== undefined) {
+    if (both === 'refused') return { travelers, things: 'gone' in thing ? [thing.gone] : 'options' in thing ? thing.options : [] };
+    return both === 'thing' ? thing : { options: travelers };
+  }
+  if (travelers.length > 0) return { options: travelers };
+  if (thing !== undefined) return thing;
   const theirs = byMark(own, phrase)[0] ?? own.find((option) => outright.some((way) => way(option, phrase)));
   return theirs === undefined ? { options: options.filter((option) => starts(option, phrase)) } : { own: theirs };
 }
@@ -138,7 +151,8 @@ type Filled = { act: Act } | Refused;
 /**
  * A typed line against the commands possible now: the longest label that starts the line, then that command's slots in
  * order. A slot takes the longest run of words that names any of its options — by id, by name, by letter, then by
- * prefix — and a run that names one of the sender's own is refused as theirs. A word with a mark in front names one
+ * prefix — and a run that names one of the sender's own is refused as theirs, and one that names what a blow took out
+ * of the slot as gone. A word with a mark in front names one
  * sort alone: `@ada` the traveler, `%ada` the thing. With none, a run that names both a traveler and another thing is
  * taken as `both` says — the setting `wordNamingBoth`, as the command list was sent with it. A slot that may be left
  * out is passed over where the line ends before it. Several commands may carry one label (a verb, once per item): the first that the
@@ -173,9 +187,13 @@ export function match(line: string, commands: Command[], both: Both = declared.w
     const only = slot.options[0];
     const without = slot.slot === 'item' && oneItem && only !== undefined ? fill(command, index + 1, position, { ...act, item: only.id }) : undefined;
     for (let length = words.length - position; length > 0; length -= 1) {
-      const found = named(slot.options, typed.slice(position, position + length).join(' '), slot.own ?? [], both);
+      const found = named(slot.options, typed.slice(position, position + length).join(' '), slot, both);
       const run = rest(position).split(/\s+/).slice(0, length).join(' ');
       if ('own' in found) return { refusal: { kind: 'own', word: run, option: found.own }, reached: position };
+      if ('gone' in found) {
+        const sent = fill(command, index + 1, position + length, { ...act, [slot.slot]: found.gone.id });
+        return { refusal: { kind: 'gone', word: run, option: found.gone, ...('act' in sent ? { act: sent.act } : {}) }, reached: position };
+      }
       if ('travelers' in found) return { refusal: { kind: 'both', word: run, ...found }, reached: position };
       const [option] = found.options;
       if (option === undefined) continue;

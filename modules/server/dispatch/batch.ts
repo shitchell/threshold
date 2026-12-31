@@ -130,24 +130,25 @@ const any = (records: Recorded[]): boolean => records.some(({ outcome, group }) 
  * tried alone and rolled back: where an effect of it fails the use is refused for that, and where none would apply it
  * is refused as the chain says — and so nothing is spent. Otherwise the use is one batch: the verb's mechanics, then the meaning.
  */
-function using(room: Room, traveler: Traveler, use: Use, target: string | undefined, read: Seen): { actions: Action[] } | { refusal: Refusal } {
+function using(room: Room, traveler: Traveler, use: Use, target: string | undefined, read: Seen): { action: Action } | { refusal: Refusal } {
   const chained = chain(room, traveler, use, target, read);
   if ('refusal' in chained) return chained;
-  const before = { state: room.state, things: room.things, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow };
+  const before = { state: room.state, things: room.things, broken: room.broken, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow };
   try {
     const { refusal, records } = batch(room, chained.trial, { seen: read, twice: false });
     if (refusal !== undefined) return { refusal };
-    return any(records) ? { actions: [chained.action] } : { refusal: chained.otherwise };
+    return any(records) ? { action: chained.action } : { refusal: chained.otherwise };
   } finally {
     Object.assign(room, before);
   }
 }
 
 /**
- * The use an effect `use` queued: the traveler of that name uses the item they carry, by the verb named or the first
- * it affords, as if they had chosen to — the action of its batch, or why it is refused.
+ * The use an effect `use` queued, as its turn comes: the traveler of that name uses the item, by the verb named or the
+ * first it affords, as if they chose to now — the action of its batch, through the chain on the Room as it is, or why
+ * it is refused: one who carries the item no longer has no such use.
  */
-export function used(room: Room, name: string, item: string, verb: string | undefined): { actions: Action[] } | { refusal: Refusal } {
+export function used(room: Room, name: string, item: string, verb: string | undefined): { action: Action } | { refusal: Refusal } {
   const traveler = [...room.present.keys()].find((each) => each.name === name);
   const use = usesOf(room, name).find(({ instance, affordance }) => instance.id === item && (verb === undefined || affordance.verb === verb));
   if (traveler === undefined || use === undefined) return { refusal: { kind: 'cant-use', verb: verb ?? 'use', item } };
@@ -167,7 +168,11 @@ export function gate(room: Room, input: Input, read: Seen): { actions: Action[] 
   const stock = stockAction(room, input);
   if (stock !== undefined) return { actions: [stock] };
   const use = useOf(room, input);
-  if (use !== undefined) return 'refusal' in use ? use : acts(room, input.who) ? using(room, input.who, use, input.target, read) : { refusal: { kind: 'no-such-command' } };
+  if (use !== undefined) {
+    if ('refusal' in use) return use;
+    const through = acts(room, input.who) ? using(room, input.who, use, input.target, read) : { refusal: { kind: 'no-such-command' } };
+    return 'refusal' in through ? through : { actions: [through.action] };
+  }
   const action = actionOf(room, input.name);
   if (action === undefined || !acts(room, input.who)) return { refusal: { kind: 'no-such-command' } };
   const about = { who: travelerId(input.who.name), target: input.target, choice: input.choice };
@@ -231,7 +236,7 @@ export function batch(room: Room, action: Action, { seen: read, twice }: Judging
  * is part of the batch that causes it. Nothing interleaves with a unit, so the Room is what it was before.
  */
 export function dryRun(room: Room, input: Input): Refusal | undefined {
-  const before = { state: room.state, things: room.things, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow };
+  const before = { state: room.state, things: room.things, broken: room.broken, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow };
   const reads = sight(room);
   try {
     const gated = gate(room, input, reads());
@@ -261,18 +266,31 @@ function unaimed(room: Room, traveler: Traveler, name: string, options: { id: st
   return first ?? { kind: 'not-now', command: name };
 }
 
+/** What rules would read of a Room now were what a blow broke still in it: each broken thing as it was, after the things that are here. */
+function unbroken(room: Room): Seen {
+  const now = seen(room);
+  return { ...now, rows: [...now.rows, ...[...room.broken.values()].map((row) => read(room.sheet, room.carried, row))] };
+}
+
+/** A slot of targets: its options, and as its `gone` what the same declaration names of what a blow broke — read over the Room with the broken put back — that is not here again. */
+function aimedAt(room: Room, options: { id: string; name: string }[], declared: (read: Seen) => { id: string; name: string }[]): Command['slots'][number] {
+  const gone = room.broken.size === 0 ? [] : declared(unbroken(room)).filter(({ id }) => room.broken.has(id) && !room.things.has(id) && !room.items.instances.has(id));
+  return { slot: 'target', options, ...(gone.length === 0 ? {} : { gone }) };
+}
+
 /**
  * The Game's actions as commands, each by its key and, where it declares a target, with its legal targets as the options of one slot, for a traveler who plays in a Room that has not ended and whom no spine holds out: listed
  * where its dry run is accepted, and otherwise hidden, with why it would be refused. After them the item commands: what they carry crossed with what each use would do now — a verb, the item, and where the use takes an aim its legal
- * targets — listed where the dry run of the use applies an effect.
+ * targets — listed where the dry run of the use applies an effect. A slot of targets knows what a blow took out of it: a legal target until it broke, named as an option is and refused by name.
  */
 export function actions(room: Room, traveler: Traveler): { listed: Command[]; hidden: Hidden[] } {
   const listed: Command[] = [];
   const hidden: Hidden[] = [];
   if (!acts(room, traveler)) return { listed, hidden };
   for (const [name, action] of Object.entries(room.game.def?.actions ?? {})) {
-    const options = action.target === undefined ? undefined : targets(action.target, context(room, seen(room), { who: travelerId(traveler.name) }));
-    const command: Command = { name, label: name, slots: options === undefined ? [] : [{ slot: 'target', options }] };
+    const legal = (read: Seen) => targets(action.target, context(room, read, { who: travelerId(traveler.name) }));
+    const options = action.target === undefined ? undefined : legal(seen(room));
+    const command: Command = { name, label: name, slots: options === undefined ? [] : [aimedAt(room, options, legal)] };
     const reason = options === undefined ? dryRun(room, { name, who: traveler }) : (unaimed(room, traveler, name, options));
     if (reason === undefined) listed.push(command);
     else hidden.push({ ...command, reason });
@@ -281,7 +299,7 @@ export function actions(room: Room, traveler: Traveler): { listed: Command[]; hi
     const { instance, definition, affordance } = use;
     const options = aim(room, seen(room), traveler, use);
     const item = { slot: 'item' as const, options: [{ id: instance.id, name: definition.name }] };
-    const command: Command = { name: affordance.verb, label: affordance.verb, slots: options === undefined ? [item] : [item, { slot: 'target', options }] };
+    const command: Command = { name: affordance.verb, label: affordance.verb, slots: options === undefined ? [item] : [item, aimedAt(room, options, (read) => aim(room, read, traveler, use) ?? [])] };
     const reason = options === undefined ? dryRun(room, { name: affordance.verb, who: traveler, item: instance.id }) : unaimed(room, traveler, affordance.verb, options, instance.id);
     if (reason === undefined) listed.push(command);
     else hidden.push({ ...command, reason });

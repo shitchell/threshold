@@ -7,6 +7,8 @@ export default game({
     grab: { target: c => c.world.things().filter(thing => thing.kind !== 'traveler'), do: c => [fx.must(fx.take(c.who, c.target))] },
     // The Room has a traveler use what they carry, as if they had chosen to.
     feed: { target: c => c.who.contents, do: c => [fx.cue('fed'), fx.use(c.who, c.target)] },
+    // The Room has a traveler use one thing twice in one act: each use is judged as its turn comes.
+    feast: { target: c => c.who.contents, do: c => [fx.use(c.who, c.target), fx.use(c.who, c.target)] },
   },
   interpret: {
     // `also`: the unasked meaning — a blow — and then the Game's own line; of a traveler it says nothing, and unasked a blow does nothing to one here.

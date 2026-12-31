@@ -27,10 +27,12 @@ export interface Asked {
   yes: unknown[];
 }
 
-/** Everything a batch may change: the Room's state, its things, what each traveler here carries, the items it holds, the marks of what has applied once, the open questions, how the Room ended, and its spines' flow. */
+/** Everything a batch may change: the Room's state, its things, what a blow broke of them, what each traveler here carries, the items it holds, the marks of what has applied once, the open questions, how the Room ended, and its spines' flow. */
 export interface Held {
   state: unknown;
   things: Map<string, Row>;
+  /** What a blow took out of the Room, by id, each as it was: a thing of the Room, or an item that lay in its world, as the thing a rule read it as. It is known until the things it lay among are laid anew. */
+  broken: Map<string, Row>;
   /** What each traveler who is here carries, by their name: their values of the metrics that live on the traveler. */
   carried: Carried;
   /** The items the Room holds: what lies in its world, and what each traveler who is here holds. */
@@ -46,7 +48,7 @@ export interface Held {
 
 /** A copy of everything a batch may change, for the batch to apply its effects on. */
 export function holding(room: Room): Held {
-  return structuredClone({ state: room.state, things: room.things, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow });
+  return structuredClone({ state: room.state, things: room.things, broken: room.broken, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow });
 }
 
 /**
