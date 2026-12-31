@@ -339,7 +339,7 @@ describe('project: one function decides what each surface is told', () => {
     const offered = project(room, { ...own(ada), role: 'companion' }).commands(possible);
     expect(offered.commands.map((command) => command.name)).toEqual(['takeover']);
     expect(offered.hidden?.map((command) => [command.name, command.reason.kind])).toEqual(possible().commands.map((command) => [command.name, 'not-primary']));
-    expect(project(room, stage).commands(possible)).toEqual({ type: 'commands', rev: room.rev, commands: [] });
+    expect(project(room, stage).commands(possible)).toEqual({ type: 'commands', rev: room.rev, wordNamingBoth: 'refused', commands: [] });
   });
 });
 
@@ -458,6 +458,20 @@ describe('through the real server', () => {
     expect((await screen.request(act)).done).toMatchObject({ accepted: false, reason: { kind: 'not-primary', surface: 'stage' } });
     expect((await screen.request((seq) => ({ type: 'takeover', seq }))).done.accepted).toBe(false);
     expect((await threshold('do', '--as', 'ada', 'poke')).lines).toContain('score 1 → 2');
+  });
+
+  it('every command list says how a word that names both a traveler and a thing is taken — the setting wordNamingBoth, as it is at the Room: to a primary, to a companion, to a stage, and in what look --json prints', async () => {
+    for (const [settings, value] of [[{}, 'refused'], [{ wordNamingBoth: 'thing' }, 'thing'], [{ wordNamingBoth: 'traveler' }, 'traveler']] as const) {
+      const { connect: open, threshold } = world({ games: ['hub'], fixtures: ['surfaces'], settings });
+      const primary = await connect(open(), { name: 'ada', surface: { kind: 'text', role: 'primary' } });
+      const companion = await connect(open(), { session: primary.welcome.session, name: 'ada', surface: { kind: 'text', role: 'companion' } });
+      const entered = await threshold('do', '--as', 'bo', 'enter surfaces');
+      const code = / ([A-Z]{4}) · here:/.exec(entered.lines.join('\n'))?.[1] ?? '';
+      const screen = await connect(open(), { surface: { kind: 'stage' } });
+      expect((await screen.request((seq) => ({ type: 'enter', seq, to: code, as: 'watch' }))).done.accepted).toBe(true);
+      expect([primary, companion, screen].map((surface) => surface.commands()?.wordNamingBoth)).toEqual([value, value, value]);
+      expect((await threshold('look', '--as', 'bo', '--json')).lines.join('\n')).toContain(`"wordNamingBoth":"${value}"`);
+    }
   });
 
   it('the backlog waits for a primary: a companion that is attached is told as it happens, and the next command of its session still prints what it missed', async () => {

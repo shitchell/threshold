@@ -33,6 +33,7 @@ const samples: { [N in Name]: Extract<Message, { type: N }> } = {
   commands: {
     type: 'commands',
     rev: 41,
+    wordNamingBoth: 'refused',
     commands: [
       {
         name: 'guess',

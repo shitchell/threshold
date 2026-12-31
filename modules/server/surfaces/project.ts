@@ -1,18 +1,19 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Command } from '../../shared/commands';
+import type { Both, Command } from '../../shared/commands';
 import { travelerId } from '../../shared/ids';
 import type { Block } from '../../shared/view';
 import { setting } from '../config';
 import { question, told, type Hidden, type Recorded, type Unit } from '../dispatch';
 import { atOf, status, type Entry, type Value } from '../metrics';
-import type { Room } from '../rooms';
+import { wordNamingBoth, type Room } from '../rooms';
 import type { Told, Traveler } from '../sessions';
 import { stagesOf, type Surface } from './roles';
 
-/** A command list, as the wire carries it. */
+/** A command list, as the wire carries it: with the commands, how a word that names both a traveler and another thing is taken where the list was made. */
 export type Offered = {
   type: 'commands';
   rev: number;
+  wordNamingBoth: Both;
   commands: Command[];
   hidden?: Hidden[];
 };
@@ -193,11 +194,11 @@ export function project(room: Room, surface: Surface) {
 
     /** The commands, given what the surface's session may send now. */
     commands(possible: (whose: Traveler) => Offered): Offered {
-      if (traveler === undefined) return { type: 'commands', rev: room.rev, commands: [] };
+      if (traveler === undefined) return { type: 'commands', rev: room.rev, wordNamingBoth: wordNamingBoth(room), commands: [] };
       const all = possible(traveler);
       if (surface.role !== 'companion') return all;
       const hidden = [...all.commands, ...(all.hidden ?? [])].map(({ name, label, slots }) => ({ name, label, slots, reason: { kind: 'not-primary', surface: 'companion' } }));
-      return { type: 'commands', rev: all.rev, commands: [TAKEOVER], hidden };
+      return { type: 'commands', rev: all.rev, wordNamingBoth: all.wordNamingBoth, commands: [TAKEOVER], hidden };
     },
   };
 }

@@ -18,3 +18,34 @@
 
 example: `threshold run tests/scenarios/rounds-named-as-cards.scn; echo $?` → `ok …`, `0`
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-named-as-cards.scn
+
+# The lines of M1-P4-C2b: what the result of M1-P4-C2 left, its (a) to (d) — the setting for one typed word that names both a traveler and a thing the verb could take, proven at the matcher, for no verb of M1 has a slot that holds both.
+
+(a) the setting declared with its three values (refuse, the thing, the traveler; default refuse)
+  modules/server/config.test.ts > the settings of threshold.config.ts > hold wordNamingBoth: refused where no file says otherwise, and thing or traveler where one does; any other value is refused with the three
+  modules/shared/commands/both.test.ts > one typed word that names both a traveler and another thing the slot could take > is the thing where the setting says the thing is meant, and the traveler where it says the traveler is
+
+(b) its value sent with the command list, for the matcher runs in the text client
+  modules/server/surfaces/surfaces.test.ts > through the real server > every command list says how a word that names both a traveler and a thing is taken — the setting wordNamingBoth, as it is at the Room: to a primary, to a companion, to a stage, and in what look --json prints
+  modules/shared/commands/both.test.ts > the list a commands message carries off the wire > says how a word that names both is taken, and the matcher takes it so
+  modules/shared/commands/both.test.ts > the list a commands message carries off the wire > is no commands message without it, or with a value that is none of the three
+  modules/text/send.test.ts > a typed line against the command list a surface was sent > takes a word that names both a traveler and a thing as that list says, in a listed command and in a hidden one
+
+(c) a refusal of a new kind where the options a phrase names outright hold a traveler's and another thing's, with its words under `modules/shared/words/command/`
+  modules/shared/commands/both.test.ts > one typed word that names both a traveler and another thing the slot could take > is refused where nothing says otherwise, and the refusal prints the form that types each: @ada the traveler, %ada the thing
+  modules/shared/commands/both.test.ts > one typed word that names both a traveler and another thing the slot could take > names both whichever way it names each — a thing by its name or by its letter — and the form printed for the thing is its id
+  modules/shared/commands/both.test.ts > one typed word that names both a traveler and another thing the slot could take > among several things takes the one the strongest way names, as a slot of things alone does
+  modules/shared/commands/both.test.ts > one typed word that names both a traveler and another thing the slot could take > a word that names one of the two alone is taken as it was, whatever the setting; so is a start that could be either, which is ambiguous
+  modules/shared/words/words.test.ts > every registered piece has words
+
+(d) a way to type each of the two apart — the PM's: a mark in front of the word, `@<name>` the traveler and `%<id>` the thing, in any slot
+  modules/shared/commands/both.test.ts > a mark in front of a word > types the traveler of that name with @ and the thing of that id with %, whatever the setting and the case
+  modules/shared/commands/both.test.ts > a mark in front of a word > names a thing as a bare word does, outright — by id first, then by name, by letter — and never a traveler; and never by a start
+  modules/shared/commands/both.test.ts > a mark in front of a word > names nothing of the other sort: @ with a word only a thing is called, or % with one only a traveler is, is no target
+  modules/shared/commands/both.test.ts > a mark in front of a word > works in any slot that lists its options: an item, a target, a choice
+  modules/shared/commands/both.test.ts > a mark in front of a word > in a slot that lists only how many there are, is sent as the id it names — the id of the traveler, or the thing as typed — and free text is left as it was typed
+  modules/shared/commands/both.test.ts > a mark in front of a word > names the sender's own as a bare word does: it is refused as theirs
+  modules/shared/commands/both.test.ts > a mark in front of a word > gives way to nothing: an option whose own words begin with a mark is named by them only where the mark names nothing
+  modules/shared/commands/both.test.ts > a traveler in a slot, as they are printed > is shown by their mark and name where two options are called the same, never by the id of their thing: in the list, and among the candidates of a word that could be either
+  modules/shared/commands/both.test.ts > a traveler in a slot, as they are printed > is the nearest word by their name, never by the id of their thing
+  modules/text/send.test.ts > a typed line against the command list a surface was sent > sends a marked word that names none of the targets listed as the id its mark names, for the server to say what is there

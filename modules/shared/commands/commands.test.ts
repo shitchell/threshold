@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { travelerId } from '../ids';
 import { messages } from '../wire';
 import { say, type Viewer } from '../words';
 import { list, match, optionsShown, refusals, type Command, type Option } from './index';
@@ -209,8 +210,9 @@ describe('a typed line that matches nothing is refused, and the refusal teaches'
   });
 
   it('every kind of refusal is one the grammar can give', () => {
-    const two = [guess([{ id: 'A', name: 'Saturn' }, { id: 'B', name: 'Six' }]), leave, vote([{ id: 'A', name: 'bless you' }], [{ id: 'B', name: 'no' }])];
-    const kinds = ['gues b', 'guess s', 'guess', 'leave now', 'vote no'].map((line) => {
+    const poke: Command = { name: 'poke', label: 'poke', slots: [{ slot: 'target', options: [{ id: travelerId('ada'), name: 'ada' }, { id: 'ada' }] }] };
+    const two = [guess([{ id: 'A', name: 'Saturn' }, { id: 'B', name: 'Six' }]), leave, vote([{ id: 'A', name: 'bless you' }], [{ id: 'B', name: 'no' }]), poke];
+    const kinds = ['gues b', 'guess s', 'guess', 'leave now', 'vote no', 'poke ada'].map((line) => {
       const result = match(line, two);
       return 'refusal' in result ? result.refusal.kind : 'matched';
     });
@@ -254,6 +256,7 @@ it('the list a commands message carries off the wire is one this module reads', 
   const message = messages.commands.parse({
     type: 'commands',
     rev: 3,
+    wordNamingBoth: 'refused',
     commands: [{ name: 'guess', label: 'guess', slots: [{ slot: 'choice', options: [{ id: 'A', name: 'Jupiter' }, { id: 'B', name: 'Saturn' }] }] }],
   });
   expect(match('guess sat', message.commands)).toEqual({ act: { name: 'guess', choice: 'B' } });

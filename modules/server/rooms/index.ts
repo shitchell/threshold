@@ -1,4 +1,4 @@
-import type { Act, Command } from '../../shared/commands';
+import type { Act, Both, Command } from '../../shared/commands';
 import type { Card, Warning } from '../../shared/wire/messages/card';
 import { joinCode, travelerId } from '../../shared/ids';
 import type { Catalogue } from '../boot';
@@ -45,6 +45,11 @@ const count = (room: Room, presence: Presence): number => [...room.present.value
 export function status(room: Room): Status {
   if (room.outcome !== undefined) return 'resolved';
   return lobby(room.game) && !room.started ? 'lobby' : 'playing';
+}
+
+/** The setting `wordNamingBoth` as it is at a Room: what each command list made there is sent with. `configure` lets it hold nothing but one of the three. */
+export function wordNamingBoth(room: Room): Both {
+  return setting(room.node, 'wordNamingBoth') as Both;
 }
 
 /** How a traveler stands with a Room. */
@@ -497,7 +502,7 @@ export class Rooms {
       if (reason === undefined) offered.push(command);
       else hidden.unshift({ ...command, reason });
     }
-    return { type: 'commands' as const, rev: room.rev, commands: [...offered, ...listed, ...stock], hidden };
+    return { type: 'commands' as const, rev: room.rev, wordNamingBoth: wordNamingBoth(room), commands: [...offered, ...listed, ...stock], hidden };
   }
 
   /** The Games that have a door: every one but those that say they are not listed. A refused Game's door is sealed. */
