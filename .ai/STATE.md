@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-31 16:29 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 running** — manager 2, after a platform error ended manager 1)
+**Last updated**: 2026-12-31 22:39 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 running** — manager 3; a platform error ended managers 1 and 2)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,8 +101,8 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P4 running** — manager 2 (`resume`) since 2026-12-31 16:29 Manila time; manager 1 (8 h; C1, T1, T2
-  merged, C2 built, T3 parked) ended on a platform error. The PM waits. If an agent is ended: relaunch the PM.
+- **Status**: **M1-P4 running** — manager 3 (`resume`) since 2026-12-31 22:39 Manila time. Managers 1 and 2 were ended by
+  a platform error ("No response from API") after merging C1, T1, T2, C2, T4; M1-25b is built, not accepted. The PM waits.
 - **Phases proven**: 4 of 7 — M1-P0 to M1-P3 (M1-P3: gate exit 0 as written, side by side on 12 processors: 1387 tests,
   64 scenario files, 13 through real processes). Trivia and the party game play from lobby to results in the text client.
 - **Tip**: `build/v0` — `c108112` at M1-P3's proof (pushed by the top session 08:21), then the PM's launch commits and
