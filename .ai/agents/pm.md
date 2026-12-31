@@ -87,8 +87,9 @@ Either way the first two bullets are done only after a proof in which all five h
 line of the ledger says `pass` and a `cold server stopped` line follows it: that is what PLAN section 6 checks.
 
 ## 7. When a phase does not come back done and proven
-- **`handover`** (the manager reached its bound): launch a successor in `resume` mode. A third handover in a phase:
-  stop (PLAN stop 8).
+- **`handover`** (the manager reached its bound): launch a successor in `resume` mode. Count it only if that manager
+  merged nothing — no chunk and no tool change — between its launch and its return (PLAN stop 8 as the top session
+  amended it on 2026-12-31). A third counted handover in a phase: stop (PLAN stop 8).
 - **Nothing usable came back** (an error, an empty or cut-off reply): do not guess what happened. Launch a successor
   in `resume` mode; its state file and the git log are the truth. This counts as a handover.
 - **`done`, but a proof of section 6 fails**: write the command and its output under `## PM verification` in
