@@ -5,7 +5,7 @@ import { compare, holds, members, printedAs } from './judge';
 import type { Which } from './held';
 import type { Assertion, Scenario, Step } from './parse';
 
-/** What one call of the text client gave: its exit code, and every line it printed. */
+/** What one call of the text client gave: its exit code, and every line of it as it was sent — what a terminal is given of a line is `printable`, and a play judges none of that. */
 export interface Reply {
   code: number | null;
   lines: string[];
