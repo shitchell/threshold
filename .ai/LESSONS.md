@@ -102,3 +102,44 @@ L-15 · 2026-12-29 · M1-19 · scope: any-project
 observed: the bite PLAN names for P3 (drop `done` on the socket only) did not turn the member red: the real `do` waited for ever, and so did the runner and the gate. The manager's `--by` ran one gate member with no bound; the cycle hung for 34 minutes with the break in the working tree, and since a background call that never ends sends no notice, the manager was not resumed until the top session saw it and woke it.
 cost: 34 minutes on the clock and one intervention from above; no tokens while it hung.
 therefore: a check that starts real processes bounds each of them itself and reports a hang as a failure with its line (the gate; and the product's `do`, a deadline as a setting); and whoever ends its turn to wait on a background call gives every command in it a timeout (`.ai/agents/phase-manager.md`; the PM's ruling on waiting, residue C).
+
+L-16 · 2026-12-31 · M1-P3 (M1-20, 22, 23) · scope: any-project
+observed: L-11 again — each of the three Open chunks took a second counted dispatch and a second review, each time for a file of the breaker's: 1, 2 and 2 failing files of 3. No review graded a finding high (46 findings in 11 review files: 0 high, 13 medium, 33 low). Open chunks so far: 11 of 11 over three phases.
+cost: 3 re-dispatches and 3 second reviews (about 200k tokens a worker); 4 managers for 5 chunks, 2 handovers
+therefore: the plan — an Open chunk is two dispatches and two reviews in every estimate and in a manager's call budget; the breaker is where the highs come from, a reviewer where the mediums do
+
+L-17 · 2026-12-31 · M1-23b, M1-23.review2 · scope: any-project
+observed: a fix that let a value hold a new form (a `score` with a fraction, the PM's answer) was told at the one place that writes it; a second place that reads the value back through its kind (`surfaces/project.ts:106`) was not, and a sealed change to such a score is shown at once. The second review found it by playing a critical entry with the new form; no existing check runs red.
+cost: one medium open at the phase's close, on a critical entry under a default; a fix of one line and one file still to be dispatched
+therefore: a dispatch line for a fix that widens what a value may hold says: grep each place that reads it back, and play each entry of the critical list that names it once in the new form (G-06)
+
+L-18 · 2026-12-31 · M1-20b, M1-22c, M1-23b (the manager's dispatch lines) · scope: any-project
+observed: three fix lines written by a manager each carried a sentence that decided more than the manager knew: "as it is written" for a breaker's file where the fix changed what `record` writes (M1-20b: the file gained a header line); "a card and a traveler never share a row" where only a move of the contract's id could give it (M1-22c: a card's id, a medium for the PM); and, done the other way, M1-23b's line named the PM's answer in one clause and the path of its section, and came back with no finding against the line.
+cost: two mediums for a second reviewer to judge, one of them the PM's before M1-26
+therefore: the manager's brief, section 5 step 2 — a fix line says the outcome and the files, and for what it cannot know: "where only a move of the contract can give it, move neither and return the choice"
+
+L-19 · 2026-12-31 · M1-21c · scope: any-project
+observed: a test that held a surface open polled in real time and started two calls of one traveler side by side; it was green alone and red twice running in the merged tree's gate in series (`shown.test.ts`). A test said to bite was then seen red three times, alone and beside its files, before the second review accepted it.
+cost: 1 re-dispatch, a second review, two merged-tree gates (about 20 minutes of gate)
+therefore: the implementer's brief — a test that holds a surface open is told when it is connected and never polls the clock; red in series twice running on one test is not load
+
+L-20 · 2026-12-31 · M1-P3 (M1-P3-C1, M1-21, M1-23, M1-24) · scope: this-project
+observed: three timed tests go red inside a whole run and green alone (`tools/gate/member.test.ts` > "prints for C4 …", 60 s; `modules/text/subcommands/check.test.ts` > "… counted by threshold usage"; `tests/processes/no-answer.test.ts`, a bound of 20 s on a call with a deadline of 1 s). The third was never red on 4 processors (light mode); on 12 it was red in 2 of the 7 whole runs the manager and the second reviewer made on 2026-12-31 — once side by side, once in series at the phase gate — and green alone four times.
+cost: one merge undone and made again (M1-P3-C1), four extra gate runs of 7 to 10 minutes, and a red phase gate at the close that its second run did not repeat
+therefore: a gate — a test with a bound in seconds on a real process runs in a member of its own, or one file at a time; until then the gate in series is the reference and a timed red is run alone before it is believed
+
+L-21 · 2026-12-31 · M1-P3 (all workers) · scope: any-project
+observed: the wait on a gate was the phase's top friction: 128 calls on 24 `wait` lines, because the harness moves any shell call to the background at 180 s and a gate in series took 6 to 16 minutes; `gate wait` (M1-P3-T1) made each wait one call of 160 s and not fewer calls. Three times declined as a tool change, for the harness's limit.
+cost: about 5 calls a gate, three gates a dispatch — some 15 of a worker's 100 calls
+therefore: a tool — the gate's length is what to change (members that run only what a diff reaches), not the waiting; or a harness whose foreground limit is the gate's bound
+
+L-22 · 2026-12-31 · M1-22 (review 1, medium 3) · scope: any-project
+observed: "results ranked by score" passed with the ranking taken out: in the test's data the seats' order and the scores' order were one order.
+cost: none yet (the code was right; the breaker's third file plays an order that is not the seats')
+therefore: the testing design — a test of an order uses data whose order is not the order it was made in
+
+L-23 · 2026-12-31 · M1-P3-T1, M1-P3-T2, M1-P3-C1 (tool changes, the manager's entries) · scope: this-project
+observed: two `docs` lines came from an entry's example that had not been run before its line was committed (M1-P3-T2); a tool's example with "then" in it read as two commands and was a medium (M1-P3-T1: `gate wait` with no path can read the run before it); a by-hand check that stopped a process took the first pid `pgrep` gave and not the one the tool printed (the manager, at C1).
+cost: three findings, no re-dispatch
+therefore: the manager's brief, section 5 step 7 — the example of a DECISIONS line is run as one command, and its output pasted, before the line is committed
+
