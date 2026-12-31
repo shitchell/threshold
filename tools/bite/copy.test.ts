@@ -218,7 +218,7 @@ describe('bite, given no test name', () => {
     unmatchedNotes = join(emptyFolder(), 'notes');
     [uncommittedTree, unknownWord, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside, directory, unchanged] = await Promise.all([
       call('bite', tripled, { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
-      bite(['--with', 'true', ...tripled]),
+      bite(['--beside', 'true', ...tripled]),
       bite(tripled, { uncommitted: notCommitted }),
       bite(harmless),
       bite([...tripled, '--', 'src/twice']),
@@ -481,7 +481,7 @@ describe('bite, given no test name', () => {
 
     it('exits 2 at a word it does not know', () => {
       expect(unknownWord.reply.code).toBe(2);
-      expect(unknownWord.reply.lines.join('\n')).toContain('--with means nothing');
+      expect(unknownWord.reply.lines.join('\n')).toContain('--beside means nothing');
     });
 
     it('names --uncommitted and --by in its usage line', () => {

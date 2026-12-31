@@ -1,0 +1,54 @@
+# The Check lines of M1-P4-T1: the "done when" clauses and the two examples of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# Each test calls the real `bite` as a process, on a committed tree of its own; the text client of that tree is a script that prints what `threshold run` prints. The result file holds what the two examples, and a scenario file played by the real runner, printed in this tree.
+# The clause "`gate chunk M1-P4-T1` exit 0, with this list holding these lines and their test ids" is a gate run and takes no test id: the result file holds what it printed.
+
+(1) `bite --with <path>… -- <test files>` copies the committed tree as `bite` does, puts each named file or folder of the caller's into the copy at the same path under the tree, runs the test files there and prints their verdict
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file and a folder of the tree that are not committed, called from a folder below the root > puts each at the path it has in the tree, and runs the committed tree beside them: a file that is not committed and not named is not run
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file and a folder of the tree that are not committed, called from a folder below the root > exits 0 when nothing is red
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file from outside the tree, and where it lands after = > runs the test files in the copy, the file at the path it was given: each red test is named with what it said
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file from outside the tree, and where it lands after = > names a test file that did not load, and counts it apart from the tests
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file from outside the tree, and where it lands after = > ends with the verdict line: how many are red of how many ran, and where each file landed in the copy
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file from outside the tree, and where it lands after = > exits 1 when something is red
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a run that ends in an error and names no red test > is red: one line says how Vitest exited, and the call exits 1
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > when it cannot make the run > exits 2 when the test files hold no test, and leaves no copy behind
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > when it cannot make the run > exits 2 with no test files after --
+
+(2) a `.scn` file among them is played by the runner, as C3 plays it
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with .scn files among the test files > has the copy's own runner play them, as C3 does: a file that fails is red by the line the runner gave it
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with .scn files among the test files > runs no test of Vitest where every test file is a .scn, and counts each scenario file beside the tests where both are named
+
+(3) where the caller's file lies outside the worktree the form says where it lands in the copy (how is the worker's, and the usage line names it): `<path>=<path in the tree>`
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file from outside the tree, and where it lands after = > runs the test files in the copy, the file at the path it was given: each red test is named with what it said
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file from outside the tree, and where it lands after = > ends with the verdict line: how many are red of how many ran, and where each file landed in the copy
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > when it cannot make the run > exits 2 at a path outside the tree that does not say where it lands, and says how to
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > when it cannot make the run > exits 2 where the place to land is not in the tree
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > when it cannot make the run > names the form in its usage line
+
+(4) nothing is written in the worktree (`git status --porcelain` prints the same before and after)
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file from outside the tree, and where it lands after = > makes its run, and writes nothing in the tree — git status --porcelain prints the same before and after — and leaves no copy behind
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file and a folder of the tree that are not committed, called from a folder below the root > makes its run, and writes nothing in the tree: what was not committed before is what is not committed after
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with .scn files among the test files > makes its run, and writes nothing in the tree and leaves no copy behind
+
+(5) with a path that does not exist it prints a usage line and exits 2
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > when it cannot make the run > prints the usage line and exits 2 at a path that does not exist
+
+(6) every other form of `bite` prints what it prints today
+  tools/bite.test.ts > bite > against a test that goes red when the code is broken > prints broken → red with what the test said, then restored → green, file identical
+  tools/bite.test.ts > bite > against a test that cannot fail > prints DID NOT BITE
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > ends with the count line
+  tools/bite/copy.test.ts > bite, given no test name > with a break that tests catch > writes no file of the tree, records nothing and leaves no copy behind
+  tools/bite/copy.test.ts > bite, given no test name > given --uncommitted > ends with a count line that says the copy was of the working files
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > exits 2 at a word it does not know
+  tools/bite/copy.test.ts > bite, given no test name > when it cannot make the break > names --uncommitted and --by in its usage line
+  tools/bite/copy.test.ts > bite, given --breaks and no test name > with a list of three breaks, the last of which no test catches > ends with how many breaks there were, how many turned something red, and how many tests were never red
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > when it cannot make the run > exits 2 at any other word of bite beside --with
+
+(7) `bite`'s usage line names the form
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > when it cannot make the run > names the form in its usage line
+
+example: with a probe file of the caller's at `/tmp/x/probe.test.ts`, `bite --with /tmp/x/probe.test.ts=tests/probe.test.ts -- tests/probe.test.ts; echo $?` → the verdict line of that file run in the copy, such as `1 red of 3 run`, then the exit code
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file from outside the tree, and where it lands after = > ends with the verdict line: how many are red of how many ran, and where each file landed in the copy
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > with a file from outside the tree, and where it lands after = > exits 1 when something is red
+
+example: `bite --with no/such/path -- tests/x.test.ts; echo $?` → the usage line, `2`
+  tools/bite/with.test.ts > bite --with: test files run in a copy of the committed tree that holds files of the caller > when it cannot make the run > prints the usage line and exits 2 at a path that does not exist
