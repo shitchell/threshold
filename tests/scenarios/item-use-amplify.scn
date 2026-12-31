@@ -1,0 +1,35 @@
+# The megaphone in the party game's vote (`interpret: { influence: 'weigh' }`; ARCH 4.6): `amplify megaphone` doubles its user's vote, once a poll, and spends nothing; in the step `write` nothing gives it a meaning.
+seed 7
+games hub armoury party-prompt
+ada> enter armoury
+ada> grab megaphone
+ada> grab pistol
+ada> leave
+ada> enter party-prompt
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+  cannot amplify megaphone          # the step `write`
+ada! amplify megaphone
+  + nobody listens                  # the item's own words: the Game has none for it
+ada> write one
+bo> write two
+cy> write three
+ada> look
+  can amplify megaphone
+ada> amplify megaphone
+  + weighs 2 times
+  cannot amplify megaphone          # once a poll
+  @ ada.inventory has megaphone-1   # the megaphone spends nothing
+bo - weighs                         # only its user is told
+ada! amplify megaphone
+ada> shoot pistol three              # a card of a poll that names no material is of its piece's: the default, which stands
+  + stands
+  can vote three
+ada> vote two
+bo> vote three
+cy> vote two
+advance 10s
+ada> look
+  @ bo.score = 3                    # the vote of ada counts twice, and that of cy once
+  @ cy.score = 1

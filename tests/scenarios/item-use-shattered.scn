@@ -1,0 +1,36 @@
+# What a blow took out stays known to its slot until new cards are laid, and is refused by name (G-07). Beside a traveler who is called as the shattered card was, its letter still names both, and each by its mark; and in a hall, an item a blow broke is known to the Game's own action as it was to the shot.
+seed 7
+games hub armoury trivia range
+ada> enter armoury
+ada> grab pistol
+ada> leave
+ada> enter trivia
+B> enter {ada.room}
+ada> start
+ada! shoot pistol B                 # the traveler B and the card B: neither is meant
+  + @B
+ada> shoot pistol %B
+  + shatters
+  can shoot pistol @B
+  cannot shoot pistol %B
+  cannot shoot pistol B
+ada! shoot pistol B                 # the traveler B and the card that is gone: still neither
+  + @B
+  + %B
+ada! shoot pistol %B                # the card, by its mark
+  + B is no target for shoot
+B! guess B                          # her own name is no pick of a card that is gone
+  + no card B
+  @ B.guesses = 1
+ada> shoot pistol C
+  + loaded 5 → 4                    # no refused shot spent a round
+ada> leave
+ada> enter range
+ada> shoot pistol lantern
+  + shatters
+  cannot grab lantern
+  cannot shoot pistol lantern
+ada! grab lantern                   # the Game's own action, in the Game's words: by its id, as the word was sent
+  ~ ada finds no lantern-\d to aim at
+ada! shoot pistol lantern
+  ~ ada finds no lantern-\d to aim at

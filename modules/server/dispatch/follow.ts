@@ -1,8 +1,12 @@
 import type { Room } from '../rooms';
 import { ofIds, ofSpine, type Action } from './action';
+import { used } from './batch';
 import type { Recorded } from './records';
 import { players, type Outcome, type Row } from './table';
 import { holds, meets, type When } from './when';
+
+/** What waits in a unit's queue: an action, or a use an effect `use` queued — who uses, the item, and the verb where one was named — which becomes an action as its turn comes. */
+export type Queued = Action | { use: { who: string; item: string; verb?: string } };
 
 /** The effects of a list that applied, with those of each group that applied in its place, in order. */
 function applied(records: Recorded[]): Recorded[] {
@@ -51,13 +55,28 @@ function resolving(room: Room): Action[] {
 }
 
 /**
- * What a batch that committed queues, in order: each `raise` of its list; each trigger whose test it made true; the
+ * What a batch that committed queues, in order: each `raise` of its list; each `use` of it, to be judged as its turn comes; each trigger whose test it made true; the
  * spine's reactions; and the Room's own end, unless that waits in the queue already.
  */
-export function followOns(room: Room, cause: Action, ended: Recorded[], log: Recorded[], queue: readonly Action[]): Action[] {
+export function followOns(room: Room, cause: Action, ended: Recorded[], log: Recorded[], queue: readonly Queued[]): Queued[] {
   const done = applied(ended);
   const raises = done.filter(({ effect }) => effect === 'raise').map(({ data, about }) => ofIds(room, String(data.action), { amount: data.amount, ...about }));
+  const uses = done.filter(({ effect }) => effect === 'use').map(({ data }): Queued => ({ use: { who: String(data.who), item: String(data.item), ...(typeof data.verb === 'string' ? { verb: data.verb } : {}) } }));
   const triggers = triggered(room, log, 'became-true');
   const reactions = room.spines.after(room, { action: cause.raised, applied: done.map(({ effect, data }) => ({ ...data, effect })) }).map((raised) => ofSpine(room, raised));
-  return [...raises, ...triggers, ...reactions, ...(queue.some(({ ends }) => ends) ? [] : resolving(room))];
+  return [...raises, ...uses, ...triggers, ...reactions, ...(queue.some((each) => 'ends' in each && each.ends) ? [] : resolving(room))];
+}
+
+/**
+ * A follow-on as its turn comes (ARCHITECTURE.md 4.3: judged against the Room as it is at that moment). An action is
+ * itself. A use is taken through the chain of 4.6 now — `refuse`, its aim, each meaning that is not spent, the trial —
+ * as the use its traveler would send: the action of its batch, or, refused, the `use` that failed, for the log.
+ */
+export function due(room: Room, queued: Queued): { action: Action } | { failed: Recorded } {
+  if (!('use' in queued)) return { action: queued };
+  const { who, item, verb } = queued.use;
+  const use = used(room, who, item, verb);
+  if ('action' in use) return use;
+  const { kind, words, ...why } = use.refusal;
+  return { failed: { effect: 'use', rule: 'fx.use', outcome: 'failed', reason: kind, data: { ...why, who }, ...(typeof words === 'string' ? { words } : {}) } };
 }

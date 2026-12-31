@@ -6,9 +6,11 @@ ada> enter armoury
 ada> grab apple
   cannot grab lantern
 ada! grab lantern
+  + takes 1 a day                   # the words of a take refused at the cap
   @ room.world has lantern-1
   @ ada.inventory lacks lantern-1
 ada! issue lantern                  # the Room's give of its stock counts against her cap as her take does
+  + has 1 a day                     # the words of a give refused at it
   @ room.world has lantern-1
   @ ada.inventory lacks lantern-1
   @ ada.mailbox lacks lantern-1

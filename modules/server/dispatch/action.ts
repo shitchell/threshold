@@ -11,6 +11,8 @@ export interface Answer {
   label: string;
   rule?: Rule;
   effects?: unknown;
+  /** What its rule reads the action as being about, where that is not what the whole action is about: one conferral of a use has its own amount. */
+  about?: About;
 }
 
 /** One action as a batch runs it: what it is about, how a spine knows it, and what answers it after the spine's own behaviour, in order. */

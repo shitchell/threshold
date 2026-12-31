@@ -1,0 +1,30 @@
+# "`asTyped` in every refusal that repeats what was sent" (the dispatch line of M1-26), tried with a word that is itself
+# a placeholder of the words it is repeated in. The range refuses what is no target in its own words,
+# `{who} finds no {target} to aim at.`; this chunk gave those words a third name, `{item}`. What a traveler typed comes
+# back as they typed it, whatever it spells — and so do the words of a card in the line of a blow: in the party game
+# an answer is a card, and whoever wrote it chose its words.
+seed 7
+games hub range party-prompt
+ada> enter range
+ada! grab {who}                     # a Game's action: this one holds
+  + ada finds no {who} to aim at
+ada! grab {item}                    # the same action, and no item is used
+  + ada finds no {item} to aim at
+ada> grab pistol
+ada! shoot pistol {item}            # a use, in the same words of the Game
+  + ada finds no {item} to aim at
+ada! shoot pistol @{item}           # and marked as a traveler
+  + ada finds no @{item} to aim at
+ada> leave
+ada> enter party-prompt
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> write one
+bo> write {item}
+cy> write three
+ada> shoot pistol {item}            # the card of bo, by its words: the default material's line names the card as it was written
+  + {item} takes the blow
+  - pistol takes the blow
+  + loaded 6 → 5                    # the range waives a firearm's cost, so this is the pistol's first round
+  bo + {item} takes the blow

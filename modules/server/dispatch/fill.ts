@@ -1,2 +1,2 @@
-/** A text of the Game with `{who}` and `{target}` filled by the names of whom the action is about. */
-export const filled = (text: string, { who, target }: { who: string; target: string }) => text.replaceAll('{who}', who).replaceAll('{target}', target);
+/** A text of the Game or of the library with `{who}`, `{target}` and `{item}` filled, in one pass, by the names of whom the action is about, what it is aimed at and the item that is used: a name is put in as it is, whatever it spells, and is not read for a placeholder in its turn. */
+export const filled = (text: string, { who, target, item = '' }: { who: string; target: string; item?: string }) => text.replace(/\{(who|target|item)\}/g, (_, name: 'who' | 'target' | 'item') => ({ who, target, item })[name]);

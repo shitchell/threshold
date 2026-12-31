@@ -287,6 +287,7 @@ const rounds: Spine = {
    * The running step's command. An ask's, with its text, for one who plays the round and has not answered it. A poll's,
    * for one whose pick weighs anything, with the cards they have not picked: the Room lists it where its dry run is accepted.
    * Where nobody may pick their own answer, the card that shows theirs is the slot's `own`: known there, and not offered.
+   * A card of the poll that a blow broke is the slot's `gone`, until the next cards are laid.
    */
   commands: (room, traveler) => {
     const now = running(room);
@@ -294,7 +295,11 @@ const rounds: Spine = {
     if (now?.def.kind !== 'poll' || weighs(room, traveler, now.def) <= 0) return [LOOK];
     const options = laid(room, open(room, traveler.name, now.def));
     const own = now.def.notOwn === true ? laid(room, of(room).cards.filter((card) => ownCard(room, traveler.name, card))) : [];
-    const command: Command = { name: now.label, label: now.label, slots: [{ slot: 'target', options, ...(own.length === 0 ? {} : { own }) }] };
+    const gone = of(room).cards.flatMap((card) => {
+      const row = room.things.has(card) ? undefined : room.broken.get(card);
+      return row === undefined ? [] : [{ id: card, name: row.name }];
+    });
+    const command: Command = { name: now.label, label: now.label, slots: [{ slot: 'target', options, ...(own.length === 0 ? {} : { own }), ...(gone.length === 0 ? {} : { gone }) }] };
     return options.length === 0 ? [LOOK] : [command, LOOK];
   },
 };

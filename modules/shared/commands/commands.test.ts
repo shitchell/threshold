@@ -211,8 +211,8 @@ describe('a typed line that matches nothing is refused, and the refusal teaches'
 
   it('every kind of refusal is one the grammar can give', () => {
     const poke: Command = { name: 'poke', label: 'poke', slots: [{ slot: 'target', options: [{ id: travelerId('ada'), name: 'ada' }, { id: 'ada' }] }] };
-    const two = [guess([{ id: 'A', name: 'Saturn' }, { id: 'B', name: 'Six' }]), leave, vote([{ id: 'A', name: 'bless you' }], [{ id: 'B', name: 'no' }]), poke];
-    const kinds = ['gues b', 'guess s', 'guess', 'leave now', 'vote no', 'poke ada'].map((line) => {
+    const two = [guess([{ id: 'A', name: 'Saturn' }, { id: 'B', name: 'Six' }]), leave, { ...vote([{ id: 'A', name: 'bless you' }], [{ id: 'B', name: 'no' }]), slots: [{ slot: 'target' as const, options: [{ id: 'A', name: 'bless you' }], own: [{ id: 'B', name: 'no' }], gone: [{ id: 'C', name: 'cheers' }] }] }, poke];
+    const kinds = ['gues b', 'guess s', 'guess', 'leave now', 'vote no', 'poke ada', 'vote c'].map((line) => {
       const result = match(line, two);
       return 'refusal' in result ? result.refusal.kind : 'matched';
     });
@@ -249,6 +249,60 @@ describe("a slot knows the sender's own options, and does not offer them", () =>
     const lettered = [vote([{ id: 'A', name: 'C' }, { id: 'B', name: 'apple' }], [{ id: 'C', name: 'cherry' }])];
     expect(match('vote C', lettered)).toEqual({ act: { name: 'vote', target: 'A' } });
     expect(match('vote cherry', lettered)).toMatchObject({ refusal: { kind: 'own' } });
+  });
+});
+
+describe('a slot knows what a blow took out of it, and refuses it by name', () => {
+  /** A poll of four cards after a blow broke A: three are left, and the words of one begin as the letter of the broken one does. */
+  const out = { id: 'A', name: 'Atlantic' };
+  const left = [{ id: 'B', name: 'Indian' }, { id: 'C', name: 'Arctic' }, { id: 'D', name: 'Pacific' }];
+  const poll: Command = { name: 'guess', label: 'guess', slots: [{ slot: 'target', options: left, gone: [out] }] };
+  /** A shot at what is there: the cards that are left and a traveler, whose name begins so too. */
+  const aimed = (traveler: string): Command => ({
+    name: 'shoot',
+    label: 'shoot',
+    slots: [{ slot: 'item', options: [{ id: 'pistol-1', name: 'pistol' }] }, { slot: 'target', options: [{ id: travelerId(traveler), name: traveler }, ...left], gone: [out] }],
+  });
+
+  it('its letter, its words and its marked id are refused as gone, each with the act a client may send for the server to say why: none is the card or the traveler that starts so', async () => {
+    expect(match('guess A', [poll])).toEqual({ refusal: { kind: 'gone', word: 'A', option: out, act: { name: 'guess', target: 'A' } } });
+    expect(match('guess atlantic', [poll])).toEqual({ refusal: { kind: 'gone', word: 'atlantic', option: out, act: { name: 'guess', target: 'A' } } });
+    expect(match('guess %a', [poll])).toEqual({ refusal: { kind: 'gone', word: '%a', option: out, act: { name: 'guess', target: 'A' } } });
+    expect(match('shoot pistol A', [aimed('ada')])).toEqual({ refusal: { kind: 'gone', word: 'A', option: out, act: { name: 'shoot', item: 'pistol-1', target: 'A' } } });
+    expect(await refused('guess A', [poll])).toContain('Atlantic');
+  });
+
+  it('where the rest of the line fits no command, it is refused as gone with no act', () => {
+    expect(match('guess A twice', [poll])).toEqual({ refusal: { kind: 'gone', word: 'A', option: out } });
+  });
+
+  it('what is left is taken as before — by its letter, by its words, by a start — and a start of what is gone names nothing; the list shows what is left alone', () => {
+    expect(match('guess c', [poll])).toEqual({ act: { name: 'guess', target: 'C' } });
+    expect(match('guess ar', [poll])).toEqual({ act: { name: 'guess', target: 'C' } });
+    expect(match('guess atl', [poll])).toMatchObject({ refusal: { kind: 'unknown', word: 'atl' } });
+    expect(match('shoot pistol ad', [aimed('ada')])).toEqual({ act: { name: 'shoot', item: 'pistol-1', target: travelerId('ada') } });
+    expect(list([poll])).toBe('guess <B-D>');
+  });
+
+  it('a thing that is here is taken where the word names it as strongly, and what is gone where it names that more strongly: an id comes before a name', () => {
+    const grab = (options: Option[], gone: Option[]): Command => ({ name: 'grab', label: 'grab', slots: [{ slot: 'target', options, gone }] });
+    const lanterns = [grab([{ id: 'lantern-2', name: 'lantern' }], [{ id: 'lantern-1', name: 'lantern' }])];
+    expect(match('grab lantern', lanterns)).toEqual({ act: { name: 'grab', target: 'lantern-2' } });
+    expect(match('grab lantern-1', lanterns)).toMatchObject({ refusal: { kind: 'gone', option: { id: 'lantern-1' } } });
+    const lettered = [grab([{ id: 'B', name: 'A' }], [{ id: 'A', name: 'one' }])];
+    expect(match('grab A', lettered)).toMatchObject({ refusal: { kind: 'gone', option: { id: 'A' } } });
+    expect(match('grab %A', lettered)).toMatchObject({ refusal: { kind: 'gone', option: { id: 'A' } } });
+    expect(match('grab b', lettered)).toEqual({ act: { name: 'grab', target: 'B' } });
+  });
+
+  it('a word that names a traveler and what is gone is taken as one that names a traveler and a thing: as `both` says, and each by its mark', () => {
+    const called = [aimed('A')];
+    const traveler = { id: travelerId('A'), name: 'A' };
+    expect(match('shoot pistol A', called)).toEqual({ refusal: { kind: 'both', word: 'A', travelers: [traveler], things: [out] } });
+    expect(match('shoot pistol A', called, 'traveler')).toEqual({ act: { name: 'shoot', item: 'pistol-1', target: traveler.id } });
+    expect(match('shoot pistol A', called, 'thing')).toMatchObject({ refusal: { kind: 'gone', option: out } });
+    expect(match('shoot pistol @A', called)).toEqual({ act: { name: 'shoot', item: 'pistol-1', target: traveler.id } });
+    expect(match('shoot pistol %A', called)).toMatchObject({ refusal: { kind: 'gone', option: out } });
   });
 });
 

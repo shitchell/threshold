@@ -1,0 +1,11 @@
+# The setting `aimAtSelf`: on, a use that takes an aim offers its user among its targets. What the shot then means is the Game's to say: in the armoury a blow does nothing to a traveler, so it is refused as a use that means nothing, and no round is spent.
+seed 7
+games hub armoury
+set aimAtSelf=true
+ada> enter armoury
+ada> grab pistol
+  can shoot pistol @ada
+ada! shoot pistol @ada
+  + cannot shoot pistol
+ada> shoot pistol apple
+  + loaded 6 → 5

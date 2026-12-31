@@ -1,0 +1,22 @@
+# The same shot in trivia-hearts (ARCH 4.6, step 1; `v0:D19`): that Game's `refuse` names every weapon, so the shot is refused in its words and no round is spent — the pistol's next shot, in trivia, is its first.
+seed 7
+games hub armoury trivia trivia-hearts
+ada> enter armoury
+ada> grab pistol
+ada> leave
+ada> enter trivia-hearts
+bo> enter {ada.room}
+ada> start
+  cannot shoot pistol B
+ada! shoot pistol B
+  + Put that away
+  @ ada.inventory has pistol-1
+bo> guess B                         # the card stands
+  + Right
+ada> leave
+bo> leave
+ada> enter trivia
+bo> enter {ada.room}
+ada> start
+ada> shoot pistol B
+  + loaded 6 → 5                    # six were loaded still

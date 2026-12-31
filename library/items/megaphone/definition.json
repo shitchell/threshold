@@ -1,6 +1,8 @@
 {
   "name": "megaphone",
   "tags": ["loud"],
+  "affordances": [{ "verb": "amplify", "confers": { "influence": 2 } }],
+  "cantUse": "The megaphone squeals, and nobody listens.",
   "dimensions": [0.35, 0.22, 0.22],
   "mass": 1.4,
   "material": "plastic"

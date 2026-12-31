@@ -1,0 +1,21 @@
+# The Check lines of M1-26, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold run tests/scenarios/item-use-*.scn games/trivia/tests/items.scn; echo $?` → `ok`; `0`. The files assert: with an apple from `armoury`, trivia's lobby gives `cannot consume apple`, `ada! consume apple` keeps the apple, and during `guess` it gives `guesses 1 → 2` once a round; `shoot pistol B` prints the glass material's line, shows as a `strike` in `inspect log`, and nobody can then pick `B`; in `trivia-hearts` the same shot is refused in that Game's words and no round is spent; `amplify megaphone` doubles its user's vote once in the party game's `vote`.
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/items.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-shoot.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-refused.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-amplify.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-meanings.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-names-both.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-not-a-target.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-aim-at-self.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-shattered.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-queued-twice.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-26.the-letter-of-a-shattered-card.scn
+  modules/shared/commands/commands.test.ts > a slot knows what a blow took out of it, and refuses it by name > its letter, its words and its marked id are refused as gone, each with the act a client may send for the server to say why: none is the card or the traveler that starts so
+  modules/server/items/use.test.ts > a shot at a card of glass, in trivia > is in the log of its Room as the verb's spend and then a strike, each applied
+  modules/server/items/use.test.ts > a shot at a card of glass, in trivia > takes the card out of the poll in the whole view of who shot and of the other, and leaves the other cards
+  modules/server/items/use.test.ts > a use that is refused spends nothing > an apple in the lobby of trivia, where nothing gives it a meaning, is still a block of the whole view of who carries it
+
+And `grep -c pistol games/trivia/game.ts` → `0`
+  modules/server/items/use.test.ts > the Game of trivia says what an apple means, and names no item > games/trivia/game.ts holds no word of a pistol

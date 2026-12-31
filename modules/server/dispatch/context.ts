@@ -18,6 +18,8 @@ export interface About {
   target?: string | undefined;
   choice?: string | undefined;
   amount?: number | undefined;
+  /** The id of the item that is used, where the action is a use. */
+  item?: string | undefined;
 }
 
 /**
@@ -71,7 +73,7 @@ export function context(room: Room, { state, rows }: Seen, about: About) {
   return Object.freeze({
     who: thing(about.who),
     target: thing(about.target),
-    item: nothing,
+    item: thing(about.item),
     amount: about.amount ?? 0,
     choice: about.choice ?? '',
     state: frozen(structuredClone(state)),
@@ -87,3 +89,17 @@ export function context(room: Room, { state, rows }: Seen, about: About) {
 }
 
 export type Context = ReturnType<typeof context>;
+
+/** The legal targets of an action or of a meaning, as the Game declares them: the things of that id or kind, or the list its function gives. A function that throws gives none. */
+export function targets(declared: unknown, c: Context): { id: string; name: string }[] {
+  try {
+    const listed: unknown = typeof declared === 'function' ? (declared as (c: Context) => unknown)(c) : c.world.things(String(declared));
+    if (!Array.isArray(listed)) return [];
+    return listed.flatMap((each: unknown) => {
+      const { id, name } = (each ?? {}) as { id?: unknown; name?: unknown };
+      return typeof id === 'string' && id !== '' && typeof name === 'string' ? [{ id, name }] : [];
+    });
+  } catch {
+    return [];
+  }
+}

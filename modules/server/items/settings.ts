@@ -10,7 +10,8 @@ export const declared = {
     oneOf: ['take-and-give', 'take'],
   },
   inventoryCapacity: { default: '40L', meaning: "the size of every traveler's inventory, as a volume; a smaller value never ejects what is carried" },
-  library: { default: 'library', meaning: 'the folder of shared content, from where the server is installed: under it, items/ holds one folder an item' },
+  library: { default: 'library', meaning: 'the folder of shared content, from where the server is installed: under it, items/ holds one folder an item, and materials/, pieces/ and cues/ one folder each of theirs' },
+  aimAtSelf: { default: false, meaning: 'whether a use that takes an aim — a shot — offers its user among its targets, where the meaning names no targets of its own' },
 };
 
 /** A volume as a setting writes it — `40L` — in litres; nothing where it is no volume. */

@@ -1,0 +1,38 @@
+# An apple means a guess in trivia (ARCH 4.6; the step's `interpret.vitality`, once a round): outside the step nothing gives it a meaning, so the use is refused and the apple is kept; while `guess` runs one apple a round gives one guess.
+seed 7
+games hub armoury range trivia
+ada> enter armoury
+ada> grab apple
+ada> leave
+ada> enter range
+ada> grab apple-2
+ada> leave
+ada> enter trivia
+  cannot consume apple              # the lobby: no step runs
+ada! consume apple
+  + cannot consume apple
+  @ ada.inventory has apple-1       # refused, so nothing is spent
+bo> enter {ada.room}
+ada> start
+  can consume apple
+ada> consume apple-1
+  + guesses 1 → 2
+  + used up
+  bo + ada: guesses 1 → 2           # what a sealed step does not do itself is not sealed: the whole Room is told at once
+  @ ada.guesses = 2
+  @ ada.inventory lacks apple-1
+  cannot consume apple              # once a round: her second apple waits for the next
+ada! consume apple-2
+  + already
+  @ ada.inventory has apple-2
+  @ ada.guesses = 2
+ada> guess A
+ada> guess B
+bo> guess C                         # nobody can still pick: the step ends
+advance 5s
+ada> look
+  + ROUND 2 of 5
+  can consume apple
+ada> consume apple
+  + guesses 1 → 2
+  @ ada.inventory lacks apple-2

@@ -1,0 +1,68 @@
+# A use while a sealed step runs, read by its three readers before the release and after it (G-06; the result of M1-26
+# leaves this open: "the view before and after the release is held by no new test"). Trivia's `guess` seals what each
+# traveler picks, the guess it costs and the points it wins. Three play: bo, whose pick the seal holds; ada, who uses
+# what she carries; cy, the third.
+# - A shot at a card another has picked tells nobody of the pick, and the pick stands with its points.
+# - An apple eaten after a sealed guess moves a value the seal still holds: its owner is told at once, the others are
+#   told that she ate and not what it gave (the setting openChangeUnderSeal, `held`).
+# - A shot that leaves no card ends the step — an end of its own — and that end releases all the seal held.
+seed 7
+games hub armoury trivia
+ws
+ada> enter armoury
+ada> grab apple
+ada> grab pistol
+ada> leave
+ada> enter trivia
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+bo> guess B                         # the right card, under the seal
+  + Right
+  + score 0 → 20
+cy> look
+ada> shoot pistol B                 # the card bo picked
+  + shatters
+  - → 20                            # who shot is told nothing of the pick
+  - guesses 1 → 0
+  cy + shatters                     # nor is the third, who is told of the shot
+  cy - → 20
+  cy - guesses 1 → 0
+  cannot guess B
+bo> look
+  + you picked B                    # the pick stands on a card that is gone
+ada> guess A                        # wrong, and sealed: the guess it cost is held
+  + Wrong
+  + guesses 1 → 0
+ada> consume apple
+  + guesses 0 → 1                   # the owner is told at once
+  can guess C
+  bo + ada consumes the apple       # the others are told of the use and of what it spent
+  bo + used up
+  bo - guesses 0 → 1                # and not of what it gave: the seal holds that value
+  bo - guesses 1 → 0
+  cy + ada consumes the apple
+  cy - guesses 0 → 1
+  @ ada.guesses = 1
+ada> shoot pistol A
+  + shatters
+ada> shoot pistol C
+  + shatters
+  cy - → 20                         # two cards out, one left: still sealed
+ada> shoot pistol D                 # the last card: nobody can still pick, though ada and cy each have a guess
+  + shatters
+  + loaded 3 → 2
+  + REVEAL
+  + bo B right +20                  # the pick made before the card broke is paid
+  + bo: score 0 → 20
+  cy + bo: score 0 → 20             # the release: each is told what the seal held, in the order it happened
+  cy + ada: guesses 1 → 0
+  cy + ada: guesses 0 → 1
+  bo + ada: guesses 1 → 0
+  bo + ada: guesses 0 → 1
+  @ bo.score = 20
+  @ ada.guesses = 1
+advance 5s
+cy> look
+  + ROUND 2 of 5
+  can guess B                       # a new round lays four cards

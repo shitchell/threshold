@@ -1,0 +1,35 @@
+# "Nobody can then pick B" (the second Check line of M1-26), tried in the one round of trivia whose cards make it
+# matter: round 3 lays `A Atlantic · B Indian · C Arctic · D Pacific`, so the letter of card A is also how the words
+# of card C begin. Once a shot has shattered A, its letter names no other card (G-07: an option that is taken out
+# leaves neither its letter nor its words to the matcher's "starts with"): `guess A` is refused and the guess is kept,
+# as `guess %A` is, and `shoot pistol A` aims at nothing and spends no round.
+seed 7
+games hub armoury trivia
+ada> enter armoury
+ada> grab pistol
+ada> leave
+ada> enter trivia
+bo> enter {ada.room}
+ada> start
+ada> guess A                        # rounds 1 and 2 are played out: each has one guess, and spends it
+bo> guess A
+advance 5s
+ada> guess A
+bo> guess A
+advance 5s
+ada> look
+  + ROUND 3 of 5
+  + A Atlantic · B Indian · C Arctic · D Pacific
+ada> shoot pistol A
+  + Atlantic shatters
+  + loaded 6 → 5
+  + B Indian · C Arctic · D Pacific
+bo! guess %A                        # by its id the card is known to be gone
+  + no card A
+bo! guess A                         # and by its letter: it is no pick of Arctic, which he did not name
+  @ bo.guesses = 1
+ada! shoot pistol A                 # nor is it a shot at Arctic
+bo> guess C                         # Arctic stands, and his one guess is still his to spend on it
+  + You pick C
+ada> shoot pistol Arctic
+  + loaded 5 → 4                    # the refused shot spent no round

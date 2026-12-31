@@ -8,6 +8,7 @@ import { actions, answers, intake, seat, tick, type Asked, type Outcome, type Ro
 import { dryRun } from '../dispatch/batch';
 import { meets } from '../dispatch/when';
 import { carry, mint, noItems, type Definition, type Items } from '../items';
+import type { Shared } from '../items/shared';
 import { litres } from '../items/settings';
 import { dayOf, stockCommands } from '../items/stock';
 import type { Loaded } from '../loader/judge';
@@ -76,6 +77,8 @@ export interface Room {
   state: unknown;
   /** The things of this Room by id, each with its values: one for every traveler who has taken a seat. */
   things: Map<string, Row>;
+  /** What a blow took out of this Room, by id, each as it was: known to what names a target until the things it lay among are laid anew. */
+  broken: Map<string, Row>;
   /** The Game's metrics as the Realm's registry holds them, by the names the Game's rules use. */
   readonly sheet: Sheet;
   /** What each traveler who is here carries from Room to Room, by their name: their values of the metrics that live on the traveler. */
@@ -84,6 +87,8 @@ export interface Room {
   items: Items;
   /** The library's item definitions, by id. */
   readonly library: ReadonlyMap<string, Definition>;
+  /** The library's materials, pieces and stock cues, by name. */
+  readonly shared: Shared;
   /** The day it is, counted on the server's clock. */
   readonly day: () => number;
   /** The marks of what has applied once in this Room. */
@@ -412,17 +417,18 @@ export class Rooms {
 
   /**
    * A rematch (ARCH 2, item 14): the Room, its code, its seats and its watchers stay, and everything the Room owns is
-   * as a new Room has it — its state, its world, each value it keeps for a traveler, what applied once, the open
+   * as a new Room has it — its state, its world, what a blow broke of it, each value it keeps for a traveler, what applied once, the open
    * questions, the result, its spines' flow. Its clocks follow the flow once the unit has ended: those of the game before are taken back. What a traveler carries is not the Room's, and is left alone. Play begins again at once,
    * unless the Game has a lobby and fewer than its minimum are in. Gives how it is undone: in the Room, and in what the
    * unit's transaction keeps of it.
    */
   private again(room: Room, tx: Transaction): () => void {
-    const was = { state: room.state, things: room.things, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow, met: room.met, started: room.started, rev: room.rev };
+    const was = { state: room.state, things: room.things, broken: room.broken, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow, met: room.met, started: room.started, rev: room.rev };
     const kept = [`room/${room.code}/state`, ...[...room.things.keys()].map((id) => `room/${room.code}/thing/${id}`)].map((key) => [key, tx.get(key)] as const);
     const fresh = (values: Record<string, Value>) => [...room.sheet.entries.values()].flatMap((entry) => (entry.where === 'room' && (entry.made || Object.hasOwn(values, entry.key)) ? [[entry.key, entry.start] as const] : []));
     room.state = structuredClone(room.game.def?.state);
     room.things = new Map([...room.things.values()].flatMap((row) => (row.kind === 'traveler' ? [[row.id, { id: row.id, kind: row.kind, name: row.name, values: Object.fromEntries(fresh(row.values)) }] as const] : [])));
+    room.broken = new Map();
     room.once = new Set();
     room.asked = new Map();
     room.outcome = undefined;
@@ -541,10 +547,12 @@ export class Rooms {
       spines,
       state: structuredClone(game.def?.state),
       things: new Map(),
+      broken: new Map(),
       sheet: this.sheetOf(game),
       carried: new Map(),
       items: noItems(),
       library: this.catalogue.items,
+      shared: this.catalogue.shared,
       day: () => dayOf(this.clock.now()),
       once: new Set(),
       asked: new Map(),
