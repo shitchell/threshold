@@ -43,8 +43,11 @@ const firstLine = (message: string | undefined): string =>
 /** What a run's `broken` begins with when Vitest ended without a report: it found no test file, or it did not get that far. */
 export const noReport = 'vitest wrote no report';
 
-/** One Vitest run to make: what Vitest is started with, and what its report says once it has ended — nothing, if it did not start. */
-function asked(named: string | undefined, files: string[], tree: string): { args: string[]; ended: (started: { exit: number | null } | undefined) => Ran | undefined } {
+/**
+ * One Vitest run to make: what Vitest is started with — the flags `how` last, after the files — and what its report
+ * says once it has ended — nothing, if it did not start.
+ */
+function asked(named: string | undefined, files: string[], tree: string, how: string[] = []): { args: string[]; ended: (started: { exit: number | null } | undefined) => Ran | undefined } {
   const folder = mkdtempSync(join(tmpdir(), 'gate-run-'));
   const out = join(folder, 'report.json');
   const filter = named === undefined ? [] : ['-t', named.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')];
@@ -66,7 +69,7 @@ function asked(named: string | undefined, files: string[], tree: string): { args
     }
     return run;
   };
-  return { args: ['run', '--root', tree, '--reporter=json', `--outputFile=${out}`, ...filter, ...files], ended };
+  return { args: ['run', '--root', tree, '--reporter=json', `--outputFile=${out}`, ...filter, ...files, ...how], ended };
 }
 
 /**
@@ -95,17 +98,44 @@ export function ran(program: string, args: string[]): Promise<{ status: number |
   });
 }
 
-/** One Vitest run over the tree, made without holding this process still: of the test files whose path holds one of `files`, or of every test. */
-function runOf(files: string[]): Promise<Ran | undefined> {
-  const { args, ended } = asked(undefined, files, root);
+/**
+ * One Vitest run over the tree, made without holding this process still: of the test files whose path holds one of
+ * `files`, or of every test, under the flags `how`.
+ */
+function runOf(files: string[], how: string[] = []): Promise<Ran | undefined> {
+  const { args, ended } = asked(undefined, files, root, how);
   return ran('node_modules/.bin/vitest', args).then((started) => ended(started && { exit: started.status }));
+}
+
+/** The folder of the test files that start real processes and hold each to a time in seconds. */
+const timed = 'tests/processes';
+
+/**
+ * Every test of the tree. Where the tree has the folder `tests/processes`, that is two runs, one after the other:
+ * first every test file outside it, side by side as Vitest runs them, and then its files, one at a time. So a test
+ * that holds a real process to a time never waits for a processor that another test file has — the bound it holds
+ * the process to is the one it holds it to alone. The two reports count as one run, which is red where either is.
+ * A part that finds no test file wrote no report, as a tree with no test file writes none.
+ */
+async function every(): Promise<Ran | undefined> {
+  if (!existsSync(at(timed))) return runOf([]);
+  const beside = await runOf([], ['--exclude', `${timed}/**`]);
+  const alone = await runOf([at(timed)], ['--no-file-parallelism']);
+  if (beside === undefined || alone === undefined) return undefined;
+  return {
+    tests: [...beside.tests, ...alone.tests],
+    broken: [...beside.broken, ...alone.broken],
+    exit: beside.exit === 0 ? alone.exit : beside.exit,
+    said: new Map([...beside.said, ...alone.said]),
+    files: beside.files + alone.files,
+  };
 }
 
 let whole: Promise<Ran | undefined> | undefined;
 
 /** The run of every test of the tree, made once for all the members that read it. */
 export function tests(): Promise<Ran | undefined> {
-  return (whole ??= runOf([]));
+  return (whole ??= every());
 }
 
 /**

@@ -3,7 +3,7 @@ import type { Command } from '../../shared/commands';
 import type { Block } from '../../shared/view';
 import { setting } from '../config';
 import { question, told, type Hidden, type Recorded, type Unit } from '../dispatch';
-import { status, type Entry, type Value } from '../metrics';
+import { atOf, status, type Entry, type Value } from '../metrics';
 import type { Room } from '../rooms';
 import type { Told, Traveler } from '../sessions';
 import { stagesOf, type Surface } from './roles';
@@ -93,17 +93,20 @@ function owner(room: Room, { data }: Recorded): string | undefined {
 /**
  * The Room as one traveler may read it, or as nobody may: the public view. A value that a held change moved — one the
  * Room keeps, or one a traveler carries — is as it was before, for everyone but whoever that change was told at once: a
- * value that is there only once something has written it, and was as one never written reads, is not there. A metric
- * marked `visible: 'owner'` is held by its owner alone, in the Room and in what they carry.
+ * value that is there only once something has written it, and was as one never written reads, is not there. What it was
+ * is read back through the metric's kind, which is told what the writer of that value was told: a score that held a
+ * fraction is held as that fraction. A metric marked `visible: 'owner'` is held by its owner alone, in the Room and in
+ * what they carry.
  */
 function readBy(room: Room, whose: Traveler | undefined): Room {
   const owned = [...room.sheet.entries.values()].filter((entry) => entry.visible === 'owner');
+  const scoreFraction = setting(room.node, 'scoreFraction') === 'kept';
   const before = new Map<string, Map<Entry, Value>>();
   for (const record of held.get(room) ?? []) {
     const { who, metric, from } = record.data;
     if ((whose !== undefined && toldTo.get(record) === whose.name) || record.outcome !== 'applied' || typeof who !== 'string' || typeof metric !== 'string') continue;
     const entry = room.sheet.entries.get(metric);
-    const stored = entry?.kind.set(from, entry.at);
+    const stored = entry?.kind.set(from, atOf(entry, scoreFraction));
     if (entry === undefined || stored === undefined || typeof stored === 'object') continue;
     const was = before.get(who) ?? new Map<Entry, Value>();
     if (!was.has(entry)) was.set(entry, stored);

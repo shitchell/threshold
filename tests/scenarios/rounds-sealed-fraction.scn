@@ -1,0 +1,48 @@
+# A sealed change to a score that holds a fraction stays sealed, as one to a whole score does: whoever the seal hides it from reads the fraction it was, in no event and in their view, until the step ends (ARCH 2, item 8; the settings scoreFraction and sealedToldTo, as they are by default; G-06).
+seed 7
+ws
+games hub round-halves
+ada> enter round-halves
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> guess B                        # wrong: the next seat, bo, is paid half a point
+bo> guess B                         # wrong: cy is paid half a point
+cy> guess A                         # right: one and a half; the round's step ends, and every score is told
+  ~ scores: cy 2 · bo 0.5 · ada 0
+advance 5s                          # the reveal ends: round 2, and bo's score holds a fraction
+ada> guess A                        # wrong: bo is paid half a point, under the seal
+  - 0.5 → 1                         # ada, who acted, is told nothing of it
+  bo + score 0.5 → 1                # bo, whose half point it is, is told at once
+  cy - 0.5 → 1                      # cy, a third traveler, is told nothing
+  @ bo.score = 1                    # yet it is real on the server
+ada> look
+  + bo 0.5                          # ada's scoreboard still says a half
+bo> look
+  + bo 1                            # bo's own says 1
+bo> guess B                         # right: a second sealed change to that score, by another actor
+  + score 1 → 2.5
+  ada - 2.5
+  @ bo.score = 2.5
+cy> look
+  + bo 0.5                          # cy's scoreboard says what it said before the seal
+ada> look
+  - bo 1                            # and ada's shows nothing new
+  - bo 2.5
+cy> guess B                         # right; the step ends: each is told what they were not
+  + bo: score 0.5 → 1
+  + bo: score 1 → 2.5
+  ~ scores: cy 3.5 · bo 2.5 · ada 0
+  ada + bo: score 0.5 → 1
+  ada + bo: score 1 → 2.5
+  ada ~ scores: cy 3.5 · bo 2.5 · ada 0
+  bo - 0.5 → 1                      # bo was told both as they happened, and is not told them again
+  bo - 1 → 2.5
+  bo ~ scores: cy 3.5 · bo 2.5 · ada 0
+advance 5s                          # round 3: nothing is sealed yet
+ada> tip                            # what no step seals is not sealed: half a point by an action of the Game's own
+  + bo: score 2.5 → 3
+  bo + score 2.5 → 3
+  cy + bo: score 2.5 → 3
+cy> look
+  + bo 3

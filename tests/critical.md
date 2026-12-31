@@ -69,6 +69,7 @@ changes no other paragraph. Until then the id is `—`.
 
 **a sealed value stays sealed** · M1-22
 - positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/sealed-score.scn
+- positive, where the score a sealed change moves holds a fraction (M1-P4-C1): tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-sealed-fraction.scn
 - negative: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-open-change.scn
 
 **a Game with an unwritten core answer is refused** · M1-09
