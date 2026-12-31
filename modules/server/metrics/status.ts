@@ -1,5 +1,6 @@
 import { travelerId } from '../../shared/ids';
 import type { Block } from '../../shared/view';
+import { line as conditionsLine } from '../conditions/policy';
 import { setting } from '../config';
 import type { Row } from '../dispatch/table';
 import type { Room } from '../rooms';
@@ -28,9 +29,11 @@ export function lines(sheet: Sheet, row: Row | undefined, carried: Record<string
   return held;
 }
 
-/** The status block of a traveler who plays in a Room: their own values there, one line per HUD module. None, where there is no line. */
+/** The status block of a traveler who plays in a Room: their own values there, one line per HUD module, and last the conditions they carry, unless the Game's `hud` omits them. None, where there is no line. */
 export function status(room: Room, traveler: Traveler): Block[] {
   if (room.present.get(traveler) !== 'playing') return [];
   const held = lines(room.sheet, room.things.get(travelerId(traveler.name)), room.carried.get(traveler.name), setting(room.node, 'displayDecimals'));
+  const conditions = room.game.def?.hud?.conditions === false ? undefined : conditionsLine(room, traveler.name);
+  if (conditions !== undefined) held.push(conditions);
   return held.length === 0 ? [] : [{ kind: 'status', lines: held }];
 }

@@ -1,6 +1,7 @@
 import { existsSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { declared as clientSettings } from '../shared/client/settings';
+import { families as conditionFamilies } from './conditions/settings';
 import { declared as matcherSettings } from '../shared/commands/settings';
 import { declared as dispatchSettings } from './dispatch/settings';
 import { declared as itemSettings } from './items/settings';
@@ -28,6 +29,9 @@ export const settings = {
   ...matcherSettings,
 } satisfies Record<string, { default: string | boolean | number; meaning: string; oneOf?: string[] }>;
 
+/** The families of settings: each is every name `<family>.<id>`, for an id that is not known in advance — a condition of the library. */
+export const families = { ...conditionFamilies } satisfies Record<string, { default: string; meaning: string; oneOf: string[] }>;
+
 export type SettingName = keyof typeof settings;
 /** The value of every setting: a text, a switch, or a count. */
 export type Config = { [Name in SettingName]: (typeof settings)[Name]['default'] extends boolean ? boolean : (typeof settings)[Name]['default'] extends number ? number : string };
@@ -53,6 +57,12 @@ function asWritten(written: unknown): Config {
   if (typeof block !== 'object' || block === null) throw new ConfigError('`settings` in threshold.config.ts must be an object of names and values');
 
   for (const [name, value] of Object.entries(block)) {
+    const family = Object.entries(families).find(([prefix]) => name.startsWith(`${prefix}.`) && name.length > prefix.length + 1)?.[1];
+    if (family !== undefined) {
+      if (typeof value !== 'string' || !family.oneOf.includes(value)) throw new ConfigError(`threshold.config.ts sets ${name} to ${JSON.stringify(value)}, and it can only be: ${family.oneOf.join(', ')}.`);
+      config[name] = value;
+      continue;
+    }
     if (!Object.hasOwn(settings, name)) {
       throw new ConfigError(`threshold.config.ts sets ${JSON.stringify(name)}, and there is no such setting. The settings are: ${names.join(', ')}.`);
     }

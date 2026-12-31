@@ -16,4 +16,3 @@ the phase manager edits the number by hand.
 
 ## Entries
 
-- member: C2 · test: modules/server/dispatch/effects-cover-contract.test.ts > effects-cover-contract > every effect the contract lets a rule return has a file in dispatch/effects · claim: the first dispatcher builds nine of the 26 effects of the contract (add, set, say, refuse, patch, must, attempt, once, onceEach), and a batch that holds one of the other 17 is refused by that effect's name and applies nothing · refuted by: a rule that returns an effect with no file in modules/server/dispatch/effects and is accepted, which turns red the test "modules/server/dispatch/dispatch.test.ts > each effect ends applied, not applicable or failed, and is recorded with its reason > an effect this server does not build yet refuses the batch by its name, and nothing before it stays" · removed when: M1-27

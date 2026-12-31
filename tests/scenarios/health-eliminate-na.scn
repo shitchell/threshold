@@ -1,0 +1,9 @@
+# Where a Game's answer to eliminate is na, health at none puts nobody out: they stay, and still act.
+seed 7
+games hub refuser
+ada> enter refuser
+ada> maul
+  + health 100 → 0
+  - out
+  can maul
+  @ ada.health = 0

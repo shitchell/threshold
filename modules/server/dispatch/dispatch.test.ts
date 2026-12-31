@@ -93,17 +93,17 @@ describe('each effect ends applied, not applicable or failed, and is recorded wi
     ]);
   });
 
-  it('an effect this server does not build yet refuses the batch by its name, and nothing before it stays', () => {
+  it('an effect this server has no file for refuses the batch by its name, and nothing before it stays', () => {
     const { enter, act } = realm();
     const ada = enter('ada');
     const unit = act(ada, 'hurt');
     expect(unit.accepted).toBe(false);
-    expect(unit.refusal).toEqual({ kind: 'effect-not-built', effect: 'hurt' });
+    expect(unit.refusal).toEqual({ kind: 'effect-not-built', effect: 'levitate' });
     expect(act(ada, 'gain').records).toMatchObject([{ data: { from: 0, to: 2 } }]);
 
     const within = act(ada, 'maim');
     expect(within.accepted).toBe(false);
-    expect(within.refusal).toEqual({ kind: 'effect-not-built', effect: 'hurt' });
+    expect(within.refusal).toEqual({ kind: 'effect-not-built', effect: 'levitate' });
     expect(act(ada, 'gain').records).toMatchObject([{ data: { from: 2, to: 4 } }]);
     expect(act(ada, 'greet').records).toMatchObject([{ effect: 'once' }, { effect: 'onceEach', group: [{ data: { metric: 'keys', from: 0, to: 1 } }] }]);
   });
@@ -113,7 +113,7 @@ describe('each effect ends applied, not applicable or failed, and is recorded wi
     await threshold('do', '--as', 'ada', 'enter batch');
     const refused = await threshold('do', '--as', 'ada', 'maim');
     expect(refused.code).toBe(1);
-    expect(refused.lines.join('\n')).toContain('the effect hurt');
+    expect(refused.lines.join('\n')).toContain('the effect levitate');
     expect(refused.lines.at(-1)).toContain('commands:');
     const after = await threshold('do', '--as', 'ada', 'gain');
     expect(after.lines).toContain('score 0 → 2');

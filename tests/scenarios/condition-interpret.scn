@@ -1,0 +1,22 @@
+# What a tick confers is read through interpret, as an item's is: here the Game's own 2 of damage a tick heals; and the condition lasts its five ticks, which are counted only where it acts.
+seed 7
+games hub spa
+ada> enter spa
+ada> bruise
+  + health 10 → 5
+ada> sip
+  + poisoned · 5 ticks left
+ada> pace
+  + health 5 → 7
+ada> pace
+  + health 7 → 9
+ada> pace
+  + health 9 → 10
+  + poisoned · 2 ticks left
+ada> pace
+ada> pace
+  + You are no longer poisoned
+  - ticks left
+ada> bruise
+ada> pace
+  @ ada.health = 5

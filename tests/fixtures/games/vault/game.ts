@@ -1,11 +1,11 @@
 import { budget, fx, game, int } from 'threshold'
 
-// A Game for the metrics' own tests: a value of each scope, a budget only its owner sees, health on a scale of three
+// A Game for the metrics' own tests: a value of each scope, a budget only its owner sees, real health on a scale of three
 // hearts, the built-in height, and two writes to what is not this Game's.
 export default game({
   world: { kind: 'hall' },
   room: { keep: 'until-empty' },
-  core: { vitality: { ceiling: 3 } },
+  core: { vitality: { ceiling: 3, mode: 'real' } },
   metrics: {
     tally: int(),
     gold: int({ scope: 'game' }),

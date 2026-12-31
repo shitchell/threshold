@@ -8,6 +8,8 @@ export interface Declares {
   readonly id: string;
   readonly def?: { metrics?: Record<string, { kind: string; opts: Opts }>; hud?: Record<string, unknown>; core?: { vitality?: unknown } } | undefined;
   readonly answers?: { vitality: { answer: unknown } } | undefined;
+  /** How long its Room is kept: health is real by default where that is `forever`, and borrowed otherwise. */
+  readonly keep?: string | undefined;
 }
 
 /** One metric as one Game uses it: under which name, of which kind, and where each traveler's value of it is kept. */
@@ -40,6 +42,10 @@ export interface Entry {
  */
 export interface Sheet {
   readonly game: string;
+  /** Whether health matters here: the Game's answer on vitality is other than `na`. */
+  readonly vital: boolean;
+  /** The Game's own scale of health: what full is, in its units. */
+  readonly ceiling: number;
   readonly entries: ReadonlyMap<string, Entry>;
 }
 
@@ -60,26 +66,34 @@ export function faults(metrics: Record<string, { kind: string; opts: Opts }> = {
 
 /**
  * The sheet of a Game, each of its metrics declared in the Realm's registry: its own as `<game>:<name>`, a shared one
- * under the name and kind it asks for. Health is read and written on the Game's own scale, its `ceiling`.
+ * under the name and kind it asks for. Health is read and written on the Game's own scale, its `ceiling`. Where it
+ * matters it is real or borrowed (ARCHITECTURE.md 4.8), as the Game's `mode` says, and by default real where the Room is
+ * kept forever: real health is the traveler's one, carried from Room to Room; borrowed health is a value of the Room,
+ * which starts at the ceiling and is never written back. `decimals` is what a number read from any of them is brought
+ * to (the setting `metricDecimals`): none where it is below zero.
  */
-export function sheet(game: Declares, registry: Registry): Sheet {
+export function sheet(game: Declares, registry: Registry, decimals = -1): Sheet {
   const { metrics = {}, hud = {}, core } = game.def ?? {};
   const vitality = game.answers?.vitality.answer ?? core?.vitality ?? 'na';
-  const ceiling = typeof vitality === 'object' && vitality !== null ? (vitality as { ceiling?: number }).ceiling : undefined;
+  const written = typeof vitality === 'object' && vitality !== null ? (vitality as { ceiling?: number; mode?: string }) : {};
+  const vital = vitality !== 'na';
+  const borrowed = vital && (written.mode ?? (game.keep === 'forever' ? 'real' : 'borrowed')) === 'borrowed';
+  const clean = decimals < 0 ? {} : { decimals: Math.min(decimals, 100) };
   const builtin = (name: string, more: Pick<Entry, 'where' | 'made' | 'shows'> & Partial<Entry>): Entry => {
     const definition = registry.find(name) as Definition;
     const kind = kinds.get(definition.kind) as Kind;
-    return { name, kind, definition, key: definition.key, at: {}, start: kind.start, visible: 'everyone', module: hud[name], ...more };
+    return { name, kind, definition, key: definition.key, at: clean, start: kind.start, visible: 'everyone', module: hud[name], ...more };
   };
 
   const entries = new Map<string, Entry>();
-  entries.set('health', builtin('health', { where: 'traveler', made: vitality !== 'na', shows: vitality !== 'na', at: { ceiling }, absent: kinds.get('bounded')?.start as Value }));
+  const full = kinds.get('bounded')?.start as Value;
+  entries.set('health', builtin('health', { ...(borrowed ? { where: 'room', key: 'health' } : { where: 'traveler', absent: full }), made: vital, shows: vital, at: { ceiling: written.ceiling, ...clean } }));
   for (const [name, { kind: kindName, opts }] of Object.entries(metrics)) {
     const kind = kinds.get(kindName);
     if (kind === undefined || builtIn(name) || name === 'score') continue;
     const scope = opts.scope ?? 'room';
     const definition = registry.declare({ game: game.id, name, kind: kindName, scope });
-    const at = { range: opts.range };
+    const at = { range: opts.range, ...clean };
     const start = opts.start === undefined ? kind.start : kind.set(opts.start, at);
     entries.set(name, {
       name,
@@ -98,7 +112,7 @@ export function sheet(game: Declares, registry: Registry): Sheet {
   }
   entries.set('score', builtin('score', { where: 'room', made: false, shows: true }));
   entries.set('height', builtin('height', { where: 'traveler', made: false, shows: true }));
-  return { game: game.id, entries };
+  return { game: game.id, vital, ceiling: written.ceiling ?? (kinds.get('bounded')?.read(full, {}) as number), entries };
 }
 
 /** What a traveler who takes a seat is given, there: each metric made at a seat, at its start. */
@@ -107,20 +121,19 @@ export function made(sheet: Sheet, where: Entry['where']): Record<string, Value>
 }
 
 /**
- * A thing as the Game reads it: what the Room keeps for it, and for a traveler each value they carry that the Game
- * uses, under the Game's name for it and in the Game's units. A value they do not hold reads as its metric says a
+ * A thing as the Game reads it: what the Room keeps for it, and for a traveler each value the Room keeps for them and
+ * each they carry that the Game uses, under the Game's name for it and in the Game's units, as its kind reads it. A value they do not hold reads as its metric says a
  * traveler without one reads — health, as full — or is left out; with `held` alone, it is always left out.
  */
 export function read(sheet: Sheet, carried: ReadonlyMap<string, Record<string, Value>>, row: Row, held = false): Row {
   if (row.kind !== 'traveler') return row;
   const kept = carried.get(row.name) ?? {};
-  const values: Record<string, Value> = {};
+  const values: Record<string, Value> = { ...row.values };
   for (const entry of sheet.entries.values()) {
-    if (entry.where !== 'traveler') continue;
-    const stored = kept[entry.key] ?? (held ? undefined : entry.absent);
+    const stored = entry.where === 'room' ? row.values[entry.key] : (kept[entry.key] ?? (held ? undefined : entry.absent));
     if (stored !== undefined) values[entry.name] = entry.kind.read(stored, entry.at);
   }
-  return { ...row, values: { ...values, ...row.values } };
+  return { ...row, values };
 }
 
 /** Each metric marked `renew: 'round'` is back at its start, for every traveler. The spine that counts rounds calls it at each new one. */

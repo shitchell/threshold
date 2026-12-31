@@ -1,6 +1,9 @@
 import { budget, flag, fx, game, int } from 'threshold'
 
 // A Game for the dispatcher's own tests: one action for each way an effect, and a rule, can end.
+// An effect the server has no file for: what a rule hands back by hand, or an effect of a newer contract.
+const levitate = { effect: 'levitate' } as unknown as ReturnType<typeof fx.say>
+
 export default game({
   world: { kind: 'hall' },
   room: { many: true },
@@ -25,8 +28,8 @@ export default game({
     no: { do: c => [fx.add(c.who, 'score', 5), fx.refuse('Not today.')] },
     boom: { do: () => { throw new Error('the rule broke') } },
     scribble: { do: c => { (c.state as { pokes: number }).pokes = 99; return [] } },
-    hurt: { do: c => [fx.add(c.who, 'score', 1), fx.hurt(c.who, 1)] },
-    maim: { do: c => [fx.add(c.who, 'score', 1), fx.attempt(fx.add(c.who, 'keys', 1), fx.hurt(c.who, 1))] },
+    hurt: { do: c => [fx.add(c.who, 'score', 1), levitate] },
+    maim: { do: c => [fx.add(c.who, 'score', 1), fx.attempt(fx.add(c.who, 'keys', 1), levitate)] },
     later: { do: (async () => { throw new Error('too late') }) as never },
     raw: { do: c => [{ effect: 'say', text: 'made by hand', to: c.who } as never] },
   },

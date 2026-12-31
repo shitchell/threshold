@@ -1,4 +1,4 @@
-import { clamped, rangeFault, type At, type Kind, type Opts, type Refused } from '../kind';
+import { clamped, exact, rangeFault, type At, type Kind, type Opts, type Refused } from '../kind';
 
 /** `count`: a whole number, which a rule adds to, sets and compares; `score` is one. An amount is never rounded: a fraction is refused, and kept as it is where the write says the count takes one. */
 const count = {
@@ -12,8 +12,8 @@ const count = {
     if (typeof value !== 'number' || !Number.isFinite(value)) return { failed: 'wrong-type' };
     return at.fraction === true || Number.isInteger(value) ? clamped(value, at.range) : { failed: 'not-whole' };
   },
-  read: (stored: number): number => stored,
-  shown: (stored: number) => ({ value: stored }),
+  read: (stored: number, at: At): number => exact(stored, at.decimals),
+  shown: (stored: number, at: At) => ({ value: exact(stored, at.decimals) }),
 } satisfies Kind;
 
 export default count;

@@ -91,7 +91,7 @@ describe('length: metres', () => {
     expect(length.add(1.5, 0.3, {})).toBeCloseTo(1.8, 9);
     expect(length.set(1.8, {})).toBe(1.8);
     expect(length.set('1.8m', {})).toEqual({ failed: 'wrong-type' });
-    expect(length.shown(1.8)).toEqual({ value: 1.8, unit: 'length' });
+    expect(length.shown(1.8, {})).toEqual({ value: 1.8, unit: 'length' });
   });
 });
 

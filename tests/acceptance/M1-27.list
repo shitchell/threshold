@@ -1,0 +1,15 @@
+# The Check lines of M1-27, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold run tests/scenarios/health-*.scn tests/scenarios/condition-*.scn games/trivia-hearts/tests/` → `ok`. The files assert: in `trivia-hearts` three wrong picks take health 3 → 2 → 1 → 0, the traveler then watches with no `guess` command, and back in the hall their real health is untouched; in a fixture kept `forever` a hurt is still there in the hall; `poisoned` ticks once per act where a fixture honours it; in `trivia-hearts`, which does not list it, it is carried and never ticks; under `set conditions.poisoned=on` it ticks once a round there, and a Game that says `false` still refuses it; `endsOn` ends it
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia-hearts/tests/three-hearts.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-kept-forever.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-leave.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-eliminate-na.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-apple.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-float.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-float-raw.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-ticks-per-act.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-dormant.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-realm-on.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-interpret.scn
+  modules/server/metrics/precision.test.ts > a number read from a metric holds no float noise > after one hit on three hearts health reads 2, and as the arithmetic left it where no decimals are given

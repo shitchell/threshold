@@ -1,0 +1,20 @@
+# A condition is carried into a Game that does not list it, and is dormant there: it never ticks.
+seed 7
+games hub sickbay trivia-hearts
+ada> enter sickbay
+ada> sip
+ada> leave
+ada> enter trivia-hearts
+  + poisoned · dormant here
+bo> enter {ada.room}
+ada> start
+ada> guess B
+bo> guess B
+advance 5s
+ada> guess B
+bo> guess B
+advance 5s
+ada> look
+  + ROUND 3 of 5
+  + poisoned · dormant here
+  @ ada.health = 3

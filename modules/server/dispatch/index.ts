@@ -192,9 +192,9 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
     const runs: Run[] = parts.map((part) => ({ part, records: [], impure: [], ran: 0, shown: 0, releases: false }));
     const queue: { action: Queued; own: Run }[] = [];
     const unjoins: (() => void)[] = [];
-    const follow = (own: Run, cause: Action, ended: Recorded[]) => {
+    const follow = (own: Run, cause: Action, ended: Recorded[], act = false) => {
       const waiting = queue.map(({ action }) => action);
-      queue.push(...followOns(room, cause, ended, own.records, waiting).map((action) => ({ action, own })));
+      queue.push(...followOns(room, cause, ended, own.records, waiting, act).map((action) => ({ action, own })));
     };
 
     for (const own of runs) {
@@ -224,7 +224,7 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
           break;
         }
         own.releases ||= action.raised.releases === true;
-        follow(own, action, ended.records);
+        follow(own, action, ended.records, own.part.entry === undefined && own.part.ended !== undefined);
       }
     }
 

@@ -7,7 +7,7 @@ const folder = new URL('./effects/', import.meta.url);
 const built = readdirSync(folder).map((file) => file.replace(/\.ts$/, ''));
 
 describe('effects-cover-contract', () => {
-  it.skip('every effect the contract lets a rule return has a file in dispatch/effects', () => {
+  it('every effect the contract lets a rule return has a file in dispatch/effects', () => {
     expect(Object.keys(fx).filter((name) => !existsSync(new URL(`./${name}.ts`, folder)))).toEqual([]);
   });
 

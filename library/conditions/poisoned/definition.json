@@ -1,0 +1,5 @@
+{
+  "name": "poisoned",
+  "confers": { "damage": 5 },
+  "duration": 5
+}

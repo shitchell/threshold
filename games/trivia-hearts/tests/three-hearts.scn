@@ -1,0 +1,35 @@
+# Three wrong picks take the three borrowed hearts; at none the traveler watches, with no guess; and the real health they came with is as it was in the hall.
+seed 7
+games hub hearth trivia-hearts
+ada> enter hearth
+ada> bruise
+  + health 100 → 70
+ada> leave
+ada> enter trivia-hearts
+bo> enter {ada.room}
+ada> start
+ada> guess C
+  + health 3 → 2
+bo> guess B
+advance 5s
+ada> guess A
+  + health 2 → 1
+  + health ♥♡♡ 1/3                  # the style `hearts`: a heart for each whole unit
+  @ ada.health = 1
+bo> guess B
+advance 5s
+ada> guess A
+  + health 1 → 0
+  + You are out
+  cannot guess B
+  @ ada.health = 0
+ada! guess B
+bo> guess D
+advance 5s
+ada> look
+  + ROUND 4 of 5
+  cannot guess A
+bo> guess A                         # the round waits for nobody who is out
+  ~ REVEAL
+ada> leave
+  @ ada.health = 70

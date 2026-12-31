@@ -19,6 +19,8 @@ export interface Row {
   of?: string;
   /** The marks that stay on it, in the order they were made. */
   marks?: { visual: string; tint?: string }[];
+  /** A traveler who was eliminated where the Game's answer is `spectate`: they keep their seat and watch, and use no action of the Game until the Room plays again. */
+  out?: true;
 }
 
 /** A yes-or-no question put to one traveler: its lines, and the effects that apply on yes. */

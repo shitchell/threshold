@@ -9,5 +9,9 @@ a use means what the Game says: an apple gives one guess in trivia's `guess` ste
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/items.scn
 
 borrowed health is not written back and real health is; a condition ticks only where it is honoured · M1-27
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia-hearts/tests/three-hearts.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-kept-forever.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-ticks-per-act.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-dormant.scn
 
 the door card says what each carried item means there, and a Game with an unknown rule-changing name is refused · M1-28

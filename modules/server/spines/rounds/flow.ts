@@ -139,8 +139,8 @@ export function fresh(room: Room): Flow {
 
 export const score = (row: Row): number => (typeof row.values.score === 'number' ? row.values.score : 0);
 
-/** Who the round is played by: everyone who plays, but those held out until the next round. */
-export const inPlay = (room: Room): Row[] => players(room).filter((row) => !of(room).out.includes(row.name));
+/** Who the round is played by: everyone who plays, but those held out until the next round and those who were eliminated to watch. */
+export const inPlay = (room: Room): Row[] => players(room).filter((row) => !of(room).out.includes(row.name) && row.out !== true);
 
 /** Those who play, the highest score first; of two with one score, the one who sat down first. */
 export const ranked = (room: Room): Row[] => [...players(room)].sort((a, b) => score(b) - score(a));

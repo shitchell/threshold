@@ -17,6 +17,8 @@ export interface At {
   readonly ceiling?: number | undefined;
   readonly range?: readonly [number, number] | undefined;
   readonly fraction?: boolean | undefined;
+  /** The decimals a number read from the metric is brought to; with none, it is read as the arithmetic left it. */
+  readonly decimals?: number | undefined;
 }
 
 /** Why an operation wrote nothing. */
@@ -48,6 +50,11 @@ export interface Kind {
   /** The stored value in the Game's units. */
   read(stored: Value, at: At): Value;
   shown(stored: Value, at: At): Shown;
+}
+
+/** A number as it is read from a metric: at the nearest multiple of 10 to the minus `decimals`, which takes float noise off it and moves no amount a Game writes; with no decimals given, as it is. */
+export function exact(value: number, decimals: number | undefined): number {
+  return decimals === undefined ? value : Number(value.toFixed(decimals));
 }
 
 export const refused = (ended: Value | Refused): ended is Refused => typeof ended === 'object';

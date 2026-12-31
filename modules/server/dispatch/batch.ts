@@ -103,8 +103,8 @@ function actionOf(room: Room, name: string) {
   return Object.hasOwn(actions, name) ? actions[name] : undefined;
 }
 
-/** Whether this traveler uses the Game's own actions now: they play, in a Room that has not ended, and no spine holds them out of what runs. */
-const acts = (room: Room, traveler: Traveler): boolean => room.outcome === undefined && room.present.get(traveler) === 'playing' && !room.spines.out(room, traveler);
+/** Whether this traveler uses the Game's own actions now: they play, in a Room that has not ended, no spine holds them out of what runs, and they were not eliminated to watch. */
+const acts = (room: Room, traveler: Traveler): boolean => room.outcome === undefined && room.present.get(traveler) === 'playing' && !room.spines.out(room, traveler) && room.things.get(travelerId(traveler.name))?.out !== true;
 
 /** Why an input aimed at none of its action's legal targets is refused: as that, with what was sent as it is typed, in the Game's `messages.notATarget` where it has one. */
 function aimless(room: Room, input: Input): Refusal {
@@ -215,7 +215,7 @@ export function batch(room: Room, action: Action, { seen: read, twice }: Judging
 
     const held = holding(room);
     if (action.closes !== undefined) held.asked.delete(action.closes);
-    const ground = { held, items: moverOf(room), sheet: room.sheet, metrics: writer(room.sheet, setting(room.node, 'displayDecimals'), setting(room.node, 'scoreFraction') === 'kept'), declared: room.game.def?.state, here: new Set(here(room)), library: { items: room.library, ...room.shared }, names: { who: c.who.name, target: c.target.name, item: c.item.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
+    const ground = { held, items: moverOf(room), sheet: room.sheet, metrics: writer(room.sheet, setting(room.node, 'displayDecimals'), setting(room.node, 'scoreFraction') === 'kept'), declared: room.game.def?.state, here: new Set(here(room)), library: { items: room.library, ...room.shared }, names: { who: c.who.name, target: c.target.name, item: c.item.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {}, core: { eliminate: room.game.answers?.eliminate.answer ?? 'na' } };
     const records: Recorded[] = [];
     for (const { label, effects } of lists) {
       if (!records.some(failed)) records.push(...applied(effects, ground, label));

@@ -64,6 +64,7 @@ export class Server {
     this.place = { textLease: duration('textLease'), grace: duration('grace') };
     this.rooms = new Rooms(this.realm, options.catalogue, seeded(options.seed), options.store, this.clock);
     this.rooms.ticked = (room, unit) => this.tell(room, unit);
+    this.rooms.sent = (traveler) => void this.moving(traveler, undefined, (told) => this.rooms.leave(traveler, told));
     this.rooms.onText = (traveler) => this.kinds.get(traveler) === 'text';
     this.held = options.dev ? holdFor(this.rooms, this.clock, options.seed, this.diagnostics) : undefined;
   }
@@ -176,12 +177,12 @@ export class Server {
   }
 
   /**
-   * Runs what may take a traveler from one Room to another: an `enter`, a `leave`. Everyone in a Room is told what a
+   * Runs what may take a traveler from one Room to another: an `enter`, a `leave`, an elimination that sends them back to the hub, which no surface asked for. Everyone in a Room is told what a
    * unit of it did there, as that unit ends. Then, where the traveler is in another Room than before, every connected
    * surface of the Room they left and of the Room they came into, but for the one that asked, is shown how its Room
    * now is: who is in a Room has changed, whether or not a unit did anything there.
    */
-  private moving(traveler: Session['traveler'], asked: Connection, move: (told: Told) => Refusal | undefined): Refusal | undefined {
+  private moving(traveler: Session['traveler'], asked: Connection | undefined, move: (told: Told) => Refusal | undefined): Refusal | undefined {
     const from = this.rooms.of(traveler);
     const refusal = move((room, unit) => this.events(room, unit));
     const to = this.rooms.of(traveler);

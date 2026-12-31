@@ -7,8 +7,8 @@ import { lines } from './status';
 const metric: Viewer = { units: 'metric', name: 'ada' };
 const imperial: Viewer = { units: 'imperial', name: 'bo' };
 
-/** A sheet of a Game written here: its metrics, its vitality and its hud. */
-const sheetOf = (def: Declares['def']) => sheet({ id: 'fixture', def }, registry());
+/** A sheet of a Game written here, whose Room is kept forever, so that its health is the traveler's real one: its metrics, its vitality and its hud. */
+const sheetOf = (def: Declares['def']) => sheet({ id: 'fixture', def, keep: 'forever' }, registry());
 const printed = (block: unknown, viewer = metric) => say('block', 'status', block, viewer);
 
 describe('the status block prints one line per HUD module, in the viewer\'s units', () => {
@@ -68,5 +68,26 @@ describe('the lines of a status block are the Game\'s HUD modules, each with its
   it('score is a line once something has written it, and a seat that holds nothing has no line', () => {
     expect(lines(sheetOf({}), { ...row, values: { score: 2 } }, {}, 0)).toEqual([{ name: 'score', value: 2 }]);
     expect(lines(sheetOf({}), { ...row, values: {} }, {}, 0)).toEqual([]);
+  });
+});
+
+describe('the health style hearts, and the conditions a traveler carries', () => {
+  it('hearts draws a heart for each whole unit of the scale, a full one for each that holds anything, before the numbers', async () => {
+    const hearts = (value: number, of: number) => printed({ kind: 'status', lines: [{ name: 'health', value, of, decimals: 0, style: 'hearts' }] });
+    expect(await hearts(3, 3)).toEqual(['health ♥♥♥ 3/3']);
+    expect(await hearts(2, 3)).toEqual(['health ♥♥♡ 2/3']);
+    expect(await hearts(1.2, 3)).toEqual(['health ♥♥♡ 1/3']);
+    expect(await hearts(0, 3)).toEqual(['health ♡♡♡ 0/3']);
+  });
+
+  it('a scale that is no whole number of at most twenty hearts is shown in numbers alone', async () => {
+    const hearts = (value: number, of: number) => printed({ kind: 'status', lines: [{ name: 'health', value, of, decimals: 0, style: 'hearts' }] });
+    expect(await hearts(80, 100)).toEqual(['health 80/100']);
+    expect(await hearts(1, 2.5)).toEqual(['health 1/2.5']);
+  });
+
+  it('each condition is a line of its own: the ticks left where it acts and counts any, its name alone where it counts none, and that it is dormant here', async () => {
+    const held = [{ name: 'poisoned', acts: true, left: 3 }, { name: 'burning', acts: true, left: 1 }, { name: 'cursed', acts: true }, { name: 'chilled', acts: false, left: 2 }];
+    expect(await printed({ kind: 'status', lines: [{ name: 'guesses', value: 1 }, { name: 'conditions', value: true, held }] })).toEqual(['guesses 1', 'poisoned · 3 ticks left', 'burning · 1 tick left', 'cursed', 'chilled · dormant here']);
   });
 });

@@ -1,4 +1,4 @@
-import type { At, Kind, Refused } from '../kind';
+import { exact, type At, type Kind, type Refused } from '../kind';
 
 /** The one range every bounded value is stored on, whatever scale a Game reads it in (`v0:D37`). */
 const [EMPTY, FULL] = [0, 100] as const;
@@ -16,8 +16,16 @@ function settled(value: number): number {
   return value;
 }
 
-/** The stored value on the Game's own scale: full is its ceiling. */
-const read = (stored: number, { ceiling = FULL }: At): number => (stored * ceiling) / (FULL - EMPTY);
+/**
+ * The stored value on the Game's own scale: full is its ceiling. It is read with no float noise, and never as a bound
+ * it has not reached: a value above empty that would read as none, or below full that would read as full, is read as
+ * the arithmetic left it.
+ */
+const read = (stored: number, { ceiling = FULL, decimals }: At): number => {
+  const raw = (stored * ceiling) / (FULL - EMPTY);
+  const clean = exact(raw, decimals);
+  return (stored > EMPTY && clean <= 0) || (stored < FULL && clean >= ceiling) ? raw : clean;
+};
 
 /**
  * `bounded`: a value between empty and full, stored on 0–100 at full precision; the built-in `health` is the one there

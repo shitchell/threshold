@@ -26,8 +26,8 @@ const LOOK: Command = { name: 'look', label: 'look', slots: [] };
 /** Whether a sealed step runs: a poll or an ask, whose scoreboard would tell the Room who was right. */
 const sealed = (room: Room) => ['poll', 'ask'].includes(running(room)?.def.kind ?? '');
 
-/** Whether the flow holds this traveler out until its next round: they came to play while this one ran. */
-const heldOut = (room: Room, traveler: Traveler): boolean => room.present.get(traveler) === 'playing' && of(room).out.includes(traveler.name);
+/** Whether the flow holds this traveler out: until its next round, where they came to play while this one ran; until the Room plays again, where they were eliminated to watch. */
+const heldOut = (room: Room, traveler: Traveler): boolean => room.present.get(traveler) === 'playing' && (of(room).out.includes(traveler.name) || room.things.get(travelerId(traveler.name))?.out === true);
 
 /** Whether this traveler plays the round that runs: they play in a Room that has begun and not ended, and are not held out of the round. */
 function plays(room: Room, traveler: Traveler): boolean {
