@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-31 08:20 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 not launched** — the PM handed over; relaunch it to go on)
+**Last updated**: 2026-12-31 08:26 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 running** — manager 1 launched by the successor PM, which waits)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,15 +101,15 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P3 proven 2026-12-31 08:17 Manila time; M1-P4 not launched — the PM handed over** (its context at its
-  bound). Nothing is running; no pause file. **Next: relaunch the PM**; its successor launches M1-P4's manager 1 (`start`).
+- **Status**: **M1-P4 running since 2026-12-31 08:26 Manila time** — manager 1 (`start`), launched by the successor PM,
+  which waits for its return. No pause file. If the usage limit ends them: relaunch the PM; it resumes from the ledger.
 - **Phases proven**: 4 of 7 — M1-P0 to M1-P3 (M1-P3: gate exit 0 as written, side by side on 12 processors: 1387 tests,
   64 scenario files, 13 through real processes). Trivia and the party game play from lobby to results in the text client.
-- **Tip**: `build/v0` — manager 4's `c6a9c99`, the merge of `top/stop8` (`2adddaa`) and the PM's commit on top
-  (`git log -1`). Not pushed since `d45a358` (the push is the top session's). No worktree of the build's.
+- **Tip**: `build/v0` — `c108112` at M1-P3's proof (pushed by the top session 08:21), then the PM's launch commits and
+  the manager's (`git log -1`). The push is the top session's. Worktrees: the manager's, under the worktree root.
 - **Reports**: `.ai/reports/M1-P1.md`, `M1-P2.md`, `M1-P3.md` (M1-P3: four managers, 0 counted handovers, one question).
-- **Before M1-P4's first chunk** (`.ai/residue.md` C): `M1-P4-C1` — a timed test red in 2 of 7 whole runs, and a sealed
-  change to a fractional `score` shown at once under the default; then two owed tool changes. Clock: Manila from 12-30.
+- **M1-P4's order** (`.ai/residue.md` C, the PM's): `M1-P4-C1` (a timed test; a sealed fractional `score`) → `M1-P4-C2`
+  (a card's id is its letter; the traveler's key moves) → 25 → 26 → 27 (with float noise) → 28 → 29; two owed tool changes.
 - **Spend**: ≈903M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 65M, managers 134M, workers 704M).
   M1-P3 ≈ 294M of PLAN's 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M. No stop (PLAN stop 5).
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
@@ -160,6 +160,16 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
    setting). In the family party game a watcher's vote weighs 0.5, so an answer can earn 3.5; ARCH 4.5 made `score` a
    whole number and the half-vote sum was refused, paying the author nothing. Default now: `score` takes the fraction
    (the contract types it `number`); counts and budgets stay whole. The setting's other value is ARCH's row as written.
+8. **A traveler whose name is a card's letter or a thing's id** (the PM's default, 2026-12-31, `.ai/residue.md` C; to be
+   built as `M1-P4-C2`). The contract says a card's id is its letter; the server made a traveler's id their name, so a
+   traveler called `A` met card `A`, and M1-22 moved the card's id. Default now: the contract holds to the letter and the
+   traveler's key moves; names are typed and shown as before. A typed word that names both a traveler and a thing is a
+   setting: refused with how to name each (the PM's pick), or the thing is meant, or the traveler. Not chosen: leaving
+   the contract untrue; refusing such a name at a Game's door.
+9. **Float noise in health and `score`** (the PM's default, 2026-12-31, `.ai/residue.md` C; to be built in M1-27). One
+   hit on three hearts read 1.9999999999999998, so a rule's `health >= 2` was false. Default now: a number read from a
+   metric is brought to the nearest 10^-9 (a setting; its other value is the raw number), never onto a bound it has not
+   reached, and what is printed is unchanged. ARCH item 7 (zero means zero), his ruling, stands as written.
 
 ## Known-broken / in flight
 
