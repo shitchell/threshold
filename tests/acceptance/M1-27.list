@@ -8,6 +8,9 @@
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-apple.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-float.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-float-raw.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-sealed.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-sealed-releases.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-sealed-falls.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-ticks-per-act.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-dormant.scn
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-realm-on.scn

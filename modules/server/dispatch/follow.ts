@@ -59,24 +59,26 @@ function resolving(room: Room): Action[] {
 /**
  * Health at most zero raises `eliminate` (ARCHITECTURE.md 4.8), about each thing a write of this list brought there: a
  * traveler where health matters in the Game, a thing that has health of its own. The action's own effect puts them out, as the Game's answer says, and `on.eliminate` adds to it.
+ * The action keeps which write raised it: what a seal holds back of that write, `surfaces` holds back of this.
  */
 function fallen(room: Room, done: Recorded[]): Action[] {
-  return done.flatMap(({ effect, data, about }) => {
+  return done.flatMap((write) => {
+    const { effect, data, about } = write;
     const health = effect === 'hurt' || ((effect === 'add' || effect === 'set') && data.metric === 'health' && room.sheet.vital);
     if (!health || typeof data.to !== 'number' || data.to > 0 || (typeof data.from === 'number' && data.from <= 0)) return [];
     const id = about?.who ?? travelerId(String(data.who));
     if (!room.things.has(id)) return [];
     const action = ofIds(room, 'eliminate', { who: id });
-    return [{ ...action, answers: [{ label: 'core.eliminate', effects: [{ effect: 'eliminate', target: id }] }, ...action.answers] }];
+    return [{ ...action, after: write, answers: [{ label: 'core.eliminate', effects: [{ effect: 'eliminate', target: id }] }, ...action.answers] }];
   });
 }
 
-/** An `eliminate` that a rule returned is the moment as well: where the Game's `on.eliminate` answers it, that is raised about whom it put out. */
+/** An `eliminate` that a rule returned is the moment as well: where the Game's `on.eliminate` answers it, that is raised about whom it put out, and keeps which effect raised it. */
 function putOut(room: Room, done: Recorded[]): Action[] {
-  return done.flatMap(({ effect, rule, about }) => {
-    if (effect !== 'eliminate' || rule === 'core.eliminate') return [];
-    const action = ofIds(room, 'eliminate', { who: about?.who });
-    return action.answers.length === 0 ? [] : [action];
+  return done.flatMap((put) => {
+    if (put.effect !== 'eliminate' || put.rule === 'core.eliminate') return [];
+    const action = ofIds(room, 'eliminate', { who: put.about?.who });
+    return action.answers.length === 0 ? [] : [{ ...action, after: put }];
   });
 }
 

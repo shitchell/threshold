@@ -2,6 +2,7 @@ import { travelerId, travelerOf } from '../../shared/ids';
 import type { Room } from '../rooms';
 import type { Raised } from '../spines';
 import type { About, Context } from './context';
+import type { Recorded } from './records';
 
 /** A rule of a Game: the frozen context in, and out a list of effects, or for a `when` yes or no. */
 export type Rule = (c: Context) => unknown;
@@ -23,6 +24,8 @@ export interface Action {
   answers: Answer[];
   /** The id of the traveler whose open question this action answers, and so closes. */
   closes?: string;
+  /** The effect of this unit whose result raised it, where an elimination did: each record of its batch says so. */
+  after?: Recorded;
   /** It is the Room's own end, of `core.resolve`. */
   ends?: true;
 }

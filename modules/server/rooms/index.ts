@@ -14,7 +14,7 @@ import { dayOf, stockCommands } from '../items/stock';
 import type { Loaded } from '../loader/judge';
 import { nearest } from '../loader/nearest';
 import { worded } from '../loader/table';
-import { made, read, registry, sheet, type Carried, type Sheet, type Value } from '../metrics';
+import { made, read, readAt, registry, sheet, type Carried, type Sheet, type Value } from '../metrics';
 import { node, type Node } from '../node';
 import { seeded } from '../random';
 import type { Traveler } from '../sessions';
@@ -79,7 +79,7 @@ export interface Room {
   things: Map<string, Row>;
   /** What a blow took out of this Room, by id, each as it was: known to what names a target until the things it lay among are laid anew. */
   broken: Map<string, Row>;
-  /** The Game's metrics as the Realm's registry holds them, by the names the Game's rules use. */
+  /** The Game's metrics as the Realm's registry holds them, by the names the Game's rules use, read at the decimals this Room's node gives now (the setting `metricDecimals`). */
   readonly sheet: Sheet;
   /** What each traveler who is here carries from Room to Room, by their name: their values of the metrics that live on the traveler. */
   carried: Carried;
@@ -187,9 +187,9 @@ export class Rooms {
     return place;
   }
 
-  /** The sheet of a Game's metrics: made once, when its metrics are declared in the Realm's registry. */
+  /** The sheet of a Game's metrics: made once, when its metrics are declared in the Realm's registry. It holds no setting: a Room reads it at its own node, each time (`readAt`). */
   private sheetOf(game: Loaded): Sheet {
-    const made = this.sheets.get(game) ?? sheet(game, this.metrics, setting(this.placeOf(game), 'metricDecimals'));
+    const made = this.sheets.get(game) ?? sheet(game, this.metrics);
     this.sheets.set(game, made);
     return made;
   }
@@ -238,7 +238,7 @@ export class Rooms {
    * else would give them.
    */
   private warnings(traveler: Traveler, game: Loaded, room: Room | undefined): Warning[] {
-    const metrics = this.sheetOf(game);
+    const metrics = readAt(this.sheetOf(game), setting(room?.node ?? this.placeOf(game), 'metricDecimals'));
     const carried = new Map([[traveler.name, { ...made(metrics, 'traveler'), ...this.of(traveler).carried.get(traveler.name) }]]);
     const kept = room?.things.get(travelerId(traveler.name)) ?? { id: travelerId(traveler.name), kind: 'traveler', name: traveler.name, values: made(metrics, 'room') };
     const row = read(metrics, carried, kept);
@@ -566,6 +566,7 @@ export class Rooms {
     const seed = Math.floor(this.random() * 2 ** 32);
     const place = this.placeOf(game);
     const opened = this.clock.now();
+    const metrics = this.sheetOf(game);
     const room: Room = {
       node: node({ id: code, type: 'room', tags: [game.id] }, place),
       code,
@@ -574,7 +575,9 @@ export class Rooms {
       state: structuredClone(game.def?.state),
       things: new Map(),
       broken: new Map(),
-      sheet: this.sheetOf(game),
+      get sheet() {
+        return readAt(metrics, setting(room.node, 'metricDecimals'));
+      },
       carried: new Map(),
       items: noItems(),
       library: this.catalogue.items,

@@ -71,6 +71,8 @@ changes no other paragraph. Until then the id is `—`.
 - positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/sealed-score.scn
 - positive, where the score a sealed change moves holds a fraction (M1-P4-C1): tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-sealed-fraction.scn
 - negative: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-open-change.scn
+- positive, where a sealed hurt takes the last health and raises an elimination (M1-27b): tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-sealed.scn
+- negative, the same pick under `eliminationUnderSeal=releases` (M1-27b): tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/health-sealed-releases.scn
 
 **a Game with an unwritten core answer is refused** · M1-09
 - positive: modules/text/subcommands/check.test.ts > threshold check, given a text Game that leaves vitality unwritten > refuses it as core-unwritten, naming vitality

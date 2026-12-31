@@ -1,0 +1,22 @@
+# What a sealed rule's own eliminate raises: the line the Game's on.eliminate adds is told as that elimination is, at once to whoever is out and to everyone else when the poll ends.
+seed 7
+games hub round-falls
+ada> enter round-falls
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> guess B                        # wrong: the rule puts ada out, sealed, and on.eliminate adds its line
+  + You are out
+  + ada falls
+  cy - is out
+  cy - falls                        # the third traveler is told neither
+  bo - falls
+bo> guess A                         # right; cy has not picked, so nothing is released
+  - falls
+  cy - falls
+cy> guess A                         # the poll ends: each is told what they were not
+  + ada is out
+  + ada falls
+  bo + ada is out
+  bo + ada falls
+  ada - falls                       # whoever was told at once is not told again

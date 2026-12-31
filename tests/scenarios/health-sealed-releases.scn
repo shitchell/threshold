@@ -1,0 +1,31 @@
+# Under eliminationUnderSeal=releases, an elimination that a sealed hurt raises releases the seal of that health, and of no other value: everyone is told the hurt and then the elimination, and the rest of the pick when the poll ends.
+seed 7
+games hub trivia-hearts
+set eliminationUnderSeal=releases
+ada> enter trivia-hearts
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> guess C
+bo> guess B
+cy> guess B
+advance 5s
+ada> guess A
+  cy - ada: health 2 → 1            # a hurt that raises nothing stays sealed
+bo> guess B
+cy> guess B
+advance 5s
+bo> look
+cy> look
+ada> guess A                        # wrong, a third time
+  + health 1 → 0
+  + You are out
+  cy + ada: health 1 → 0
+  cy + ada is out
+  cy - guesses                      # what else the pick moved is still sealed
+  bo + ada is out
+bo> guess D
+cy> guess D                         # the poll ends
+  + ada: guesses 1 → 0
+  - health 1 → 0
+  - is out

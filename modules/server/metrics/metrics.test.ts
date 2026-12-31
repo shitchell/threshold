@@ -246,6 +246,24 @@ describe('the status block: one line per HUD module', () => {
   });
 });
 
+describe('metricDecimals is read at the Room, each time a number is read', () => {
+  it("a Room's own value, which its Game's Place does not hold, is the one its numbers follow from the moment it is set", () => {
+    const { arrive, enter, act, shown } = realm();
+    const ada = arrive('ada');
+    const room = enter(ada, 'vault');
+    expect(act(ada, 'bruise').records[0]).toMatchObject({ outcome: 'applied', data: { metric: 'health', from: 3, to: 2 } });
+    expect(shown(ada).health).toBe(2);
+
+    room.node.state.set('metricDecimals', -1);
+    expect(shown(ada).health).toBe(1.9999999999999998);
+    expect(act(ada, 'bruise').records[0]).toMatchObject({ outcome: 'applied', data: { metric: 'health', from: 1.9999999999999998 } });
+
+
+    room.node.state.set('metricDecimals', 9);
+    expect(shown(ada).health).toBe(1);
+  });
+});
+
 describe('renew', () => {
   it('puts each metric marked renew: round back to its start, for every traveler, and leaves the others', () => {
     const { rooms, arrive, enter, act, shown } = realm();

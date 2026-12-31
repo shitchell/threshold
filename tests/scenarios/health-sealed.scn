@@ -1,0 +1,40 @@
+# G-06, for what a sealed write raises: in a poll, the hurt that takes the last heart and the elimination it raises are told at once to whoever lost it, and to everyone else when the poll ends, by no event before.
+seed 7
+games hub trivia-hearts
+ada> enter trivia-hearts
+bo> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+ada> guess C
+bo> guess B
+cy> guess B
+advance 5s
+ada> guess A
+bo> guess B
+cy> guess B
+advance 5s
+bo> look
+cy> look
+ada> guess A                        # wrong, a third time: the poll seals the hurt, and the hurt raises eliminate
+  + health 1 → 0
+  + You are out
+  + 0/3                             # their own view has it at once
+  cy - health 1 → 0
+  cy - is out                       # the third traveler is told neither
+  bo - is out
+  @ ada.health = 0                  # and both are so already
+  cannot guess B
+cy> look
+  - health 1 → 0
+  - is out
+bo> guess D                         # right; cy has not picked, so nothing is released
+  - health 1 → 0
+  - is out
+  cy - is out
+cy> guess D                         # the poll ends: each is told what they were not
+  + ada: health 1 → 0
+  + ada is out
+  bo + ada: health 1 → 0
+  bo + ada is out
+  ada - health 1 → 0
+  ada - out                         # whoever was told at once is not told again

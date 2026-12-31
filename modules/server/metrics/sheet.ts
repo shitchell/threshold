@@ -69,31 +69,30 @@ export function faults(metrics: Record<string, { kind: string; opts: Opts }> = {
  * under the name and kind it asks for. Health is read and written on the Game's own scale, its `ceiling`. Where it
  * matters it is real or borrowed (ARCHITECTURE.md 4.8), as the Game's `mode` says, and by default real where the Room is
  * kept forever: real health is the traveler's one, carried from Room to Room; borrowed health is a value of the Room,
- * which starts at the ceiling and is never written back. `decimals` is what a number read from any of them is brought
- * to (the setting `metricDecimals`): none where it is below zero.
+ * which starts at the ceiling and is never written back. It says nothing of the decimals a number is read at: a Room
+ * reads it through `readAt`.
  */
-export function sheet(game: Declares, registry: Registry, decimals = -1): Sheet {
+export function sheet(game: Declares, registry: Registry): Sheet {
   const { metrics = {}, hud = {}, core } = game.def ?? {};
   const vitality = game.answers?.vitality.answer ?? core?.vitality ?? 'na';
   const written = typeof vitality === 'object' && vitality !== null ? (vitality as { ceiling?: number; mode?: string }) : {};
   const vital = vitality !== 'na';
   const borrowed = vital && (written.mode ?? (game.keep === 'forever' ? 'real' : 'borrowed')) === 'borrowed';
-  const clean = decimals < 0 ? {} : { decimals: Math.min(decimals, 100) };
   const builtin = (name: string, more: Pick<Entry, 'where' | 'made' | 'shows'> & Partial<Entry>): Entry => {
     const definition = registry.find(name) as Definition;
     const kind = kinds.get(definition.kind) as Kind;
-    return { name, kind, definition, key: definition.key, at: clean, start: kind.start, visible: 'everyone', module: hud[name], ...more };
+    return { name, kind, definition, key: definition.key, at: {}, start: kind.start, visible: 'everyone', module: hud[name], ...more };
   };
 
   const entries = new Map<string, Entry>();
   const full = kinds.get('bounded')?.start as Value;
-  entries.set('health', builtin('health', { ...(borrowed ? { where: 'room', key: 'health' } : { where: 'traveler', absent: full }), made: vital, shows: vital, at: { ceiling: written.ceiling, ...clean } }));
+  entries.set('health', builtin('health', { ...(borrowed ? { where: 'room', key: 'health' } : { where: 'traveler', absent: full }), made: vital, shows: vital, at: { ceiling: written.ceiling } }));
   for (const [name, { kind: kindName, opts }] of Object.entries(metrics)) {
     const kind = kinds.get(kindName);
     if (kind === undefined || builtIn(name) || name === 'score') continue;
     const scope = opts.scope ?? 'room';
     const definition = registry.declare({ game: game.id, name, kind: kindName, scope });
-    const at = { range: opts.range, ...clean };
+    const at = { range: opts.range };
     const start = opts.start === undefined ? kind.start : kind.set(opts.start, at);
     entries.set(name, {
       name,
@@ -113,6 +112,24 @@ export function sheet(game: Declares, registry: Registry, decimals = -1): Sheet 
   entries.set('score', builtin('score', { where: 'room', made: false, shows: true }));
   entries.set('height', builtin('height', { where: 'traveler', made: false, shows: true }));
   return { game: game.id, vital, ceiling: written.ceiling ?? (kinds.get('bounded')?.read(full, {}) as number), entries };
+}
+
+/** Each sheet as it is read at each count of decimals: one sheet for one count, so an entry of it is the same entry however often it is asked for. */
+const reading = new WeakMap<Sheet, Map<number, Sheet>>();
+
+/**
+ * A Game's sheet as a Room reads it now: `decimals` is what a number read from any of its metrics is brought to — the
+ * setting `metricDecimals` as it is at the Room's node at this read, so nothing made once for a Game keeps its value —
+ * and none where it is below zero.
+ */
+export function readAt(sheet: Sheet, decimals: number): Sheet {
+  if (decimals < 0) return sheet;
+  const kept = Math.min(decimals, 100);
+  const known = reading.get(sheet) ?? new Map<number, Sheet>();
+  reading.set(sheet, known);
+  const read = known.get(kept) ?? { ...sheet, entries: new Map([...sheet.entries].map(([name, entry]) => [name, { ...entry, at: { ...entry.at, decimals: kept } }])) };
+  known.set(kept, read);
+  return read;
 }
 
 /** What a traveler who takes a seat is given, there: each metric made at a seat, at its start. */

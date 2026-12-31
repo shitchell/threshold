@@ -25,8 +25,9 @@ describe('the one policy chain: whether a condition acts in a Game', () => {
     expect(acts(game(), realm('on'), 'burning')).toBeUndefined();
   });
 
-  it('a name of an object that is no condition of the Game is none: toString is not honoured', () => {
-    expect(acts(game({}), realm(), 'toString')).toBeUndefined();
+  it('a name that every object answers and the Game does not hold is no condition of it: __proto__ is not honoured', () => {
+    expect(acts(game({}), realm(), '__proto__')).toBeUndefined();
+    expect(acts(game({ poisoned: true }), realm('on'), '__proto__')).toBeUndefined();
   });
 });
 

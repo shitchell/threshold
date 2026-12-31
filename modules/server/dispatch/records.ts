@@ -19,6 +19,8 @@ export interface Recorded extends Ended {
   about?: { who?: string; target?: string };
   /** Whom a sealed action is about, where a spine raised the action that did this sealed: one traveler is told of it at once — whose value it moved, or this one, as `surfaces` decides — and everyone else when the Room's sealed changes are released. */
   sealed?: string;
+  /** The effect of the same unit whose result raised the action that did this: the write that brought health to none, of the `eliminate` it raised; a rule's own `eliminate`, of what `on.eliminate` adds. Where a seal holds that one back, `surfaces` decides what becomes of this. */
+  after?: Recorded;
   /** For an effect that holds a group: how each effect of the group ended, as far as the group went. */
   group?: Recorded[];
   /** It applied, and was undone with the follow-on it was part of, which failed. */
