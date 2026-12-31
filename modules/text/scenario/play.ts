@@ -1,5 +1,6 @@
 import { list, match, type Both, type Command } from '../../shared/commands';
 import type { Answered, Question } from '../dev';
+import { printable } from '../printable';
 import { compare, holds, members, printedAs } from './judge';
 import type { Which } from './held';
 import type { Assertion, Scenario, Step } from './parse';
@@ -60,6 +61,15 @@ const QUOTED = 4;
 const quoted = (lines: string[]): string =>
   lines.length === 0 ? 'nothing' : `${lines.slice(0, QUOTED).map((line) => JSON.stringify(line)).join(' · ')}${lines.length > QUOTED ? ` … and ${lines.length - QUOTED} more` : ''}`;
 
+/**
+ * Why a file fails for what `who` was shown, whatever it asserts: a line of it holds a control character. No terminal
+ * shows one, so nobody is to be shown one — the id of a traveler's thing begins with one. Nothing, where no line does.
+ */
+function unshowable(who: string, lines: string[]): string | undefined {
+  const holding = lines.filter((line) => printable(line) !== line);
+  return holding.length === 0 ? undefined : `${who} was shown a control character, which no terminal shows: ${quoted(holding)}`;
+}
+
 /** How a `wait --timeout 0s` ends: 0 where the backlog held an event, 3 where it held none. */
 const WAITED: (number | null)[] = [0, 3];
 
@@ -81,7 +91,9 @@ type TravelerTruth = Record<string, unknown> & { room: { code: string }; scopes:
 
 /**
  * Plays a scenario, one line after another, each to its end before the next — every command is one call of the text
- * client's `do` — as far as the line `until`, and stops at the first line that does not go as it is written.
+ * client's `do` — as far as the line `until`, and stops at the first line that does not go as it is written. A step
+ * whose sender was shown a control character does not: each assertion under it is still judged, on the lines as they
+ * were sent, and then the file fails at the step.
  */
 export async function play(scenario: Scenario, driver: Driver, until = Infinity): Promise<Played> {
   const played: Played = { steps: 0, asserts: 0, transcript: [], from: [], printed: [] };
@@ -166,6 +178,7 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
       const next = new Map<string, string[]>();
       /** The command list of the sender. A surface the play holds was sent its own; a traveler's call has ended, so a `look` of theirs reads it, once a step. */
       let { offered, both } = sent;
+      const control = step.kind === 'command' ? unshowable(step.surface === 'companion' ? `${step.name}:companion` : step.name, shown) : undefined;
 
       /**
        * Reads what `to` would be shown next, or says why it cannot be read: the server holds no such traveler — the
@@ -190,7 +203,7 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
           const { to } = assertion;
           let lines = shown;
           if (to !== undefined) {
-            const why = await unread(to, line);
+            const why = (await unread(to, line)) ?? unshowable(to, next.get(to) ?? []);
             if (why !== undefined) return why;
             lines = next.get(to) ?? [];
           }
@@ -223,8 +236,9 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
         played.asserts += 1;
         const why = await broken(assertion);
         write(assertion.line, [`  ${why === undefined ? 'ok  ' : 'FAIL'} ${assertion.text}`]);
-        if (why !== undefined) throw new Failed(assertion.line, `${assertion.text}   ${why}`);
+        if (why !== undefined && control === undefined) throw new Failed(assertion.line, `${assertion.text}   ${why}`);
       }
+      if (control !== undefined) throw new Failed(step.line, `${step.text}   ${control}`);
     }
   } catch (error) {
     if (!(error instanceof Failed)) throw error;

@@ -14,9 +14,9 @@ export async function call(name: string | undefined, args: string[], io: Io): Pr
   }
 
   let lines = 0;
-  const counted = (print: (line: string) => void) => (line: string) => {
+  const counted = (print: Io['out']): Io['out'] => (line, asItIs) => {
     lines += line.split('\n').length;
-    print(line);
+    print(line, asItIs);
   };
   const counting: Io = { ...io, out: counted(io.out), err: counted(io.err) };
 

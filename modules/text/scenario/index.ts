@@ -2,6 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { ConfigError, configure } from '../../server';
+import { printable } from '../printable';
 import { NotStarted, inOneProcess, throughProcesses, written } from './drivers';
 import { differ } from './judge';
 import { parse } from './parse';
@@ -38,13 +39,14 @@ export interface Ran {
 /**
  * Runs one scenario file, named `name` in what is printed: in one process, and then, where it is marked `ws`, through
  * real processes, whose transcript must be the same line for line. A file with no assertion fails, and is played only
- * to be shown. Where it is shown, the transcript of the last play made of it stands above its other lines.
+ * to be shown. Where it is shown, the transcript of the last play made of it stands above its other lines. The play
+ * judges each line as it was sent; what is printed of it here, and kept as its transcript, is `printable`.
  */
 export async function runFile(name: string, text: string, how: How): Promise<Ran> {
   const none = { asserts: 0, printed: [] };
   /** The transcript to show: of the last play made, where the file is shown. */
   let shown: string[] = [];
-  const said = (verdict: Ran['verdict'], lines: string[], counted: Pick<Ran, 'asserts' | 'printed'>): Ran => ({ verdict, lines: [...shown, ...lines], ...counted });
+  const said = (verdict: Ran['verdict'], lines: string[], counted: Pick<Ran, 'asserts' | 'printed'>): Ran => ({ verdict, lines: [...shown, ...lines].map(printable), ...counted });
   const fail = (line: number | undefined, what: string, more: string[] = [], counted: Pick<Ran, 'asserts' | 'printed'> = none): Ran =>
     said('FAIL', [`FAIL ${name}${line === undefined ? '' : `:${line}`}      ${what}`, ...more], counted);
   const unasserted = 'it has no assertion: a file with none fails — add at least one under a command';
@@ -63,7 +65,7 @@ export async function runFile(name: string, text: string, how: How): Promise<Ran
   const transcript = (stem: string, played: Played): string => {
     mkdirSync(join(how.home, 'runs'), { recursive: true });
     const file = join(how.home, 'runs', `${stem}.txt`);
-    writeFileSync(file, `${played.transcript.join('\n')}\n`);
+    writeFileSync(file, `${played.transcript.map(printable).join('\n')}\n`);
     if (how.show) shown = played.transcript;
     return file;
   };

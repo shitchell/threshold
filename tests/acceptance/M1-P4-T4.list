@@ -1,0 +1,38 @@
+# The Check lines of M1-P4-T4: the "done when" clauses and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# The tests of modules/text/run.test.ts call `threshold run` in this process, on a server of its own; those of tests/processes/printable.test.ts call bin/threshold as a process, as a traveler or an agent does: what a process prints is what a terminal is given.
+# The clause (5), "`gate chunk M1-P4-T4` exit 0, with `tests/acceptance/M1-P4-T4.list` holding these lines and their test ids", is a gate run and takes no test id: the result file holds what it printed. The two breaks of (3) — `asTyped` taken out at the door and at the pick — are made with `bite`, and the result file holds what each printed.
+
+(1) every line the text client prints for a traveler or an agent — the replies of `do`, `look` and `wait`, the lines of `inspect`, of `run --show` and of a kept transcript — shows a control character (U+0000 to U+001F, the newline that ends a line apart, and U+007F) as its escape, `\u001f`, the form the runner's FAIL line has already; nothing else of a line changes, and `--json` is as it was
+  modules/text/printable.test.ts > printable: a line as the text client prints it > each control character — U+0000 to U+001F, and U+007F — is its escape, six characters to read
+  modules/text/printable.test.ts > printable: a line as the text client prints it > the newline, which ends a line, is left
+  modules/text/printable.test.ts > printable: a line as the text client prints it > nothing else of a line changes: not a mark, a letter of another script, a backslash, or six characters that read as an escape
+  tests/processes/printable.test.ts > what bin/threshold prints for a traveler or an agent: a control character in a line is printed as its escape > do: the reply names what ada wrote, each control character as six characters to read; exit code 0
+  tests/processes/printable.test.ts > what bin/threshold prints for a traveler or an agent: a control character in a line is printed as its escape > look: the view holds both answers so, and nothing else of a line changes; exit code 0
+  tests/processes/printable.test.ts > what bin/threshold prints for a traveler or an agent: a control character in a line is printed as its escape > wait: what bo is shown of the vote holds both answers so; exit code 0
+  tests/processes/printable.test.ts > what bin/threshold prints for a traveler or an agent: a control character in a line is printed as its escape > inspect log: the units that took the answers hold them so; exit code 0
+  tests/processes/printable.test.ts > what bin/threshold prints for a traveler or an agent: a control character in a line is printed as its escape > do --json is as it was: each line is a wire message as JSON writes it — U+001F as its escape there, U+007F as it is
+  tests/processes/printable.test.ts > threshold run, as a process: what it prints, what it keeps, and what its own processes are read for > run --show: the step line, what was shown under it and the FAIL line hold the escape, and no control character; exit code 1
+  tests/processes/printable.test.ts > threshold run, as a process: what it prints, what it keeps, and what its own processes are read for > the transcript it keeps holds the escape, and no control character
+  modules/text/run.test.ts > threshold run: a line a traveler was shown holds a control character > run --show and the transcript it keeps: the step line and what was shown under it hold each escape, and no control character
+
+(2) `threshold run` fails a file when a line that one of its travelers was shown holds such a character, whatever the file asserts: `FAIL <file>:<line>` names the step, the traveler and the line with the character as its escape, and the exit code is 1
+  modules/text/run.test.ts > threshold run: a line a traveler was shown holds a control character > whatever the file asserts, it fails at the step: FAIL names the step, the traveler and the line, each character as its escape, exit code 1
+  modules/text/run.test.ts > threshold run: a line a traveler was shown holds a control character > what another traveler is shown next counts too: FAIL at the line that reads it, which names that traveler, exit code 1
+  modules/text/run.test.ts > threshold run: a line a traveler was shown holds a control character > a file in which nobody is shown one passes: the same door, named in letters
+  tests/processes/printable.test.ts > threshold run, as a process: what it prints, what it keeps, and what its own processes are read for > run --keep, whose every call is a process: the file fails at the same step, and its own line reads what was sent; exit code 1
+
+(3) a line of a scenario file (`+`, `-`, `~`) still reads what was sent and not what is printed — `tests/scenarios/break/M1-P4-C2.a-mark-prints-no-id.scn`, changed by nobody, is red by its own line 11 and by (2) when `asTyped` is taken out at the door (`modules/server/rooms/index.ts`) or at the pick (`modules/server/spines/rounds/effects/pick.ts`)
+  modules/text/run.test.ts > threshold run: a line a traveler was shown holds a control character > a line of the file still reads what was sent, and not what is printed: under that step ~ [^\x1f] fails, ~ \x1f holds, and - of the six characters of the escape holds
+  tests/processes/printable.test.ts > threshold run, as a process: what it prints, what it keeps, and what its own processes are read for > run --keep, whose every call is a process: the file fails at the same step, and its own line reads what was sent; exit code 1
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-P4-C2.a-mark-prints-no-id.scn
+
+(4) every `.scn` file that exists under `tests/scenarios/` and `games/` passes as it is — one that does not is a finding, named in the result with the line that holds the character, and is not worked around
+  tests/processes/run.test.ts > threshold run, through real processes and a real socket > run tests/scenarios/: ok for each file with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-P4-C2.a-mark-prints-no-id.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/party-prompt/tests/three-rounds.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > games/trivia/tests/session.scn
+
+example: on a copy where `asTyped` is taken out at the door, `threshold do --as ada "enter @nowhere"` → `No Game or Room "\u001fnowhere" here — did you mean trivia?` with the six characters `\u001f` to be read, and `threshold run tests/scenarios/break/M1-P4-C2.a-mark-prints-no-id.scn; echo $?` → a `FAIL` line that names the step and holds `\u001fnowhere`, then `1`; on the tree as merged → `ok   M1-P4-C2.a-mark-prints-no-id.scn    7 steps · 8 asserts`, `0`
+  tests/processes/printable.test.ts > what bin/threshold prints for a traveler or an agent: a control character in a line is printed as its escape > do: the reply names what ada wrote, each control character as six characters to read; exit code 0
+  modules/text/run.test.ts > threshold run: a line a traveler was shown holds a control character > whatever the file asserts, it fails at the step: FAIL names the step, the traveler and the line, each character as its escape, exit code 1
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-P4-C2.a-mark-prints-no-id.scn
