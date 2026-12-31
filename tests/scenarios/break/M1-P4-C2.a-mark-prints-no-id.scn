@@ -1,0 +1,24 @@
+# A mark types one sort alone: `@<name>` is the traveler of that name (the PM's line for M1-P4-C2b), and "what a player
+# types and is shown does not change — a name is still a name" (the line of M1-P4-C2). No slot of M1 holds a traveler,
+# so a word typed with `@` names none of a slot's targets, and the text client sends it on as the id of that
+# traveler's thing, "for the server to say what is there" (`modules/text/send.ts`). The id of a traveler's thing begins
+# with a control character (U+001F), which no player is shown. Here `@` is typed at a door of the hub and at a poll's
+# cards, for a traveler who is nowhere and for the one who types it: each is refused and costs nothing, and the line
+# that names the word holds no control character.
+seed 7
+games hub trivia
+A! enter @nowhere                    # the hub: no door is a traveler
+  ~ ^[^\x1f]*nowhere[^\x1f]*$        # the line that names the word, from its start to its end
+A> enter %trivia                     # a door is a thing, and `%` types it
+B> enter %{A.room}
+A> start
+B! guess @nobody                     # no traveler of that name, and no card
+  ~ ^[^\x1f]*nobody[^\x1f]*$
+  @ B.guesses = 1
+B! guess @B                          # the traveler B sits here beside the card B: a pick takes a card
+  ~ ^[^\x1f]*\bB\b[^\x1f]*$
+  @ B.guesses = 1                    # refused, so nothing is spent
+  can guess B
+B> guess %b                          # the card, typed as a thing
+  + You pick B. Right
+  @ B.score = 20
