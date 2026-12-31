@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { alive, call, emptyFolder, pidsIn, removeFolders, steeredTree, type Printed } from './scratch';
+import { alive, below, call, emptyFolder, pidsIn, removeFolders, steeredTree, type Printed } from './scratch';
 
 const seconds = / · \d+\.\d s$/;
 
@@ -24,6 +24,12 @@ async function steer(root: string, subject: string, bound: number, ...args: stri
   return { reply, pids: pidsIn(file) };
 }
 
+/** That call for C3 asked for alone: what it gave below the line that names its report. */
+async function steerAlone(root: string, subject: string, bound: number): Promise<Steered> {
+  const { reply, pids } = await steer(root, subject, bound, 'member', 'C3');
+  return { reply: below(reply), pids };
+}
+
 /** What `make` gives, made once, when a test first reads it. */
 function once<T>(make: () => Promise<T>): () => Promise<T> {
   let made: Promise<T> | undefined;
@@ -33,7 +39,7 @@ function once<T>(make: () => Promise<T>): () => Promise<T> {
 /** C3 asked for alone under a bound of three seconds, over one tree: with a subject that never ends, with one that ends, and with one that fails. */
 const alone = once(async () => {
   const root = steeredTree();
-  const member = (subject: string): Promise<Steered> => steer(root, subject, 3, 'member', 'C3');
+  const member = (subject: string): Promise<Steered> => steerAlone(root, subject, 3);
   const [hung, ends, fails] = await Promise.all([member('hangs'), member('ends'), member('fails')]);
   return { hung, ends, fails };
 });
@@ -50,7 +56,7 @@ const whole = once(async () => {
   const [chunk, phase, served] = await Promise.all([
     steer(root, 'hangs', wide, 'chunk', 'held'),
     steer(root, 'hangs', wide, 'phase', 'M9-P0', '--serial'),
-    steer(root, 'serves', wide, 'member', 'C3'),
+    steerAlone(root, 'serves', wide),
   ]);
   return { chunk, phase, served };
 });

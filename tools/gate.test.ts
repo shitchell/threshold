@@ -2,7 +2,7 @@ import { chmodSync, existsSync, mkdirSync, readFileSync, readdirSync, writeFileS
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, committedTree, emptyFolder, git, removeFolders, scratchTree, type Printed, type Reply } from './gate/scratch';
+import { below, call, committedTree, emptyFolder, git, removeFolders, scratchTree, type Printed, type Reply } from './gate/scratch';
 
 const repository = fileURLToPath(new URL('..', import.meta.url));
 
@@ -128,7 +128,7 @@ async function everyCall() {
   const reported = { green: committedTree(packaged), mixed: committedTree({ ...packaged, 'src/five.spec.ts': five, 'src/unloaded.spec.ts': unloaded, 'src/stray.spec.ts': stray }) };
   const clients = { homed: treeWithClient(), unhomed: treeWithClient(), tested: treeWithClient() };
   const caller = { home: emptyFolder(), temporary: emptyFolder(), state: emptyFolder(), temporaryOfNoHome: emptyFolder(), homeOfTest: emptyFolder() };
-  const test = (root: string, ...args: string[]): Promise<Reply> => call('gate', ['test', ...args], { root });
+  const test = (root: string, ...args: string[]): Promise<Reply> => call('gate', ['test', ...args], { root }).then(below);
   const tested = Promise.all([
     test(reported.green, 'src/double.spec.ts'),
     test(reported.green, 'src', '-t', 'keeps zero'),
@@ -534,9 +534,10 @@ describe('gate, when a member and a test it runs start the text client', () => {
   });
 
   describe('called as gate test over a test that starts a client', () => {
-    it('runs the test, and adds no line to the usage.log of the caller\'s home', () => {
+    it('runs the test, adds no line to the usage.log of the caller\'s home, and writes nothing there but its report', () => {
       expect(ran.client.homedTest.lines.at(-1)).toContain('0 red of 2 run · ');
-      expect(held(ran.client.caller.homeOfTest)).toEqual([]);
+      expect(held(ran.client.caller.homeOfTest)).toEqual(['gate']);
+      expect(held(join(ran.client.caller.homeOfTest, 'gate'))).toEqual([expect.stringMatching(/^test\.\d+\.txt$/)]);
     });
   });
 });

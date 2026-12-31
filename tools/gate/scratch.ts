@@ -18,6 +18,15 @@ export interface Printed extends Reply {
   out: string[];
 }
 
+/**
+ * A reply of `gate member` or `gate test` below the first line it printed, the one that names its report: its line
+ * and what stands under it. A reply that names no report — a call that was refused — is given as it is.
+ */
+export function below(reply: Printed): Printed {
+  const [first = '', ...out] = reply.out;
+  return first.startsWith('report: ') ? { ...reply, out, lines: reply.lines.filter((line) => line !== first) } : reply;
+}
+
 const made: string[] = [];
 
 /** A folder of the test's own, with nothing in it. */

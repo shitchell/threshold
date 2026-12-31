@@ -79,58 +79,61 @@ describe('excepted', () => {
 });
 
 describe('unit', () => {
+  /** What the failed tests of a run said, for a run in which none failed. */
+  const quiet = new Map<string, string>();
+
   it('passes when tests ran, none failed and the count is at least the baseline', () => {
-    const result = unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > two': 'passed' }), 2, []);
+    const result = unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > two': 'passed' }), 2, [], quiet);
     expect(result.state).toBe('pass');
     expect(result.detail).toContain('2 run (baseline 2)');
   });
 
-  it('fails when a test failed, and gives the command that reruns it', () => {
-    const result = unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > group > red': 'failed' }), 0, []);
+  it('fails when a test failed, and names it with what it said and the command that reruns it', () => {
+    const result = unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > group > red': 'failed' }), 0, [], new Map([['a.test.ts > group > red', 'expected 1 to be 2']]));
     expect(result.state).toBe('fail');
-    expect(result.failures).toEqual([{ what: 'a.test.ts > group > red', rerun: 'pnpm vitest run a.test.ts -t "group red"' }]);
+    expect(result.failures).toEqual([{ what: 'red: a.test.ts > group > red · expected 1 to be 2', rerun: 'pnpm vitest run a.test.ts -t "group red"' }]);
   });
 
   it('fails when fewer tests ran than the baseline', () => {
-    const result = unit(ran({ 'a.test.ts > one': 'passed' }), 2, []);
+    const result = unit(ran({ 'a.test.ts > one': 'passed' }), 2, [], quiet);
     expect(result.state).toBe('fail');
     expect(result.detail).toContain('1 run (baseline 2)');
   });
 
   it('fails when no test ran', () => {
-    expect(unit(ran({}), 0, []).state).toBe('fail');
+    expect(unit(ran({}), 0, [], quiet).state).toBe('fail');
   });
 
   it('fails when a test was skipped that no exception names', () => {
-    const result = unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > idle': 'skipped' }), 0, []);
+    const result = unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > idle': 'skipped' }), 0, [], quiet);
     expect(result.state).toBe('fail');
     expect(result.failures[0]?.what).toContain('a.test.ts > idle');
   });
 
   it('passes when the skipped tests are exactly those the exceptions name', () => {
-    expect(unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > idle': 'skipped' }), 0, ['a.test.ts > idle']).state).toBe('pass');
+    expect(unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > idle': 'skipped' }), 0, ['a.test.ts > idle'], quiet).state).toBe('pass');
   });
 
   it('fails when an exception names a test that was not skipped', () => {
-    const result = unit(ran({ 'a.test.ts > one': 'passed' }), 0, ['a.test.ts > one']);
+    const result = unit(ran({ 'a.test.ts > one': 'passed' }), 0, ['a.test.ts > one'], quiet);
     expect(result.state).toBe('fail');
     expect(result.failures[0]?.what).toContain('a.test.ts > one');
   });
 
   it('counts each of two tests that share an id, and fails when either of them failed', () => {
-    const result = unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > is two': ['failed', 'passed'] }), 0, []);
+    const result = unit(ran({ 'a.test.ts > one': 'passed', 'a.test.ts > is two': ['failed', 'passed'] }), 0, [], quiet);
     expect(result.state).toBe('fail');
     expect(result.detail).toContain('3 run (baseline 0) · 1 failed');
   });
 
   it('fails when Vitest did not exit 0, though its report holds no failed test', () => {
-    const result = unit(ran({ 'a.test.ts > one': 'passed' }, [], 1), 0, []);
+    const result = unit(ran({ 'a.test.ts > one': 'passed' }, [], 1), 0, [], quiet);
     expect(result.state).toBe('fail');
     expect(result.failures[0]?.what).toContain('Vitest exited 1');
   });
 
   it('fails when a test file could not be loaded', () => {
-    const result = unit(ran({ 'a.test.ts > one': 'passed' }, ['b.test.ts: Cannot find module ./gone']), 0, []);
+    const result = unit(ran({ 'a.test.ts > one': 'passed' }, ['b.test.ts: Cannot find module ./gone']), 0, [], quiet);
     expect(result.state).toBe('fail');
     expect(result.failures[0]?.what).toContain('b.test.ts');
   });
@@ -152,13 +155,6 @@ describe('unit', () => {
       const run = ran({ 'a.test.ts > one': 'passed' }, [], 1);
       expect(unit(run, 0, [], said).failures.map((failure) => failure.what)).toEqual(tested(run, said, 1).lines.slice(0, -1));
       expect(unit(run, 0, [], said).failures).toHaveLength(1);
-    });
-
-    it('decides as it does without: the same state, the same numbers and as many failures', () => {
-      const run = ran({ 'a.test.ts > one': 'passed', 'a.test.ts > group > red': 'failed', 'a.test.ts > idle': 'skipped' }, [], 1);
-      const [named, plain] = [unit(run, 5, [], said), unit(run, 5, [])];
-      expect([named.state, named.detail, named.failures.length]).toEqual([plain.state, plain.detail, plain.failures.length]);
-      expect(named.state).toBe('fail');
     });
   });
 });
@@ -270,7 +266,7 @@ describe('tested', () => {
     const run = ran({ 'a.test.ts > one': 'passed' }, ['b.test.ts: Cannot find module ./gone'], 1);
     const [first] = tested(run, said, 1).lines;
     expect(first).toBe('not loaded: b.test.ts: Cannot find module ./gone');
-    expect(unit(run, 0, []).failures.map((failure) => failure.what)).toContain(first);
+    expect(unit(run, 0, [], said).failures.map((failure) => failure.what)).toContain(first);
   });
 
   it('says how Vitest exited when it ended in an error and its report names nothing red, in the words of C2', () => {
@@ -278,7 +274,7 @@ describe('tested', () => {
     const [first, last] = tested(run, said, 1).lines;
     expect(first).toBe('Vitest exited 1, and its report names no failed test');
     expect(last).toBe('0 red of 1 run · 1.0 s');
-    expect(unit(run, 0, []).failures.map((failure) => failure.what)).toContain(first);
+    expect(unit(run, 0, [], said).failures.map((failure) => failure.what)).toContain(first);
   });
 
   it.each([

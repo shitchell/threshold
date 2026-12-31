@@ -173,4 +173,27 @@ describe('schedule', () => {
       expect(ended).toEqual([{ id: 'P1', result: pass, seconds: 2000 }]);
     });
   });
+
+  describe('told what to do as a member starts', () => {
+    /** One run in which `C1>` is C1 named as starting. */
+    async function told(members: Member[], serial: boolean): Promise<string[]> {
+      happened = [];
+      const all = schedule(members, { serial, bound: 900, started: (id) => void happened.push(`${id}>`), ended: ({ id }) => void happened.push(`${id}-`) });
+      await vi.runAllTimersAsync();
+      await all;
+      return happened;
+    }
+
+    it('names each member that runs at the moment its run begins: side by side at once, and one that reads another when that one has ended', async () => {
+      expect(await told(chunk(), false)).toEqual(['C1>', 'C1+', 'C2>', 'C2+', 'C4>', 'C4+', 'C4-', 'C1-', 'C2-', 'C5>', 'C5+', 'C5-']);
+    });
+
+    it('names each in series when the one before it has ended', async () => {
+      expect(await told(chunk(), true)).toEqual(['C1>', 'C1+', 'C1-', 'C2>', 'C2+', 'C2-', 'C4>', 'C4+', 'C4-', 'C5>', 'C5+', 'C5-']);
+    });
+
+    it('names no member that has no subject, and none that is other members: what runs under that one is named by the schedule that runs it', async () => {
+      expect(await told([{ ...lasting('P1', 1000), composed: true }, { id: 'P3', run: noSubject }, lasting('P2', 500, pass, ['P1'])], false)).toEqual(['P1+', 'P1-', 'P2>', 'P2+', 'P2-']);
+    });
+  });
 });

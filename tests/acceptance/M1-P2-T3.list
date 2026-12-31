@@ -12,7 +12,7 @@
 
 (2) `gate chunk` and `gate phase` are untouched: their C5 and P2 still read C2's whole run, print the lines they print today and decide the same, and clause (3) of M1-P2-T2 stands — `gate member` is a report and never the gate, takes no `--accept`, raises no baseline, and no Check line and no line of an acceptance list is met by it
   tools/gate/member.test.ts > gate member > asked for C5 or P2, which makes a run of its own over the test files its lists name > leaves gate chunk as it was: over that tree it loads the file and fails at C2 and nowhere else, and its C5 line passes with no count of test files
-  tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > leaves gate chunk as it was: over the same tree it prints the same C2 line, and under it three failures, each a test id with no red: before it
+  tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > prints in gate chunk, over the same tree, the same C2 line and under it three of those lines and no more: there too a red test is named with what it said
   tools/gate.test.ts > gate chunk > on a tree whose types, tests and list all hold > reports C1, C2 and C5 as pass, each with its numbers
   tools/gate.test.ts > gate chunk > when a line of the list names a test id that does not exist > reports C5 as FAIL and names the id
   tools/gate.test.ts > gate phase > reads the phase list and, in the last phase of a milestone, the milestone list too
@@ -30,7 +30,7 @@
 (5) `gate member C2`, when C2 fails, prints under the member's line one line for every failing test — the `red:` lines, the lines for a file that did not load and for a run that ended in an error, as `gate test` prints them — and not the first three only; `gate chunk` and `gate phase` print the first three under a failing member as today
   tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > prints under its FAIL line one line for every red test, named as gate test names it, with what it said, and the command that reruns it
   tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > prints one line for the file that did not load as well, and nothing else: five lines under its own, and it exits 1
-  tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > leaves gate chunk as it was: over the same tree it prints the same C2 line, and under it three failures, each a test id with no red: before it
+  tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > prints in gate chunk, over the same tree, the same C2 line and under it three of those lines and no more: there too a red test is named with what it said
   tools/gate/checks.test.ts > unit > given what each failed test said > names a failed test and a file that did not load as gate test prints them, each with the command that reruns it
   tools/gate/checks.test.ts > unit > given what each failed test said > names a run that ended in an error as gate test prints it
   tools/gate/checks.test.ts > report > prints every failure of a result that asks for every one

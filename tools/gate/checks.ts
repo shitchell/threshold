@@ -104,15 +104,15 @@ const unexplained = (run: TestRun): string[] =>
 
 /**
  * C2: Vitest exited 0, none failed, some ran, no fewer ran than the baseline, and the skipped tests are exactly the
- * excepted ones. Given what each failed test said, it names a failed test as `gate test` prints it, with that.
+ * excepted ones. It names a failed test as `gate test` prints it: with what it said.
  */
-export function unit(run: TestRun, baseline: number, exceptions: string[], said?: ReadonlyMap<string, string>): Result {
+export function unit(run: TestRun, baseline: number, exceptions: string[], said: ReadonlyMap<string, string>): Result {
   const ids = (status: Status): string[] => run.tests.filter((test) => test.status === status).map((test) => test.id);
   const [failed, skipped] = [ids('failed'), ids('skipped')];
   const ranCount = run.tests.length - skipped.length;
   const failures: Failure[] = [
     ...unexplained(run).map((what) => ({ what, rerun: 'pnpm test' })),
-    ...failed.map((id) => ({ what: said === undefined ? id : red(id, said), rerun: rerunTest(id) })),
+    ...failed.map((id) => ({ what: red(id, said), rerun: rerunTest(id) })),
     ...run.broken.map((file) => ({ what: notLoaded(file), rerun: `pnpm vitest run ${file.split(':')[0]}` })),
     ...skipped.filter((id) => !exceptions.includes(id)).map((id) => ({ what: `skipped, and no exception names it: ${id}`, rerun: rerunTest(id) })),
     ...exceptions.filter((id) => !skipped.includes(id)).map((id) => ({ what: `an exception names it, and it was not skipped: ${id}`, rerun: 'remove its entry from .ai/gate-exceptions.md' })),

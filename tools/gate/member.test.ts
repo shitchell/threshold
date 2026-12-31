@@ -2,7 +2,7 @@ import { chmodSync, cpSync, existsSync, readFileSync, symlinkSync, writeFileSync
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { call, committedTree, emptyFolder, git, removeFolders, type Printed } from './scratch';
+import { below, call, committedTree, emptyFolder, git, removeFolders, type Printed } from './scratch';
 
 const repository = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -34,13 +34,13 @@ const holding = once(async () => {
   const [chunk, phase, C1, C2, C3, C4, C5, P2, P3] = await Promise.all([
     gate('chunk', 'held'),
     gate('phase', 'M9-P0'),
-    gate('member', 'C1'),
-    gate('member', 'C2'),
-    gate('member', 'C3'),
-    gate('member', 'C4', 'held'),
-    gate('member', 'C5', 'held'),
-    gate('member', 'P2', 'M9-P0'),
-    gate('member', 'P3'),
+    gate('member', 'C1').then(below),
+    gate('member', 'C2').then(below),
+    gate('member', 'C3').then(below),
+    gate('member', 'C4', 'held').then(below),
+    gate('member', 'C5', 'held').then(below),
+    gate('member', 'P2', 'M9-P0').then(below),
+    gate('member', 'P3').then(below),
   ]);
   return { root, chunk, phase, C1, C2, C3, C4, C5, P2, P3 };
 });
@@ -54,7 +54,7 @@ const loading = once(() => {
     [fixture]: readFileSync(join(repository, fixture), 'utf8'),
   });
   chmodSync(join(root, 'bin/threshold'), 0o755);
-  return call('gate', ['member', 'C4'], { root });
+  return call('gate', ['member', 'C4'], { root }).then(below);
 });
 
 /**
@@ -70,7 +70,7 @@ const breaking = once(async () => {
     games: 'a file, where C4 reads a folder\n',
   });
   const gate = (...args: string[]): Promise<Printed> => call('gate', args, { root });
-  const [chunk, C1, C2, C4, C5] = await Promise.all([gate('chunk', 'ghost'), gate('member', 'C1'), gate('member', 'C2'), gate('member', 'C4'), gate('member', 'C5', 'ghost')]);
+  const [chunk, C1, C2, C4, C5] = await Promise.all([gate('chunk', 'ghost'), gate('member', 'C1').then(below), gate('member', 'C2').then(below), gate('member', 'C4').then(below), gate('member', 'C5', 'ghost').then(below)]);
   return { root, chunk, C1, C2, C4, C5 };
 });
 
@@ -89,9 +89,9 @@ const unnamed = once(async () => {
   const gate = (mark: string, ...args: string[]): Promise<Printed> => call('gate', args, { root, env: { LOADED: join(marks, mark) } });
   const [chunk, C5, P2, nowhere] = await Promise.all([
     gate('chunk', 'chunk', 'held'),
-    gate('C5', 'member', 'C5', 'held'),
-    gate('P2', 'member', 'P2', 'M9-P0'),
-    gate('nowhere', 'member', 'C5', 'nowhere'),
+    gate('C5', 'member', 'C5', 'held').then(below),
+    gate('P2', 'member', 'P2', 'M9-P0').then(below),
+    gate('nowhere', 'member', 'C5', 'nowhere').then(below),
   ]);
   return { chunk, C5, P2, nowhere, loaded: (mark: string): boolean => existsSync(join(marks, mark)) };
 });
@@ -108,8 +108,22 @@ const reddened = once(async () => {
     'src/unloaded.spec.ts': "throw new Error('it does not load');\n",
   });
   const gate = (...args: string[]): Promise<Printed> => call('gate', args, { root });
-  const [chunk, phase, C2, C5, P2] = await Promise.all([gate('chunk', 'held'), gate('phase', 'M9-P0'), gate('member', 'C2'), gate('member', 'C5', 'held'), gate('member', 'P2', 'M9-P0')]);
+  const [chunk, phase, C2, C5, P2] = await Promise.all([gate('chunk', 'held'), gate('phase', 'M9-P0'), gate('member', 'C2').then(below), gate('member', 'C5', 'held').then(below), gate('member', 'P2', 'M9-P0').then(below)]);
   return { chunk, phase, C2, C5, P2 };
+});
+
+/**
+ * A tree with two red tests, one whose assertion fails and one that does not end in its time: the gate over it, C2
+ * asked for alone, and `gate test` over the file.
+ */
+const spoken = once(async () => {
+  const root = committedTree({
+    ...packaged,
+    'src/said.spec.ts': "import { expect, it } from 'vitest';\nimport { double } from './double';\n\nit('is twelve', () => {\n  expect(double(4)).toBe(12);\n});\n\nit('never ends', () => new Promise(() => {}), 50);\n",
+  });
+  const gate = (...args: string[]): Promise<Printed> => call('gate', args, { root });
+  const [chunk, phase, C2, test] = await Promise.all([gate('chunk', 'held'), gate('phase', 'M9-P0'), gate('member', 'C2').then(below), gate('test', 'src/said.spec.ts').then(below)]);
+  return { chunk, phase, C2, test };
 });
 
 /** One cycle of `bite` whose check is `gate member C1`: the break is a type error in the one source file of the fixture tree. */
@@ -153,7 +167,7 @@ const arrived = once(async () => {
     "export default (ask: { id: string }) => ({ state: 'fail', detail: `the file that arrived was asked for ${ask.id}`, failures: [{ what: 'a transcript differs', rerun: 'threshold run one.scn' }] });\n",
   );
   const root = committedTree({ 'tools/gate.subjects.json': '{ "C3": true, "C4": false, "P3": true }\n' });
-  const [C3, P3] = await Promise.all([call('gate', ['member', 'C3', 'held'], { root, tools }), call('gate', ['member', 'P3', 'M9-P0'], { root, tools })]);
+  const [C3, P3] = await Promise.all([call('gate', ['member', 'C3', 'held'], { root, tools }).then(below), call('gate', ['member', 'P3', 'M9-P0'], { root, tools }).then(below)]);
   return { C3, P3 };
 });
 
@@ -178,7 +192,7 @@ describe('gate member', () => {
       expect(C4.code).toBe(0);
     }, 60_000);
 
-    it('prints that one line and nothing else, as output or as an error: no line of another member, no aggregate, no line as the member ends', async () => {
+    it('prints below the line that names its report that one line and nothing else, as output or as an error: no line of another member, no aggregate, no line as the member ends', async () => {
       const ran = await holding();
       for (const id of ['C1', 'C2', 'C5', 'P2'] as const) {
         expect(ran[id].lines).toHaveLength(1);
@@ -283,12 +297,41 @@ describe('gate member', () => {
       expect(C2.code).toBe(1);
     }, 120_000);
 
-    it('leaves gate chunk as it was: over the same tree it prints the same C2 line, and under it three failures, each a test id with no red: before it', async () => {
+    it('prints in gate chunk, over the same tree, the same C2 line and under it three of those lines and no more: there too a red test is named with what it said', async () => {
       const ran = await reddened();
       const gates = reported(ran.chunk, 'C2');
       expect(timeless(gates)[0]).toBe(timeless(ran.C2.out)[0]);
       expect(gates).toHaveLength(4);
-      for (const line of gates.slice(1)) expect(line).toMatch(/^   → src\/\w+\.spec\.ts > .*   rerun: pnpm vitest run src\//);
+      for (const line of gates.slice(1)) {
+        expect(line).toMatch(/^   → red: src\/\w+\.spec\.ts > .* · expected \d+ to be \d+   rerun: pnpm vitest run src\//);
+        expect(ran.C2.out).toContain(line);
+      }
+    }, 120_000);
+  });
+
+  describe('a red test, in the lines of C2 and of gate test', () => {
+    const twelve = 'red: src/said.spec.ts > is twelve · expected 8 to be 12';
+    const endless = 'red: src/said.spec.ts > never ends · Test timed out in 50ms.';
+    const under = [`   → ${twelve}   rerun: pnpm vitest run src/said.spec.ts -t "is twelve"`, `   → ${endless}   rerun: pnpm vitest run src/said.spec.ts -t "never ends"`];
+
+    it('ends with what it said, cut to one line, under the C2 line of gate chunk: what an assertion expected, and the time a test did not end in', async () => {
+      const { chunk } = await spoken();
+      expect(reported(chunk, 'C2')[0]).toContain('C2 unit  FAIL  5 run (baseline 1) · 2 failed · 0 skipped');
+      expect(reported(chunk, 'C2').slice(1)).toEqual(under);
+      expect(chunk.code).toBe(1);
+    }, 120_000);
+
+    it('reads the same under the P1 line of gate phase, whose failures are those of C2, and under C2 asked for alone', async () => {
+      const { phase, C2 } = await spoken();
+      expect(reported(phase, 'P1').slice(1)).toEqual(under);
+      expect(C2.out.slice(1)).toEqual(under);
+    }, 120_000);
+
+    it('reads the same in gate test, one line for each above the count: no second line of what a test said', async () => {
+      const { test } = await spoken();
+      expect(test.out.slice(0, -1)).toEqual([twelve, endless]);
+      expect(test.out.at(-1)).toMatch(/^2 red of 2 run · \d+\.\d s$/);
+      expect(test.code).toBe(1);
     }, 120_000);
   });
 
@@ -373,7 +416,7 @@ describe('gate member', () => {
     it('prints the usage line whole, in which gate member takes a member id and a chunk id or phase, and no other word', async () => {
       const reply = (await misused())[0];
       expect(reply?.lines[0]).toBe(
-        "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate wait [<report>] (exit 4: still running) · gate friction <phase> [--check] · gate test <file or folder…> [-t '<part of a test name>'] · GATE_BOUND=<the seconds a member may take: 900> · GATE_WAIT=<the seconds a wait may take: 150 at most>",
+        "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate wait [<report>] (exit 4: still running) · gate friction <phase> [--check] · gate test <file or folder…> [-t '<part of a test name>'] · chunk, phase, member and test print report: <path> first, and gate wait <path> reads it: what has ended, what still runs · GATE_BOUND=<the seconds a member may take: 900> · GATE_WAIT=<the seconds a wait may take: 150 at most>",
       );
     }, 60_000);
 

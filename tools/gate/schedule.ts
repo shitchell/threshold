@@ -28,15 +28,17 @@ const threw = (thrown: unknown): Result => ({
 /**
  * Runs the members and gives what each gave, in their order. Side by side, a member starts at once, or when the
  * members it reads have ended; in series, when every member before it has ended — the reference, where the two
- * differ on one tree. A member is given `bound` seconds to end in, counted from its start. `ended` is told of each
- * member that ran, at the moment it ends.
+ * differ on one tree. A member is given `bound` seconds to end in, counted from its start. `started` is told the id of
+ * each member that runs, at the moment its run begins — not of one that is other members, whose own schedule tells of
+ * them — and `ended` of each member that ran, at the moment it ends.
  */
-export function schedule(members: Member[], how: { serial: boolean; bound: number; ended?: (ended: Ended) => void }): Promise<Ended[]> {
+export function schedule(members: Member[], how: { serial: boolean; bound: number; started?: (id: string) => void; ended?: (ended: Ended) => void }): Promise<Ended[]> {
   const running = new Map<string, Promise<Ended>>();
   for (const { id, run, after = [], composed } of members) {
     const first = how.serial ? [...running.values()] : after.map((each) => running.get(each));
     const timed = async (run: () => Result | Promise<Result>): Promise<Ended> => {
       await Promise.all(first);
+      if (!composed) how.started?.(id);
       const started = Date.now();
       let result: Result;
       try {

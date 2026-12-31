@@ -14,13 +14,14 @@ import { at, listed, noVitest, ownHome, read, tests, vitest } from './gate/tree'
  * `ended: `, when it ends; `--serial` runs them one after another, and is the reference where the two differ on one tree.
  * A member that has not ended within its bound — `GATE_BOUND` seconds, 900 where it is not set — is ended with every
  * process it started, and has failed: `did not end within <n> s`.
- * `gate chunk` and `gate phase` first print `report: <path> · pid <n> · load <the minute's average>`: the file holds
- * every line they write, as it is written, and last `exit <n>`. `gate wait` waits for the run a report names.
  * `gate member` is one member alone, and `gate test` is beside the members: what is red in the test files it is given,
- * for a worker who is building. `gate friction` files the FRICTION block of a reply; with `--check` it only says what it would file.
+ * for a worker who is building. Those two, `gate chunk` and `gate phase` first print
+ * `report: <path> · pid <n> · load <the minute's average>`: the file holds every line they write, as it is written,
+ * a line for each member or test file as it starts, and last `exit <n>`. `gate wait` waits for the run a report
+ * names. `gate friction` files the FRICTION block of a reply; with `--check` it only says what it would file.
  */
 
-const USAGE = "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate wait [<report>] (exit 4: still running) · gate friction <phase> [--check] · gate test <file or folder…> [-t '<part of a test name>'] · GATE_BOUND=<the seconds a member may take: 900> · GATE_WAIT=<the seconds a wait may take: 150 at most>";
+const USAGE = "usage: gate chunk <id> [--accept] [--serial] · gate phase <phase> [--cold <home>] [--serial] · gate member <member id> [<chunk id or phase>] · gate wait [<report>] (exit 4: still running) · gate friction <phase> [--check] · gate test <file or folder…> [-t '<part of a test name>'] · chunk, phase, member and test print report: <path> first, and gate wait <path> reads it: what has ended, what still runs · GATE_BOUND=<the seconds a member may take: 900> · GATE_WAIT=<the seconds a wait may take: 150 at most>";
 
 /** The seconds a member is given to end in: what `GATE_BOUND` holds, or 900. Nothing, where that is no number of seconds a timer takes. */
 function boundOf(): number | undefined {
@@ -109,11 +110,14 @@ function friction(phase: string, check: boolean): number {
   return 0;
 }
 
+/** What a run is told as a member, or a test file, starts: its line in the report, which is never printed. */
+const starting = (filed: (line: string) => string) => (id: string): void => void filed(`started: ${id}`);
+
 /**
  * `gate test`: one Vitest run over the test files and folders that were named — only the tests whose name holds the
  * text after `-t`, when it is given. It is a report: no member reads it, and it writes nothing in the tree.
  */
-function test(words: string[]): number {
+function test(words: string[], reports: string): number {
   const flag = words.indexOf('-t');
   const named = flag === -1 ? undefined : words[flag + 1];
   const files = flag === -1 ? words : [...words.slice(0, flag), ...words.slice(flag + 2)];
@@ -121,10 +125,13 @@ function test(words: string[]): number {
     console.error(USAGE);
     return 2;
   }
+  const filed = begin(reports, 'test');
+  files.forEach(starting(filed));
   const started = Date.now();
   const run = vitest(named, files) ?? { tests: [], broken: [noVitest.detail], exit: null, said: new Map<string, string>(), files: 0 };
   const { lines, exit } = tested(run, run.said, (Date.now() - started) / 1000);
-  console.log(lines.join('\n'));
+  console.log(filed(lines.join('\n')));
+  filed(`exit ${exit}`);
   return exit;
 }
 
@@ -136,15 +143,15 @@ function subjectsOf(asked: string): Record<string, boolean> | undefined {
 }
 
 /**
- * `gate member`: one member, run as `gate chunk` or `gate phase` runs it, and nothing written but its line and,
- * where it failed, the failures under it. It exits with the member's state: 0 for pass, 1 for fail, 3 for skipped.
+ * `gate member`: one member, run as `gate chunk` or `gate phase` runs it, and nothing printed under the line of its
+ * report but its line and, where it failed, the failures under it. It exits with the member's state: 0 for pass, 1 for fail, 3 for skipped.
  * It is a report and never the gate: it takes no flag, raises no baseline and writes nothing in the tree, and no
  * Check line and no line of an acceptance list is met by it. C5 reads the list of a chunk and P2 the lists of a
  * phase, so each needs one named; P1 is C1–C4 and is asked for as those, and P4 runs only under `gate phase --cold`.
  * Two things differ from the gate, which shares one run of every test among its members: C5 and P2 run only the
- * test files their lists name, and say how many; and C2 prints every failure, a failed test with what it said.
+ * test files their lists name, and say how many; and C2 prints every failure, where the gate prints three.
  */
-async function alone(words: string[]): Promise<number> {
+async function alone(words: string[], reports: string): Promise<number> {
   const [id = '', named, ...more] = words;
   const shape = ofChunk.includes(id) ? aChunk : ofPhase.includes(id) ? aPhase : undefined;
   const reads = id === 'C5' || id === 'P2';
@@ -155,17 +162,20 @@ async function alone(words: string[]): Promise<number> {
   }
   const subjects = subjectsOf(`member ${id}`);
   if (subjects === undefined) return 2;
-  const ended = await schedule([await member(id, { id: named ?? '', alone: true }, subjects)], { serial: true, bound });
-  for (const { result, seconds } of ended) console.log(report(id, result, seconds).join('\n'));
-  return verdict(ended.map(({ result }) => result)).exit;
+  const filed = begin(reports, ['member', id, ...(named === undefined ? [] : [named])].join('-'));
+  const ended = await schedule([await member(id, { id: named ?? '', alone: true }, subjects)], { serial: true, bound, started: starting(filed) });
+  for (const { result, seconds } of ended) console.log(filed(report(id, result, seconds).join('\n')));
+  const { exit } = verdict(ended.map(({ result }) => result));
+  filed(`exit ${exit}`);
+  return exit;
 }
 
 /**
  * `gate wait`: waits for the run that a report names — the newest report of the caller's home, where none is named — and
  * prints the report's last eight lines once it has ended, exiting as that run did. It waits `GATE_WAIT` seconds: 150
  * at most, and where it is not set, so that it never outlives the call that makes it. Then it prints `still running`,
- * the seconds since the run began and the members that have ended, and exits 4. For a run that is gone and left no
- * exit line it prints `ended with no verdict` and exits 1.
+ * the seconds since the run began, the members that have ended and what still runs, and exits 4. For a run that is
+ * gone and left no exit line it prints `ended with no verdict` and exits 1.
  */
 async function waited(words: string[], reports: string): Promise<number> {
   const most = Number(process.env.GATE_WAIT ?? 150);
@@ -185,8 +195,8 @@ async function waited(words: string[], reports: string): Promise<number> {
 
 /** `reports` is the folder that holds the reports of the caller's runs. */
 async function main([command, ...words]: string[], reports: string): Promise<number> {
-  if (command === 'test') return test(words);
-  if (command === 'member') return alone(words);
+  if (command === 'test') return test(words, reports);
+  if (command === 'member') return alone(words, reports);
   if (command === 'wait') return waited(words, reports);
   const [id = '', ...given] = words;
   const serial = given.includes('--serial');
@@ -210,7 +220,7 @@ async function main([command, ...words]: string[], reports: string): Promise<num
   if (subjects === undefined) return 2;
   const filed = begin(reports, `${command}-${id}`);
   const ask: Ask = cold === undefined ? { id } : { id, cold };
-  const how = { serial, bound, ended: ({ id: each, result, seconds }: Ended) => console.error(filed(`ended: ${report(each, result, seconds)[0]}`)) };
+  const how = { serial, bound, started: starting(filed), ended: ({ id: each, result, seconds }: Ended) => console.error(filed(`ended: ${report(each, result, seconds)[0]}`)) };
   const members = (ids: string[]): Promise<Member[]> => Promise.all(ids.map((each) => member(each, ask, subjects)));
   const tree = async (): Promise<Result> => whole((await schedule(await members(['C1', 'C2', 'C3', 'C4']), how)).map(({ id: each, result }) => [each, result]));
   const results = await schedule(

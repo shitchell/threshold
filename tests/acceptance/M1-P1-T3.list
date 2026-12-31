@@ -40,7 +40,7 @@
   tests/support/home.test.ts > a Vitest run over this tree > leaves nothing in the temporary folder when -t left out every test of the file: the home it was given is removed all the same
   tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with a home of the caller's > gives the clients a new folder of the temporary folder as their home, and removes it afterwards
   tools/gate.test.ts > gate, when a member and a test it runs start the text client > called with a home of the caller's > leaves a test the home it names itself
-  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called as gate test over a test that starts a client > runs the test, and adds no line to the usage.log of the caller's home
+  tools/gate.test.ts > gate, when a member and a test it runs start the text client > called as gate test over a test that starts a client > runs the test, adds no line to the usage.log of the caller's home, and writes nothing there but its report
 
 # No test can prove what a diff does not hold: this change leaves the three files as they were (`git diff build/v0...HEAD -- tests/break` prints nothing), because the home now comes from the environment their spawn already takes. The tests below are one of each file: they ran and passed, unchanged.
 (4) in the three `tests/break/M1-09.*.test.ts` files nothing changes but the environment the spawn passes — no assertion, no fixture: they are the breaker's evidence for M1-09's closed high finding, and the reviewer reads the diff of those three files for this

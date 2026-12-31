@@ -3,10 +3,11 @@ import { loadavg } from 'node:os';
 import { join } from 'node:path';
 
 /**
- * The report of one run of `gate chunk` or `gate phase`: a file of that run's own, in the folder `gate` of the
- * caller's home — of the temporary folder, where the caller names no home. Its first line names it, with the pid of the run and the load; each line the run writes follows as
- * it is written; its last line is `exit <n>`. A call that was cut off, or that outlived the call that made it, is read
- * there, and `gate wait` waits on it.
+ * The report of one run of `gate chunk`, `gate phase`, `gate member` or `gate test`: a file of that run's own, in the
+ * folder `gate` of the caller's home — of the temporary folder, where the caller names no home. Its first line names
+ * it, with the pid of the run and the load; each line the run writes follows as it is written, and among them, written
+ * here alone, `started: <a member, or a file of gate test>` as each starts; its last line is `exit <n>`. A call that
+ * was cut off, or that outlived the call that made it, is read there, and `gate wait` waits on it.
  */
 
 /** The load of the machine over the last minute, as the first line and the aggregate line give it. */
@@ -47,8 +48,9 @@ function alive(pid: number): boolean {
 /**
  * Waits for the run that the report at `path` names, for `most` seconds at most. Once the report's last line is
  * `exit <n>`: its last eight lines, and that code. When the pid it names is gone and it has no such line: one line,
- * and 1. When the time is over: one line — the seconds since the report was made, and the members whose lines it
- * holds — and 4, which no verdict of the gate uses.
+ * and 1. When the time is over: one line — the seconds since the report was made, the members whose lines it holds
+ * after `ended`, and after `running` what it says has started and holds no such line for — and 4, which no verdict
+ * of the gate uses.
  */
 export async function wait(path: string, most: number): Promise<{ lines: string[]; exit: number }> {
   const until = Date.now() + most * 1000;
@@ -62,8 +64,10 @@ export async function wait(path: string, most: number): Promise<{ lines: string[
     if (gone) return { lines: ['ended with no verdict'], exit: 1 };
     if (Date.now() >= until) {
       const ended = lines.flatMap((line) => /^ended: (\S+) /.exec(line)?.[1] ?? []);
+      const running = lines.flatMap((line) => /^started: (.+)$/.exec(line)?.[1] ?? []).filter((each) => !ended.includes(each));
+      const named = [...(ended.length > 0 ? [`ended ${ended.join(' ')}`] : []), ...(running.length > 0 ? [`running ${running.join(' ')}`] : [])];
       const began = Math.round((Date.now() - statSync(path).birthtimeMs) / 1000);
-      return { lines: [`still running · ${began} s · ${ended.join(' ') || 'no member has ended'}`], exit: 4 };
+      return { lines: [`still running · ${began} s · ${named.join(' · ') || 'nothing has started'}`], exit: 4 };
     }
     await new Promise((resume) => setTimeout(resume, 200));
   }
