@@ -10,11 +10,13 @@ ada> enter trivia
 bo> enter {ada.room}
 ada> start
   can shoot pistol B
+  @ room.broken lacks A             # a shot that is only tried, to list it, breaks nothing
 ada> shoot pistol B
   + ada fires the pistol.           # the verb's stock cue, of library/cues/shoot
   + shatters                        # the line of library/materials/glass
   + loaded 6 → 5
   cannot guess B
+  @ room.broken has B               # the Room keeps what the blow took out
   cannot shoot pistol B             # the card is no target any more: its letter is no shot at bo, whose name begins so
   cannot shoot pistol Saturn
   can shoot pistol C
@@ -39,5 +41,6 @@ advance 5s
 ada> look
   + ROUND 2 of 5
   can guess B                       # a new round lays new cards
+  @ room.broken lacks B             # and what was broken of the cards before is known no longer
 ada> shoot pistol B                 # and the letter is the new card's
   + shatters
