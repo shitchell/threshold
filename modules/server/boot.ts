@@ -4,6 +4,7 @@ import { ConfigError } from './config';
 import { diagnosticList, type DiagnosticList } from './diagnostics';
 import { readItems, type Definition } from './items';
 import { declared as itemSettings } from './items/settings';
+import { readShared, type Shared } from './items/shared';
 import { gameFolder, gameFolders, loadAll, stopsBoot, type Loaded, type LoaderSettings } from './loader';
 import { nearest } from './loader/nearest';
 import { host, type Host } from './spines';
@@ -19,6 +20,8 @@ export interface Catalogue {
   diagnostics: DiagnosticList;
   /** The library's item definitions, by id. */
   items: Map<string, Definition>;
+  /** The library's materials, pieces and stock cues, by name. */
+  shared: Shared;
 }
 
 /**
@@ -73,8 +76,10 @@ export async function catalogue(which: Which, settings: LoaderSettings & { libra
   const diagnostics = diagnosticList();
   const named = once([...folders('games', which.games, '--games'), ...fixtureFolders(which.fixtures ?? [], process.cwd())]);
   const games = await loadAll(named, settings, diagnostics);
-  const items = readItems(resolve(root, settings.library ?? itemSettings.library.default));
-  diagnostics.add(...items.diagnostics);
+  const library = resolve(root, settings.library ?? itemSettings.library.default);
+  const items = readItems(library);
+  const shared = readShared(library);
+  diagnostics.add(...items.diagnostics, ...shared.diagnostics);
   if (stopsBoot(games, settings)) {
     const refused = games.filter((game) => !game.accepted).map((game) => game.id);
     throw new ConfigError(`refusedGameStopsBoot is on, and ${refused.join(', ')} did not load: threshold check says why`);
@@ -84,5 +89,5 @@ export async function catalogue(which: Which, settings: LoaderSettings & { libra
     const hosted = game.accepted ? await host(game) : undefined;
     if (hosted !== undefined) hosts.set(game.id, hosted);
   }
-  return { games, hosts, diagnostics, items: items.definitions };
+  return { games, hosts, diagnostics, items: items.definitions, shared: shared.shared };
 }

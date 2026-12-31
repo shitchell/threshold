@@ -40,17 +40,6 @@ describe('the catalogue: one definition an item, read from the library by folder
   });
 });
 
-describe('a verb owns its mechanics', () => {
-  it('consume uses the instance up', () => {
-    expect(verbs.get('consume')?.({})).toEqual({ usedUp: true });
-  });
-
-  it('shoot spends one loaded round, and with none loaded it is refused', () => {
-    expect(verbs.get('shoot')?.({ loaded: 2 })).toEqual({ state: { loaded: 1 } });
-    expect(verbs.get('shoot')?.({ loaded: 0 })).toEqual({ refused: 'empty' });
-  });
-});
-
 const bag: Definition = { ...(stock.definitions.get('lantern') as Definition), id: 'bag', name: 'bag', tags: ['bag'], container: { accepts: ['food'], capacity: 1 } };
 const definitions = new Map([...stock.definitions, ['bag', bag]]);
 const laid = (): Items => {

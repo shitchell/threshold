@@ -1,0 +1,35 @@
+# A shot at a card of glass (ARCH 4.6, `v0:D43`, R3): unasked, `damage` aimed at a thing that has no health is a blow, and the card's material decides — glass shatters, and the card is out for everyone. The verb spends one loaded round, and a shot that would do nothing spends none.
+seed 7
+games hub armoury trivia
+ws
+ada> enter armoury
+ada> grab pistol
+ada> leave
+ada> enter trivia
+  cannot shoot pistol A             # the lobby: no card lies there
+bo> enter {ada.room}
+ada> start
+  can shoot pistol B
+ada> shoot pistol B
+  + ada fires the pistol.           # the verb's stock cue, of library/cues/shoot
+  + shatters                        # the line of library/materials/glass
+  + loaded 6 → 5
+  cannot guess B
+  cannot shoot pistol Saturn        # the card is no target any more
+  can shoot pistol C
+bo + shatters                       # the whole Room is told
+bo> look
+  cannot guess B
+bo! guess B
+  @ bo.guesses = 1
+ada! shoot pistol bo                # a traveler where vitality is `na`: a blow does nothing there
+  + cannot shoot pistol
+ada> shoot pistol C
+  + loaded 5 → 4                    # the refused shot spent no round
+bo> guess A
+ada> guess D                        # nobody can still pick: the step ends, with the right card out
+  + REVEAL
+advance 5s
+ada> look
+  + ROUND 2 of 5
+  can shoot pistol B                # a new round lays new cards

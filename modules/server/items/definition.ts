@@ -10,7 +10,8 @@ const LITRES_IN_A_CUBIC_METRE = 1000;
 /**
  * What the server reads of `library/items/<id>/definition.json`: its name; its tags, and what a tag implies; its
  * affordances, each a verb and what it confers; the state a new instance starts with; its dimensions in metres and its
- * mass in kilograms; its material; and, of one that holds others, what it accepts by tag and its capacity as a volume.
+ * mass in kilograms; its material; of one that holds others, what it accepts by tag and its capacity as a volume; and
+ * its own words for a use that nothing gives a meaning to (`v0:D19`).
  * A key that is not among these is kept as it was written (`v0:P11`).
  */
 const shape = z.looseObject({
@@ -23,6 +24,7 @@ const shape = z.looseObject({
   mass: z.number().nonnegative(),
   material: z.string().min(1),
   container: z.looseObject({ accepts: z.array(z.string().min(1)).optional(), capacity: z.string() }).optional(),
+  cantUse: z.string().min(1).optional(),
 });
 
 /** One thing an item lets its holder do: a verb, and what a use confers. One whose verb the server does not know is inert. */
@@ -49,6 +51,8 @@ export interface Definition {
   readonly material: string;
   /** Of an item that holds others: the tags it accepts, where it accepts only some, and its capacity in litres. */
   readonly container?: { readonly accepts?: readonly string[]; readonly capacity: number };
+  /** Its own words for a use that nothing here gives a meaning to: said where the Game has none for it, before the Game's `messages.cantUse`. */
+  readonly cantUse?: string;
   /** The file as it was written, with every key the server does not read. */
   readonly written: Readonly<Record<string, unknown>>;
 }
@@ -127,6 +131,7 @@ export function readItems(library: string): { definitions: Map<string, Definitio
       mass: held.mass,
       material: held.material,
       ...(held.container === undefined || capacity === undefined ? {} : { container: { ...(held.container.accepts === undefined ? {} : { accepts: held.container.accepts }), capacity } }),
+      ...(held.cantUse === undefined ? {} : { cantUse: held.cantUse }),
       written,
     });
   }

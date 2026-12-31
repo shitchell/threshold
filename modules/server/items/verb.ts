@@ -1,10 +1,15 @@
 import { readdirSync } from 'node:fs';
 
 /**
- * A verb's mechanics, the default export of `verbs/<verb>.ts`: what one use does to the instance that is used — its
- * state after it, or that it is used up — or why it cannot be used. What the use means is not the verb's to say.
+ * A verb, the default export of `verbs/<verb>.ts`: whether a use of it takes an aim, and its mechanics — what one use
+ * does to the instance that is used: its state after it, that it is used up, that it is kept as it is, or why it
+ * cannot be used. What the use means is not the verb's to say.
  */
-export type Verb = (state: Readonly<Record<string, unknown>>) => { state: Record<string, unknown> } | { usedUp: true } | { refused: string };
+export interface Verb {
+  /** A use of it is aimed at a thing: one of the things here, where the meaning names no targets of its own. */
+  readonly aimed: boolean;
+  spend(state: Readonly<Record<string, unknown>>): { state: Record<string, unknown> } | { usedUp: true } | { kept: true } | { refused: string };
+}
 
 const folder = new URL('./verbs/', import.meta.url);
 

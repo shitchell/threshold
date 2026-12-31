@@ -1,0 +1,43 @@
+# The forms a meaning has, in one hall (ARCH 4.6; the contract's `Meaning`, `free` and `fx.use`): `also` keeps the unasked blow and adds the Game's line; a rule with `once: 'room'`, which is each traveler's own; a stock word with targets of its own; `free` waives a verb's cost; `fx.use` uses an item as if its holder had chosen to; and the Game's words for a use already spent and for what is no target.
+seed 7
+games hub range trivia
+ada> enter range
+ada> grab pistol
+ada> grab megaphone
+ada> grab apple-1
+ada> grab apple-2
+  can amplify megaphone lantern     # the meaning's own targets
+  cannot amplify megaphone pistol
+ada! shoot pistol @nobody           # no target: the Game's words, and the id of the thing a traveler is, is in no line
+  ~ ^[^\x1f]*ada finds no @nobody to aim at[^\x1f]*$
+ada> shoot pistol lantern           # also: the blow — a lantern is of glass — and then the Game's line
+  + shatters
+  + ada hits lantern for 30.
+  + costs nothing here              # free: the verb keeps its aim and its meaning
+  @ room.world lacks lantern-1
+  cannot amplify megaphone lantern  # nothing is left for a voice to break
+ada> consume apple-1
+  + ada feels 20 better for the apple.
+  @ ada.inventory lacks apple-1
+  cannot consume apple              # once a Room
+ada! consume apple-2
+  + One apple is enough for ada.
+  @ ada.inventory has apple-2
+ada> feed apple-2                   # fx.use: her use, refused as her own would be — the action stands, and the apple is kept
+  + One apple is enough for ada.
+  @ ada.inventory has apple-2
+bo> enter {ada.room}
+ada! shoot pistol bo                # nothing would apply: the pistol has no words of its own, so the Game's `messages.cantUse`
+  + ada has no use for the pistol on bo.
+bo> grab apple-3
+bo> feed apple                      # fx.use: as if he had chosen to — and once a Room is each traveler's own
+  + Wah, wah, wah.                  # the Game's cue `fed` names the stock cue sad-trombone
+  + bo feels 20 better for the apple.
+  @ bo.inventory lacks apple-3
+ada> leave
+bo> leave
+ada> enter trivia
+bo> enter {ada.room}
+ada> start
+ada> shoot pistol B
+  + loaded 6 → 5                    # the first round she pays for: the shot in the range cost nothing

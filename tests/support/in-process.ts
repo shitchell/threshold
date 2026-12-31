@@ -6,6 +6,7 @@ import { Server, catalogue, configure, manualClock, memory, type Host } from '..
 import { fixtureFolders, once } from '../../modules/server/boot';
 import { diagnosticList } from '../../modules/server/diagnostics';
 import { readItems } from '../../modules/server/items';
+import { readShared } from '../../modules/server/items/shared';
 import { defaults, diagnose, gameFolders, type Loaded } from '../../modules/server/loader';
 import memoryStore from '../../modules/server/store/memory';
 import { decode } from '../../modules/shared/wire';
@@ -75,13 +76,14 @@ export function world(options: { seed?: number; settings?: Record<string, unknow
   diagnostics.add(...games.flatMap(diagnose));
   const config = configure({ settings: options.settings ?? {} });
   const items = readItems(resolve(root, config.library));
-  diagnostics.add(...items.diagnostics);
+  const shared = readShared(resolve(root, config.library));
+  diagnostics.add(...items.diagnostics, ...shared.diagnostics);
   const server = new Server({
     seed: options.seed ?? 7,
     clock,
     config,
     dev: true,
-    catalogue: { games, hosts: new Map(served.flatMap(({ game, host }) => (host === undefined ? [] : [[game.id, options.spines?.(host) ?? host]]))), diagnostics, items: items.definitions },
+    catalogue: { games, hosts: new Map(served.flatMap(({ game, host }) => (host === undefined ? [] : [[game.id, options.spines?.(host) ?? host]]))), diagnostics, items: items.definitions, shared: shared.shared },
     store: memoryStore(),
   });
   const connect = memory(server);

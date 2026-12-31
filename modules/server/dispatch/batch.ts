@@ -1,15 +1,18 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Command } from '../../shared/commands';
+import { asTyped, type Command } from '../../shared/commands';
 import { travelerId } from '../../shared/ids';
 import { setting } from '../config';
 import { moverOf, stockAction } from '../items/stock';
+import { aim, chain, usesOf, type Use } from '../items/use';
+import { verbs } from '../items/verb';
 import { read, writer } from '../metrics';
 import type { Refusal, Room } from '../rooms';
 import type { Traveler } from '../sessions';
 import type { Input } from '../spines';
 import { ofSpine, type Action, type Rule } from './action';
 import { applied } from './apply';
-import { context, type Context, type Seen } from './context';
+import { context, targets, type Context, type Seen } from './context';
+import { filled } from './fill';
 import { answering } from './question';
 import { decider, failed, type Recorded } from './records';
 import { here, holding } from './table';
@@ -94,20 +97,6 @@ function holds(when: unknown, c: Context): boolean {
   }
 }
 
-/** The legal targets of an action, as the Game declares them: the things of that id or kind, or the list its function gives. A function that throws gives none. */
-function targets(declared: unknown, c: Context): { id: string; name: string }[] {
-  try {
-    const listed: unknown = typeof declared === 'function' ? (declared as Rule)(c) : c.world.things(String(declared));
-    if (!Array.isArray(listed)) return [];
-    return listed.flatMap((each: unknown) => {
-      const { id, name } = (each ?? {}) as { id?: unknown; name?: unknown };
-      return typeof id === 'string' && id !== '' && typeof name === 'string' ? [{ id, name }] : [];
-    });
-  } catch {
-    return [];
-  }
-}
-
 /** The Game's action of this name, where the Game has one. */
 function actionOf(room: Room, name: string) {
   const actions = room.game.def?.actions ?? {};
@@ -116,6 +105,54 @@ function actionOf(room: Room, name: string) {
 
 /** Whether this traveler uses the Game's own actions now: they play, in a Room that has not ended, and no spine holds them out of what runs. */
 const acts = (room: Room, traveler: Traveler): boolean => room.outcome === undefined && room.present.get(traveler) === 'playing' && !room.spines.out(room, traveler);
+
+/** Why an input aimed at none of its action's legal targets is refused: as that, with what was sent as it is typed, in the Game's `messages.notATarget` where it has one. */
+function aimless(room: Room, input: Input): Refusal {
+  const typed = input.target === undefined ? undefined : asTyped(input.target);
+  const own = room.game.def?.messages?.notATarget;
+  return { kind: 'not-a-target', command: input.name, ...(typed === undefined ? {} : { target: typed }), ...(own === undefined ? {} : { words: filled(own, { who: input.who.name, target: typed ?? 'nothing' }) }) };
+}
+
+/** The use an input is, where it names a verb the server knows and an item: the sender's use of that item by that verb, or why there is none — they do not carry it, or it affords no such verb. Nothing where the input is no use. */
+function useOf(room: Room, input: Input): Use | { refusal: Refusal } | undefined {
+  if (input.item === undefined || !verbs.has(input.name)) return undefined;
+  const carried = usesOf(room, input.who.name).filter(({ instance }) => instance.id === input.item);
+  const own = room.game.def?.messages?.notHolding;
+  if (carried.length === 0) return { refusal: { kind: 'not-holding', item: asTyped(input.item), ...(own === undefined ? {} : { words: filled(own, { who: input.who.name, target: '', item: asTyped(input.item) }) }) } };
+  return carried.find(({ affordance }) => affordance.verb === input.name) ?? { refusal: { kind: 'cant-use', verb: input.name, item: carried[0]?.definition.name } };
+}
+
+/** Whether any effect of these applied, itself or inside a group that did. */
+const any = (records: Recorded[]): boolean => records.some(({ outcome, group }) => outcome === 'applied' && (group === undefined || any(group)));
+
+/**
+ * A use through the chain of ARCHITECTURE.md 4.6, as the action its batch runs or why it is refused. Its meaning is
+ * tried alone and rolled back: where an effect of it fails the use is refused for that, and where none would apply it
+ * is refused as the chain says — and so nothing is spent. Otherwise the use is one batch: the verb's mechanics, then the meaning.
+ */
+function using(room: Room, traveler: Traveler, use: Use, target: string | undefined, read: Seen): { actions: Action[] } | { refusal: Refusal } {
+  const chained = chain(room, traveler, use, target, read);
+  if ('refusal' in chained) return chained;
+  const before = { state: room.state, things: room.things, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow };
+  try {
+    const { refusal, records } = batch(room, chained.trial, { seen: read, twice: false });
+    if (refusal !== undefined) return { refusal };
+    return any(records) ? { actions: [chained.action] } : { refusal: chained.otherwise };
+  } finally {
+    Object.assign(room, before);
+  }
+}
+
+/**
+ * The use an effect `use` queued: the traveler of that name uses the item they carry, by the verb named or the first
+ * it affords, as if they had chosen to — the action of its batch, or why it is refused.
+ */
+export function used(room: Room, name: string, item: string, verb: string | undefined): { actions: Action[] } | { refusal: Refusal } {
+  const traveler = [...room.present.keys()].find((each) => each.name === name);
+  const use = usesOf(room, name).find(({ instance, affordance }) => instance.id === item && (verb === undefined || affordance.verb === verb));
+  if (traveler === undefined || use === undefined) return { refusal: { kind: 'cant-use', verb: verb ?? 'use', item } };
+  return using(room, traveler, use, undefined, seen(room));
+}
 
 /**
  * The gate: what an input is, as the actions it raises, or why it is refused. An answer to the traveler's open
@@ -129,13 +166,15 @@ export function gate(room: Room, input: Input, read: Seen): { actions: Action[] 
   if (spines !== undefined) return { actions: spines.map((raised) => ofSpine(room, raised)) };
   const stock = stockAction(room, input);
   if (stock !== undefined) return { actions: [stock] };
+  const use = useOf(room, input);
+  if (use !== undefined) return 'refusal' in use ? use : acts(room, input.who) ? using(room, input.who, use, input.target, read) : { refusal: { kind: 'no-such-command' } };
   const action = actionOf(room, input.name);
   if (action === undefined || !acts(room, input.who)) return { refusal: { kind: 'no-such-command' } };
   const about = { who: travelerId(input.who.name), target: input.target, choice: input.choice };
   if (!holds(action.when, context(room, read, about))) {
     return { refusal: { kind: 'not-now', command: input.name, ...(action.refusal === undefined ? {} : { words: action.refusal }) } };
   }
-  if (action.target !== undefined && !targets(action.target, context(room, read, about)).some(({ id }) => id === input.target)) return { refusal: { kind: 'not-now', command: input.name } };
+  if (action.target !== undefined && !targets(action.target, context(room, read, about)).some(({ id }) => id === input.target)) return { refusal: aimless(room, input) };
   const raised = { name: input.name, who: input.who, data: { target: input.target, choice: input.choice } };
   return { actions: [{ name: input.name, about, raised, answers: [{ label: `actions.${input.name}`, rule: action.do as Rule }] }] };
 }
@@ -160,17 +199,18 @@ export function batch(room: Room, action: Action, { seen: read, twice }: Judging
     const c = context(room, read, action.about);
     const lists = [
       { label: `own.${action.name}`, effects: room.spines.own(room, action.raised) as unknown },
-      ...action.answers.map(({ label, rule, effects }) => {
+      ...action.answers.map(({ label, rule, effects, about }) => {
         if (rule === undefined) return { label, effects };
-        const given = answer(rule, c);
-        if (twice && !again(rule, c, given)) impure.push(label);
+        const reads = about === undefined ? c : context(room, read, about);
+        const given = answer(rule, reads);
+        if (twice && !again(rule, reads, given)) impure.push(label);
         return { label, effects: given };
       }),
     ];
 
     const held = holding(room);
     if (action.closes !== undefined) held.asked.delete(action.closes);
-    const ground = { held, items: moverOf(room), sheet: room.sheet, metrics: writer(room.sheet, setting(room.node, 'displayDecimals'), setting(room.node, 'scoreFraction') === 'kept'), declared: room.game.def?.state, here: new Set(here(room)), names: { who: c.who.name, target: c.target.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
+    const ground = { held, items: moverOf(room), sheet: room.sheet, metrics: writer(room.sheet, setting(room.node, 'displayDecimals'), setting(room.node, 'scoreFraction') === 'kept'), declared: room.game.def?.state, here: new Set(here(room)), library: { items: room.library, ...room.shared }, names: { who: c.who.name, target: c.target.name, item: c.item.name }, about: { who: c.who.id, target: c.target.id }, cues: room.game.def?.cues ?? {} };
     const records: Recorded[] = [];
     for (const { label, effects } of lists) {
       if (!records.some(failed)) records.push(...applied(effects, ground, label));
@@ -211,10 +251,10 @@ export function dryRun(room: Room, input: Input): Refusal | undefined {
  * for every one of its targets, why it refuses the first. Nothing where the dry run accepts it for any of them: every
  * legal target stays an option then, and one the action is refused for is refused by name when it is sent.
  */
-function unaimed(room: Room, traveler: Traveler, name: string, options: { id: string }[]): Refusal | undefined {
+function unaimed(room: Room, traveler: Traveler, name: string, options: { id: string }[], item?: string): Refusal | undefined {
   let first: Refusal | undefined;
   for (const { id } of options) {
-    const reason = dryRun(room, { name, who: traveler, target: id });
+    const reason = dryRun(room, { name, who: traveler, target: id, ...(item === undefined ? {} : { item }) });
     if (reason === undefined) return undefined;
     first ??= reason;
   }
@@ -223,7 +263,8 @@ function unaimed(room: Room, traveler: Traveler, name: string, options: { id: st
 
 /**
  * The Game's actions as commands, each by its key and, where it declares a target, with its legal targets as the options of one slot, for a traveler who plays in a Room that has not ended and whom no spine holds out: listed
- * where its dry run is accepted, and otherwise hidden, with why it would be refused.
+ * where its dry run is accepted, and otherwise hidden, with why it would be refused. After them the item commands: what they carry crossed with what each use would do now — a verb, the item, and where the use takes an aim its legal
+ * targets — listed where the dry run of the use applies an effect.
  */
 export function actions(room: Room, traveler: Traveler): { listed: Command[]; hidden: Hidden[] } {
   const listed: Command[] = [];
@@ -233,6 +274,15 @@ export function actions(room: Room, traveler: Traveler): { listed: Command[]; hi
     const options = action.target === undefined ? undefined : targets(action.target, context(room, seen(room), { who: travelerId(traveler.name) }));
     const command: Command = { name, label: name, slots: options === undefined ? [] : [{ slot: 'target', options }] };
     const reason = options === undefined ? dryRun(room, { name, who: traveler }) : (unaimed(room, traveler, name, options));
+    if (reason === undefined) listed.push(command);
+    else hidden.push({ ...command, reason });
+  }
+  for (const use of usesOf(room, traveler.name)) {
+    const { instance, definition, affordance } = use;
+    const options = aim(room, seen(room), traveler, use);
+    const item = { slot: 'item' as const, options: [{ id: instance.id, name: definition.name }] };
+    const command: Command = { name: affordance.verb, label: affordance.verb, slots: options === undefined ? [item] : [item, { slot: 'target', options }] };
+    const reason = options === undefined ? dryRun(room, { name: affordance.verb, who: traveler, item: instance.id }) : unaimed(room, traveler, affordance.verb, options, instance.id);
     if (reason === undefined) listed.push(command);
     else hidden.push({ ...command, reason });
   }

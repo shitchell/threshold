@@ -1,5 +1,6 @@
 import { existsSync, readdirSync } from 'node:fs';
-import type { Mover } from '../items';
+import type { Definition, Mover } from '../items';
+import type { Shared } from '../items/shared';
 import type { Metrics, Sheet } from '../metrics';
 import { failed, type Recorded } from './records';
 import type { Held, Row } from './table';
@@ -19,8 +20,10 @@ export interface Ground {
   readonly declared: unknown;
   /** The ids of the things in the Room now. */
   readonly here: ReadonlySet<string>;
-  /** The names that fill `{who}` and `{target}`. */
-  readonly names: { who: string; target: string };
+  /** The library: its item definitions by id, and its materials, pieces and stock cues by name. */
+  readonly library: Shared & { readonly items: ReadonlyMap<string, Definition> };
+  /** The names that fill `{who}`, `{target}` and `{item}`. */
+  readonly names: { who: string; target: string; item: string };
   /** The ids of the things the action is about. */
   readonly about: { who: string; target: string };
   /** The Game's own cues, by name. */

@@ -8,6 +8,7 @@ import { actions, answers, intake, seat, tick, type Asked, type Outcome, type Ro
 import { dryRun } from '../dispatch/batch';
 import { meets } from '../dispatch/when';
 import { carry, mint, noItems, type Definition, type Items } from '../items';
+import type { Shared } from '../items/shared';
 import { litres } from '../items/settings';
 import { dayOf, stockCommands } from '../items/stock';
 import type { Loaded } from '../loader/judge';
@@ -84,6 +85,8 @@ export interface Room {
   items: Items;
   /** The library's item definitions, by id. */
   readonly library: ReadonlyMap<string, Definition>;
+  /** The library's materials, pieces and stock cues, by name. */
+  readonly shared: Shared;
   /** The day it is, counted on the server's clock. */
   readonly day: () => number;
   /** The marks of what has applied once in this Room. */
@@ -545,6 +548,7 @@ export class Rooms {
       carried: new Map(),
       items: noItems(),
       library: this.catalogue.items,
+      shared: this.catalogue.shared,
       day: () => dayOf(this.clock.now()),
       once: new Set(),
       asked: new Map(),

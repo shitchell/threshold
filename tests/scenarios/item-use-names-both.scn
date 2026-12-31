@@ -1,0 +1,22 @@
+# A slot that takes a traveler and a thing (the PM's answer 2 of M1-P4, residue C): a shot is aimed at anything here, so where one bare word names a traveler and a card it is refused by default, and the reply prints the form that types each — `@<name>` the traveler, `%<id>` the thing. The word spends nothing.
+seed 7
+games hub armoury trivia
+ada> enter armoury
+ada> grab pistol
+ada> leave
+ada> enter trivia
+jupiter> enter {ada.room}
+ada> start
+ada! shoot pistol jupiter
+  + @jupiter
+  + %A
+jupiter> look
+  can guess A                       # the card stands
+ada> shoot pistol %A                # the thing
+  + shatters
+  + loaded 6 → 5                    # the refused word spent no round
+ada! shoot pistol @jupiter          # the traveler: where vitality is `na` a blow does nothing, so the use is refused and kept
+  + cannot shoot pistol
+  ~ ^[^\x1f]*$
+ada> shoot pistol C
+  + loaded 5 → 4

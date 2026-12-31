@@ -1,0 +1,19 @@
+# What is none of an action's legal targets, or of a use's, is refused as that (`messages.notATarget`, here in the stock words), and what was sent is printed as it is typed: the id of the thing a traveler is, is in no line (the line of M1-P4-C2c).
+seed 7
+games hub armoury
+ada> enter armoury
+ada! grab @nobody                   # a Game's action
+  ~ ^[^\x1f]*@nobody is no target[^\x1f]*$
+ada! grab ghost
+  + ghost is no target
+ada> grab pistol
+ada! shoot pistol @nobody           # a use
+  ~ ^[^\x1f]*@nobody is no target[^\x1f]*$
+ada! shoot pistol ghost
+  + ghost is no target
+ada! shoot pistol @ada              # nobody is their own target, while the setting aimAtSelf is off
+  ~ ^[^\x1f]*@ada is no target[^\x1f]*$
+ada> shoot pistol apple             # an apple is of no material the library knows: the default stands
+  + stands
+  + loaded 6 → 5                    # none of the refused shots spent a round
+  @ room.world has apple-1
