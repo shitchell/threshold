@@ -1,0 +1,13 @@
+# Two travelers grab the one apple (ARCH 4.6: nothing is ever copied): one of them holds it, and the Realm holds exactly one.
+seed 7
+games hub armoury
+ada> enter armoury
+bo> enter {ada.room}
+  can grab apple
+ada> grab apple
+bo! grab apple
+  @ ada.inventory has apple-1
+  @ bo.inventory lacks apple-1
+  @ room.world lacks apple-1
+  @ room.realmItems has apple-1
+  @ room.realmItems lacks apple-2

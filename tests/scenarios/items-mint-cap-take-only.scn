@@ -1,0 +1,16 @@
+# With `mintCapCounts=take` only what a traveler takes counts against the cap: at the cap the Room still gives of its stock, and a give adds nothing to the count.
+seed 7
+games hub armoury
+set mintPerTravelerPerDay=1
+set mintCapCounts=take
+ada> enter armoury
+ada> issue lantern                  # a give: it counts against nothing
+  @ ada.inventory has lantern-1
+  can grab apple
+ada> grab apple                     # her one take of the day
+  cannot grab pistol
+ada! grab pistol
+  @ room.world has pistol-1
+ada> issue pistol                   # at the cap, and the Room gives all the same
+  @ ada.inventory has pistol-1
+  @ room.world lacks pistol-1

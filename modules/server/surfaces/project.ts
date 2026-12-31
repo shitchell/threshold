@@ -4,6 +4,7 @@ import { travelerId } from '../../shared/ids';
 import type { Block } from '../../shared/view';
 import { setting } from '../config';
 import { question, told, type Hidden, type Recorded, type Unit } from '../dispatch';
+import { inventoryBlock } from '../items/stock';
 import { atOf, status, type Entry, type Value } from '../metrics';
 import { wordNamingBoth, type Room } from '../rooms';
 import type { Told, Traveler } from '../sessions';
@@ -180,7 +181,7 @@ export function project(room: Room, surface: Surface) {
       return [...late.map((record) => event(record, 'room')), ...now.map((record) => event(record, open(record) ? 'room' : 'you'))];
     },
 
-    /** The view: the spines' blocks, then for a traveler their own values, the result once the Room has one, and their open question. */
+    /** The view: the spines' blocks, then for a traveler their own values and what they carry, the result once the Room has one, and their open question. */
     view() {
       settle(room);
       const result: Block[] = room.outcome === undefined ? [] : [{ kind: 'result', outcome: room.outcome }];
@@ -188,7 +189,7 @@ export function project(room: Room, surface: Surface) {
       const shared = [...room.spines.view(open, undefined), ...result];
       if (traveler === undefined) return { type: 'view' as const, rev: room.rev, blocks: shared };
       const read = readBy(room, traveler);
-      const whole = [...room.spines.view(read, traveler), ...status(read, traveler), ...result, ...question(read, traveler)];
+      const whole = [...room.spines.view(read, traveler), ...status(read, traveler), inventoryBlock(room, traveler.name), ...result, ...question(read, traveler)];
       return { type: 'view' as const, rev: room.rev, blocks: showsPublic() ? whole : whole.filter((block) => !shared.some((each) => isDeepStrictEqual(each, block))) };
     },
 

@@ -1,0 +1,21 @@
+# The Check lines of M1-25, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold run tests/scenarios/items-*.scn` → `ok`. The files assert: after `grab apple` in `armoury`, `inventory` lists `apple-1` there, in the hall and in a second Game; two travelers grab the one apple and `@` finds exactly one in the Realm, held by one of them; into a full inventory `give` lands in `mailbox`, and `claim` moves it once there is room; with `set mintPerTravelerPerDay=1` a second take from that Game's stock is refused and the item stays; a definition with an unknown key and an unknown verb loads with one warning
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-inventory.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-inventory-empty.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-one-apple.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-mailbox.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-mint-cap.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-mint-cap-next-day.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-mint-cap-take-only.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-odd-definition.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-named-as-an-item.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-undone.scn
+  modules/server/items/items.test.ts > the catalogue: one definition an item, read from the library by folder > a definition with an unknown key and an unknown verb loads with one warning: the key is kept, and the affordance is inert
+  modules/server/items/items.test.ts > every instance is in exactly one container, and moving is the only way it changes hands > of two takes of the one apple the second finds nothing lying there, and the apple is the first taker's alone
+  modules/server/items/items.test.ts > every instance is in exactly one container, and moving is the only way it changes hands > a give that does not fit waits in the mailbox, and claim moves it once there is room
+  modules/server/items/items.test.ts > every instance is in exactly one container, and moving is the only way it changes hands > at the cap a take out of the stock fails and the item stays; the cap is each traveler's, each Game's and each day's, and what was dropped is no stock
+  modules/server/items/items.test.ts > every instance is in exactly one container, and moving is the only way it changes hands > a give out of the stock counts against the cap of whoever it is given to: at the cap it fails and the item stays, in no mailbox; what was dropped is no stock
+  modules/server/items/items.test.ts > every instance is in exactly one container, and moving is the only way it changes hands > where only a take counts, a give is under no cap and adds nothing to the count
+  modules/server/items/view.test.ts > the inventory block is in the view of every Game > what ada took in the armoury is a block of her whole view there, in the hall and in a second Game
+  modules/server/items/view.test.ts > the inventory block is in the view of every Game > bo, who took nothing, has the block too in each of the three, as an inventory of nothing, and ada beside him holds the apple

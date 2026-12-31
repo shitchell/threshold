@@ -311,15 +311,15 @@ describe('project: one function decides what each surface is told', () => {
     const room = rooms.of(ada);
     act(ada, 'poke');
     const browser: Surface = { kind: 'browser', traveler: ada, role: 'primary' };
-    expect(kinds(room, own(ada))).toEqual(['hall', 'scores', 'status']);
+    expect(kinds(room, own(ada))).toEqual(['hall', 'scores', 'status', 'inventory']);
     expect(kinds(room, stage)).toEqual(['hall', 'scores']);
-    expect(kinds(room, { ...browser, publicView: true })).toEqual(['hall', 'scores', 'status']);
+    expect(kinds(room, { ...browser, publicView: true })).toEqual(['hall', 'scores', 'status', 'inventory']);
     // What the public view does not hold: her own values, and the scores as only she may read them.
-    expect(kinds(room, { ...browser, publicView: false })).toEqual(['scores', 'status']);
-    expect(kinds(room, browser)).toEqual(['hall', 'scores', 'status']);
+    expect(kinds(room, { ...browser, publicView: false })).toEqual(['scores', 'status', 'inventory']);
+    expect(kinds(room, browser)).toEqual(['hall', 'scores', 'status', 'inventory']);
     place({ kind: 'stage', send: () => {} }, room);
-    expect(kinds(room, browser)).toEqual(['scores', 'status']);
-    expect(kinds(room, own(ada))).toEqual(['hall', 'scores', 'status']);
+    expect(kinds(room, browser)).toEqual(['scores', 'status', 'inventory']);
+    expect(kinds(room, own(ada))).toEqual(['hall', 'scores', 'status', 'inventory']);
 
     const always = realm({ publicView: 'on' });
     const cy = always.enter('cy');

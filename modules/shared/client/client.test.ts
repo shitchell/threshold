@@ -11,8 +11,8 @@ describe('a session over an injected socket, against the real server', () => {
     expect(session.welcome.traveler?.name).toBe('ada');
     const { done } = await session.request((seq) => ({ type: 'ping', seq }));
     expect(done.accepted).toBe(true);
-    expect(session.view()?.blocks.map((block) => block.kind)).toEqual(['hall']);
-    expect(session.commands()?.commands.map((command) => command.name)).toEqual(['look', 'door', 'enter']);
+    expect(session.view()?.blocks.map((block) => block.kind)).toEqual(['hall', 'inventory']);
+    expect(session.commands()?.commands.map((command) => command.name)).toEqual(['look', 'inventory', 'mailbox', 'door', 'enter']);
   });
 
   it('numbers its requests, and each is closed by the done that carries its number', async () => {

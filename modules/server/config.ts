@@ -3,6 +3,7 @@ import { pathToFileURL } from 'node:url';
 import { declared as clientSettings } from '../shared/client/settings';
 import { declared as matcherSettings } from '../shared/commands/settings';
 import { declared as dispatchSettings } from './dispatch/settings';
+import { declared as itemSettings } from './items/settings';
 import { declared as loaderSettings } from './loader/settings';
 import { declared as metricSettings } from './metrics/settings';
 import { read, type Node } from './node';
@@ -17,6 +18,7 @@ export const settings = {
   hub: { default: '', meaning: 'the id of the Game a traveler lands in; left empty, the only Game that is not listed' },
   backlogSize: { default: 200, meaning: 'how many events are kept for a session between its commands, the latest last' },
   ...loaderSettings,
+  ...itemSettings,
   ...dispatchSettings,
   ...metricSettings,
   ...roomSettings,

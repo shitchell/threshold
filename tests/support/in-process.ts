@@ -1,10 +1,11 @@
 import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, join, relative } from 'node:path';
+import { basename, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Server, catalogue, configure, manualClock, memory, type Host } from '../../modules/server';
 import { fixtureFolders, once } from '../../modules/server/boot';
 import { diagnosticList } from '../../modules/server/diagnostics';
+import { readItems } from '../../modules/server/items';
 import { defaults, diagnose, gameFolders, type Loaded } from '../../modules/server/loader';
 import memoryStore from '../../modules/server/store/memory';
 import { decode } from '../../modules/shared/wire';
@@ -72,12 +73,15 @@ export function world(options: { seed?: number; settings?: Record<string, unknow
   const games = served.map(({ game }) => game);
   const diagnostics = diagnosticList();
   diagnostics.add(...games.flatMap(diagnose));
+  const config = configure({ settings: options.settings ?? {} });
+  const items = readItems(resolve(root, config.library));
+  diagnostics.add(...items.diagnostics);
   const server = new Server({
     seed: options.seed ?? 7,
     clock,
-    config: configure({ settings: options.settings ?? {} }),
+    config,
     dev: true,
-    catalogue: { games, hosts: new Map(served.flatMap(({ game, host }) => (host === undefined ? [] : [[game.id, options.spines?.(host) ?? host]]))), diagnostics },
+    catalogue: { games, hosts: new Map(served.flatMap(({ game, host }) => (host === undefined ? [] : [[game.id, options.spines?.(host) ?? host]]))), diagnostics, items: items.definitions },
     store: memoryStore(),
   });
   const connect = memory(server);

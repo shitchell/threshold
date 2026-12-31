@@ -1,0 +1,26 @@
+# A unit that is undone leaves every item where it was (guardrail G-04): a take in a refused action, a take in a unit that runs away, and what a traveler carries into an entry that runs away.
+seed 7
+games hub butterfingers circle
+set mintPerTravelerPerDay=1
+ada> enter butterfingers
+ada! fumble apple                   # the take applies, and then the action is refused
+  @ room.world has apple-1
+  @ ada.inventory lacks apple-1
+ada! snare apple                    # the take is kept, and then what it raised goes round for ever: all of it is undone
+  + all of it was undone
+  @ room.world has apple-1
+  @ ada.inventory lacks apple-1
+  can grab apple
+ada> grab apple                     # neither take that was undone counts against her cap of one
+  @ ada.inventory has apple-1
+  @ room.world lacks apple-1
+ada> leave
+cy> enter circle
+ada! enter circle                   # the second of two: its start runs away, and her joining is undone
+  + all of it was undone
+  @ room.game = hub
+  @ ada.inventory has apple-1       # what she carried is with her in the hub, as she carried it
+  @ room.realmItems lacks apple-2
+ada> inventory
+  + apple-1
+  @ cy.inventory lacks apple-1

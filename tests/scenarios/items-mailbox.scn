@@ -1,0 +1,26 @@
+# What does not fit is never dropped (ARCH 4.8): a give into a full inventory waits in the mailbox, and claim moves it once there is room.
+seed 7
+games hub armoury
+set inventoryCapacity=4L
+ada> enter armoury
+ada> grab lantern                   # 3.6 L of the 4
+  + lantern-1
+ada! grab megaphone                 # a take that does not fit is refused, and the megaphone stays
+  @ room.world has megaphone-1
+  @ ada.inventory lacks megaphone-1
+ada> issue pistol                   # a give: 0.98 L more does not fit, so it waits
+  + waits in your mailbox
+  @ ada.mailbox has pistol-1
+  @ ada.inventory lacks pistol-1
+  @ room.world lacks pistol-1
+ada> mailbox
+  + pistol-1
+ada! claim pistol                   # there is still no room
+  @ ada.mailbox has pistol-1
+ada> shed lantern
+  @ room.world has lantern-1
+ada> claim pistol
+  + pistol-1
+  @ ada.inventory has pistol-1
+  @ ada.mailbox lacks pistol-1
+  cannot claim pistol

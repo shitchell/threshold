@@ -2,6 +2,8 @@
 # Each line is its own paragraph; the worker whose test proves a line adds the test's id under it.
 
 an item taken in one Game is in the inventory in the hall and in another Game, and is in exactly one container · M1-25
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-inventory.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-one-apple.scn
 
 a use means what the Game says: an apple gives one guess in trivia's `guess` step, and outside it is refused and kept · M1-26
 

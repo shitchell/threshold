@@ -42,7 +42,7 @@ describe('the text client, one command a call, against a server in the same proc
   it('the hub offers look, and door and enter with what to enter', async () => {
     const { threshold } = world();
     const reply = await threshold('do', '--as', 'ada', 'look');
-    expect(reply.lines.at(-1)).toMatch(/^commands: look · door <[^>]+> · enter <[^>]+> \[<watch\|confirm>\]$/);
+    expect(reply.lines.at(-1)).toMatch(/^commands: look · inventory · mailbox · door <[^>]+> · enter <[^>]+> \[<watch\|confirm>\]$/);
   });
 
   it('a word that is no command here is refused in one line that names it and says what is possible, and the exit code is 1', async () => {
@@ -67,7 +67,7 @@ describe('the text client, one command a call, against a server in the same proc
     const reply = await threshold('look', '--as', 'ada');
     expect(reply.code).toBe(0);
     expect(hall(reply)).toContain('ada');
-    expect(reply.lines.at(-1)).toMatch(/^commands: look · door <[^>]+> · enter <[^>]+> \[<watch\|confirm>\]$/);
+    expect(reply.lines.at(-1)).toMatch(/^commands: look · inventory · mailbox · door <[^>]+> · enter <[^>]+> \[<watch\|confirm>\]$/);
   });
 
   it('do with no command, or with a name that cannot be a file name, is a usage error: exit code 2', async () => {
@@ -216,7 +216,7 @@ describe('threshold usage', () => {
     const reply = await threshold('usage');
     expect(reply.code).toBe(0);
     expect(reply.lines).toHaveLength(1);
-    expect(reply.lines[0]).toBe('used: do×3 (1 refused) · look×1 · median 2 lines');
+    expect(reply.lines[0]).toBe('used: do×3 (1 refused) · look×1 · median 2.5 lines');
   });
 
   it('says none in a home where nothing was called', async () => {

@@ -276,14 +276,14 @@ describe('a traveler enters to watch: the word watch after what they enter', () 
   it('the hub lists enter once, with what can be entered and the word watch as one that may be left out', async () => {
     const { threshold } = world({ games: [], fixtures: ['plain-hub', 'poke', 'tables'], settings: { hub: 'plain-hub' } });
     const reply = await threshold('look', '--as', 'ada');
-    expect(reply.lines.at(-1)).toBe('commands: look · door <poke|tables> · enter <poke|tables> [<watch|confirm>]');
+    expect(reply.lines.at(-1)).toBe('commands: look · inventory · mailbox · door <poke|tables> · enter <poke|tables> [<watch|confirm>]');
   });
 
   it('a Room that is open is listed among what can be entered, by its code', async () => {
     const { threshold } = world({ games: [], fixtures: ['plain-hub', 'poke', 'tables'], settings: { hub: 'plain-hub' } });
     const code = codeOf(await threshold('do', '--as', 'ada', 'enter poke'));
     const reply = await threshold('look', '--as', 'bo');
-    expect(reply.lines.at(-1)).toBe(`commands: look · door <poke|tables|${code}> · enter <poke|tables|${code}> [<watch|confirm>]`);
+    expect(reply.lines.at(-1)).toBe(`commands: look · inventory · mailbox · door <poke|tables|${code}> · enter <poke|tables|${code}> [<watch|confirm>]`);
   });
 });
 

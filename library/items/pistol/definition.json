@@ -1,0 +1,10 @@
+{
+  "name": "pistol",
+  "tags": ["firearm"],
+  "implies": { "firearm": ["weapon"] },
+  "affordances": [{ "verb": "shoot", "confers": { "damage": 30 } }],
+  "state": { "loaded": 6 },
+  "dimensions": [0.2, 0.14, 0.035],
+  "mass": 0.9,
+  "material": "steel"
+}

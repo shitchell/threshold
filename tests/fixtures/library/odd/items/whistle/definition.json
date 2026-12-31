@@ -1,0 +1,9 @@
+{
+  "name": "whistle",
+  "tags": ["loud"],
+  "affordances": [{ "verb": "juggle", "confers": { "influence": 1 } }],
+  "origin": "a fairground",
+  "dimensions": [0.05, 0.02, 0.02],
+  "mass": 0.02,
+  "material": "tin"
+}

@@ -1,0 +1,16 @@
+# The counterpart of items-mint-cap.scn: the cap is a day's. The traveler it refused takes out of the same Game's stock the next day, once, and is at the cap again.
+seed 7
+games hub armoury
+set mintPerTravelerPerDay=1
+ada> enter armoury
+ada> grab apple
+  cannot grab lantern
+advance 24h
+ada> look
+  can grab lantern
+ada> grab lantern                   # the same traveler, the same Game, the same cap: a day later it is not refused
+  @ ada.inventory has lantern-1
+  @ room.world lacks lantern-1
+  cannot grab pistol
+ada! grab pistol                    # and the new day's one is taken
+  @ room.world has pistol-1

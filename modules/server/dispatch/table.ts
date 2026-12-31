@@ -1,5 +1,6 @@
 import { travelerId } from '../../shared/ids';
 import type { Outcome } from '../../shared/view/blocks/result';
+import type { Items } from '../items';
 import { made, read, type Carried, type Value } from '../metrics';
 import type { Room } from '../rooms';
 import type { Traveler } from '../sessions';
@@ -26,12 +27,14 @@ export interface Asked {
   yes: unknown[];
 }
 
-/** Everything a batch may change: the Room's state, its things, what each traveler here carries, the marks of what has applied once, the open questions, how the Room ended, and its spines' flow. */
+/** Everything a batch may change: the Room's state, its things, what each traveler here carries, the items it holds, the marks of what has applied once, the open questions, how the Room ended, and its spines' flow. */
 export interface Held {
   state: unknown;
   things: Map<string, Row>;
   /** What each traveler who is here carries, by their name: their values of the metrics that live on the traveler. */
   carried: Carried;
+  /** The items the Room holds: what lies in its world, and what each traveler who is here holds. */
+  items: Items;
   once: Set<string>;
   /** The open question of each traveler who has one, by their name. */
   asked: Map<string, Asked>;
@@ -43,7 +46,7 @@ export interface Held {
 
 /** A copy of everything a batch may change, for the batch to apply its effects on. */
 export function holding(room: Room): Held {
-  return structuredClone({ state: room.state, things: room.things, carried: room.carried, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow });
+  return structuredClone({ state: room.state, things: room.things, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow });
 }
 
 /**

@@ -1,0 +1,34 @@
+# One real apple, taken in the armoury, is in the inventory there, in the hall, in a second Game and in a third that runs rounds (ARCH 4.6): it goes where its traveler goes.
+seed 7
+games hub armoury poke trivia
+ws
+ada> enter armoury
+  + 1 server notice                 # the hub's own: the four definitions of library/items load with no warning
+  can grab apple
+ada> grab apple
+  + apple-1
+  + inventory: apple (apple-1)      # the block of her view, as it changed: a take's own line reads "You take"
+  cannot grab apple                 # it lies there no longer
+  can grab lantern
+ada> inventory
+  + apple-1
+  @ ada.inventory has apple-1
+  @ room.world lacks apple-1
+ada> leave
+ada> inventory                      # in the hall
+  + apple-1
+  @ ada.inventory has apple-1
+ada> enter poke
+ada> inventory                      # in a second Game
+  + apple-1
+  @ ada.inventory has apple-1
+ada> leave
+ada> enter trivia
+ada> inventory                      # in a Game of rounds, in its lobby
+  + apple-1
+bo> enter {ada.room}
+ada> start
+ada> inventory                      # and while a step runs
+  + apple-1
+  @ ada.inventory has apple-1
+  @ bo.inventory lacks apple-1

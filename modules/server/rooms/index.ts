@@ -7,6 +7,9 @@ import { ConfigError, setting } from '../config';
 import { actions, answers, intake, seat, tick, type Asked, type Outcome, type Row, type Unit, type Waiting } from '../dispatch';
 import { dryRun } from '../dispatch/batch';
 import { meets } from '../dispatch/when';
+import { carry, mint, noItems, type Definition, type Items } from '../items';
+import { litres } from '../items/settings';
+import { dayOf, stockCommands } from '../items/stock';
 import type { Loaded } from '../loader/judge';
 import { nearest } from '../loader/nearest';
 import { worded } from '../loader/table';
@@ -77,6 +80,12 @@ export interface Room {
   readonly sheet: Sheet;
   /** What each traveler who is here carries from Room to Room, by their name: their values of the metrics that live on the traveler. */
   carried: Carried;
+  /** The items the Room holds: what lies in its world, and what each traveler who is here holds. */
+  items: Items;
+  /** The library's item definitions, by id. */
+  readonly library: ReadonlyMap<string, Definition>;
+  /** The day it is, counted on the server's clock. */
+  readonly day: () => number;
   /** The marks of what has applied once in this Room. */
   once: Set<string>;
   /** The open question of each traveler who has one, by their name. */
@@ -115,6 +124,8 @@ export class Rooms {
   private readonly live = new Map<string, Room>();
   private readonly where = new Map<Traveler, Room>();
   private readonly places = new Map<string, Node>();
+  /** How many instances of each item type the Realm has minted: the next one's id counts on. */
+  private readonly minted = new Map<string, number>();
   /** The Realm's definitions of metrics: rebuilt at boot from the Games that loaded, and only ever added to. */
   readonly metrics = registry();
   private readonly sheets = new Map<Loaded, Sheet>();
@@ -136,6 +147,8 @@ export class Rooms {
     private readonly clock: Clock,
   ) {
     for (const each of catalogue.games) if (each.accepted) this.sheetOf(each);
+    const capacity = setting(realm, 'inventoryCapacity');
+    if (litres(capacity) === undefined) throw new ConfigError(`the setting inventoryCapacity is ${JSON.stringify(capacity)}, which is no volume · write one such as 40L`);
     const game = this.hubGame();
     const spines = catalogue.hosts.get(game.id);
     if (spines === undefined) throw new ConfigError(`the hub's Game, ${game.id}, did not load: threshold check says why`);
@@ -323,6 +336,7 @@ export class Rooms {
       room.present.delete(traveler);
       room.carried.delete(traveler.name);
       if (was.carried !== undefined) hub.carried.set(traveler.name, was.carried);
+      carry(room.items, hub.items, traveler.name);
       if (!was.seated) room.things.delete(travelerId(traveler.name));
       room.rev = was.rev;
       hub.present.clear();
@@ -492,7 +506,7 @@ export class Rooms {
       ],
     };
     const door: Command = { name: 'door', label: 'door', slots: [{ slot: 'target', options: doors.map((id) => ({ id })) }] };
-    const stock: Command[] = [...answers(room, traveler), ...this.stock(room, traveler), ...(room !== this.hub ? [{ name: 'leave', label: 'leave', slots: [] }] : doors.length === 0 ? [] : [door, enter])];
+    const stock: Command[] = [...answers(room, traveler), ...this.stock(room, traveler), ...stockCommands(room, traveler.name), ...(room !== this.hub ? [{ name: 'leave', label: 'leave', slots: [] }] : doors.length === 0 ? [] : [door, enter])];
     const { listed, hidden } = actions(room, traveler);
     const offered: Command[] = [];
     for (const command of room.spines.commands(room, traveler)) {
@@ -529,6 +543,9 @@ export class Rooms {
       things: new Map(),
       sheet: this.sheetOf(game),
       carried: new Map(),
+      items: noItems(),
+      library: this.catalogue.items,
+      day: () => dayOf(this.clock.now()),
       once: new Set(),
       asked: new Map(),
       outcome: undefined,
@@ -548,6 +565,8 @@ export class Rooms {
       allowance: (traveler) => (this.onText(traveler) ? (milliseconds(setting(room.node, 'textAllowance')) ?? 0) : 0),
     };
     this.live.set(code, room);
+    const world = game.def?.world;
+    mint(room.items, this.minted, this.catalogue.items, world !== undefined && 'things' in world ? (world.things ?? {}) : {});
     tx.set(`room/${code}`, { game: game.id, seed, keep: game.keep });
     spines.start(room);
     return room;
@@ -566,7 +585,7 @@ export class Rooms {
   }
 
   /**
-   * Takes a traveler from the Room they are in to another, with what they carry: a question open for them there
+   * Takes a traveler from the Room they are in to another, with what they carry and every item they hold: a question open for them there
    * closes. A Room ends when its last traveler goes, where it is kept until empty, or until resolved and has resolved.
    */
   private move(traveler: Traveler, to: Room, presence: Presence, tx: Transaction): void {
@@ -575,6 +594,7 @@ export class Rooms {
     if (from !== undefined) {
       from.present.delete(traveler);
       from.carried.delete(traveler.name);
+      carry(from.items, to.items, traveler.name);
       from.asked.delete(traveler.name);
       from.met.delete(traveler.name);
       from.away.delete(traveler);
