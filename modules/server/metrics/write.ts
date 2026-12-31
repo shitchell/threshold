@@ -23,6 +23,13 @@ export interface Metrics {
 }
 
 /**
+ * What a metric's kind is told where a value of it is written, and where one that was written is read back through
+ * the kind: the built-in `score` takes an amount that is not whole where `scoreFraction` keeps one; no other metric
+ * is told so.
+ */
+export const atOf = (entry: Entry, scoreFraction: boolean): At => (scoreFraction && entry.definition.id === 'score' ? { ...entry.at, fraction: true } : entry.at);
+
+/**
  * The one way a Game's effects write a metric: by a name of the Game's sheet, through the metric's kind, into the Room
  * or into what the traveler carries.
  * - not applicable: the thing is not there (`no-such-thing`), or it is no traveler and holds no such value (`no-such-metric`).
@@ -30,11 +37,9 @@ export interface Metrics {
  *   another type or an operation it has none of (`wrong-type`), a fraction of a whole number (`not-whole`), a spend a
  *   budget does not hold (`empty-budget`).
  * - applied: otherwise (`written`).
- *
- * The built-in `score` takes an amount that is not whole where `scoreFraction` keeps one; no other metric is told so.
  */
 export function writer(sheet: Sheet, decimals: number, scoreFraction: boolean): Metrics {
-  const at = (entry: Entry): At => (scoreFraction && entry.definition.id === 'score' ? { ...entry.at, fraction: true } : entry.at);
+  const at = (entry: Entry): At => atOf(entry, scoreFraction);
 
   const move = (held: Held, thing: Row | undefined, metric: string, next: (entry: Entry, stored: Value) => Value | Refused): Moved => {
     if (thing === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing' };
