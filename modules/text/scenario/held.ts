@@ -62,11 +62,13 @@ export function surfaces(reach: { home: string; url(): string; open(): Promise<S
         } else {
           sent = await typed({ session, viewer }, line);
         }
-        const commands = commandsLine(session.commands());
+        const list = session.commands();
+        const commands = commandsLine(list);
         return {
           code: sent.refusal === undefined ? 0 : 1,
           lines: [...(await eventLines(sent.received, viewer)), sent.refusal === undefined ? commands : `${sent.refusal} · ${commands}`],
-          offered: session.commands()?.commands ?? [],
+          offered: list?.commands ?? [],
+          ...(list !== undefined && { both: list.wordNamingBoth }),
         };
       } catch (error) {
         if (!(error instanceof ConnectionError)) throw error;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { travelerId } from '../../shared/ids';
 import { hall, world, type Reply } from '../../../tests/support/in-process';
 
 /** The four-letter code of the Room a reply shows. */
@@ -35,7 +36,7 @@ describe('a landing in the hub is one unit: where it runs away, all that its rul
     expect(lineOf(after.travelers, 'bo')).toMatch(/playing · visits 1$/);
     expect(before.store[`room/${code}/state`]).toEqual({ armed: false, landed: 1 });
     expect(after.store[`room/${code}/state`]).toEqual({ armed: false, landed: 2 });
-    expect(after.store[`room/${code}/thing/bo`]).toEqual({ visits: 1 });
+    expect(after.store[`room/${code}/thing/${travelerId('bo')}`]).toEqual({ visits: 1 });
     expect(after.rev).toBe(before.rev + 2);
   });
 

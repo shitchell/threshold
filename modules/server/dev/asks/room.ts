@@ -1,3 +1,4 @@
+import { travelerId } from '../../../shared/ids';
 import { read } from '../../metrics';
 import { standing, status, type Room } from '../../rooms';
 import type { Question } from '..';
@@ -8,12 +9,12 @@ import type { Question } from '..';
  * the values they carry that its Game uses, as the Game reads them. Of a Room that has ended: everyone who had a seat in it.
  */
 export function roomTruth(room: Room, seed: number, ended = false) {
-  const kept = (name: string) => {
-    const row = room.things.get(name);
+  const kept = (id: string) => {
+    const row = room.things.get(id);
     const values = row === undefined ? {} : read(room.sheet, room.carried, row, true).values;
     return { values, ...(row?.at === undefined ? {} : { at: row.at }), ...(row?.marks === undefined ? {} : { marks: row.marks.map(({ visual }) => visual) }) };
   };
-  const here = [...room.present.keys()].map((traveler) => ({ name: traveler.name, presence: standing(room, traveler) as string, ...kept(traveler.name) }));
+  const here = [...room.present.keys()].map((traveler) => ({ name: traveler.name, presence: standing(room, traveler) as string, ...kept(travelerId(traveler.name)) }));
   const gone = [...room.things.values()].filter((row) => row.kind === 'traveler').map((row) => ({ name: row.name, presence: 'gone', ...kept(row.id) }));
   return {
     code: room.code,

@@ -36,7 +36,8 @@ export class Sessions {
   /**
    * The session a `hello` belongs to. With an id this server knows and its secret, that session. With no session, or
    * one this server does not know, first contact: a new session for a traveler of the name given. A name holds no
-   * control character: so an id that holds one is no traveler's, and a spine can make a thing that no traveler is.
+   * control character: it is printed in a line, and one control character is what marks the id of a traveler's thing
+   * off from every name (`travelerId`).
    */
   attach(hello: { session?: { id: string; secret: string }; name?: string }): { session: Session; first: boolean } | { refused: string } {
     const known = hello.session === undefined ? undefined : this.byId.get(hello.session.id);

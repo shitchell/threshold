@@ -1,3 +1,4 @@
+import { called } from '../../../shared/ids';
 import type { EffectType } from '../apply';
 
 /**
@@ -10,7 +11,7 @@ import type { EffectType } from '../apply';
 const set: EffectType = ({ to, metric, value }, on) => {
   const thing = on.thing(to);
   const { outcome, reason, ...moved } = on.metrics.set(on.held, thing, String(metric), value);
-  return { outcome, reason, data: { who: thing?.name ?? String(to), metric: String(metric), ...moved } };
+  return { outcome, reason, data: { who: thing?.name ?? called(to), metric: String(metric), ...moved } };
 };
 
 export default set;

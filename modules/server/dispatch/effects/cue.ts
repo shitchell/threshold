@@ -1,3 +1,4 @@
+import { called } from '../../../shared/ids';
 import type { EffectType } from '../apply';
 import { filled } from '../fill';
 
@@ -11,7 +12,7 @@ import { filled } from '../fill';
 const cue: EffectType = ({ name, at }, on) => {
   if (typeof name !== 'string' || name === '') return { outcome: 'failed', reason: 'not-a-name', data: {} };
   const where = on.thing(at);
-  if (at !== undefined && where === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { name, at: String(at) } };
+  if (at !== undefined && where === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { name, at: called(at) } };
   const own = Object.hasOwn(on.cues, name) ? (on.cues[name] as { text?: unknown } | string) : undefined;
   const text = typeof own === 'object' ? own.text : undefined;
   return { outcome: 'applied', reason: 'played', data: { name, ...(where === undefined ? {} : { at: where.name }), ...(typeof text === 'string' ? { text: filled(text, on.names) } : {}) } };

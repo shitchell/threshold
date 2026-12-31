@@ -17,20 +17,23 @@ const messages: Record<string, (seq: number, act: Act) => ClientMessage> = {
 };
 
 /**
- * A typed line against the commands possible now. A line that is one of the hidden commands is still sent: why it is
- * refused is the server's to say. So is a word that names none of the targets a command lists, as it was typed: what
- * else is there, and why it cannot be reached, is the server's to say too.
+ * A typed line against the command list a surface was sent. A line that is one of the hidden commands is still sent:
+ * why it is refused is the server's to say. One word of such a line is refused here, as it is in a listed command: a
+ * word that names both a traveler and a thing, where the list says neither is meant — the reply says how to type
+ * each. A word that names none of the targets a command lists is sent too, as it was typed — a marked one as the id
+ * its mark names: what else is there, and why it cannot be reached, is the server's to say.
  */
-function matched(line: string, commands: Command[], hidden: Command[]): Match {
-  const listed = match(line, commands);
+export function matched(line: string, { commands, hidden = [], wordNamingBoth }: Pick<Extract<ServerMessage, { type: 'commands' }>, 'commands' | 'hidden' | 'wordNamingBoth'>): Match {
+  const listed = match(line, commands, wordNamingBoth);
   if ('refusal' in listed && listed.refusal.kind === 'unknown' && listed.refusal.expected === 'command') {
-    const unlisted = match(line, hidden);
-    if ('act' in unlisted) return unlisted;
+    const unlisted = match(line, hidden, wordNamingBoth);
+    if ('act' in unlisted || unlisted.refusal.kind === 'both') return unlisted;
   }
   if (!('refusal' in listed) || listed.refusal.kind !== 'unknown' || listed.refusal.expected !== 'target') return listed;
   const typed = match(
     line,
-    commands.map((command) => ({ ...command, slots: command.slots.map(({ options, count, ...slot }) => (slot.slot === 'target' ? slot : { ...slot, ...(options && { options }), ...(count !== undefined && { count }) })) })),
+    commands.map((command): Command => ({ ...command, slots: command.slots.map(({ options, count, ...slot }) => (slot.slot === 'target' ? slot : { ...slot, ...(options && { options }), ...(count !== undefined && { count }) })) })),
+    wordNamingBoth,
   );
   return 'act' in typed ? typed : listed;
 }
@@ -47,7 +50,8 @@ export interface Sent {
  * and read to its `done`.
  */
 export async function typed({ session, viewer }: Pick<Joined, 'session' | 'viewer'>, line: string): Promise<Sent> {
-  const found = matched(line, session.commands()?.commands ?? [], session.commands()?.hidden ?? []);
+  const list = session.commands();
+  const found: Match = list === undefined ? match(line, []) : matched(line, list);
   const sent: Sent = { received: [] };
   if ('refusal' in found) {
     sent.refusal = (await say('command', found.refusal.kind, found.refusal, viewer)).join(' ');

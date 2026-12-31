@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { travelerId } from '../../shared/ids';
 import { world } from '../../../tests/support/in-process';
 import { connect } from '../../shared/client';
 import type { ServerMessage } from '../../shared/wire';
@@ -22,14 +23,14 @@ const fixture = (name: string) => fileURLToPath(new URL(`../../../tests/fixtures
 const served = await catalogue({ games: ['hub'], fixtures: [fixture('surfaces'), fixture('vault')] }, defaults);
 
 /** What `gift` moves, of bo's, where a test says nothing else: a point. */
-const POINT: Effect[] = [{ effect: 'add', to: 'bo', metric: 'score', by: 5 } as Effect];
+const POINT: Effect[] = [{ effect: 'add', to: travelerId('bo'), metric: 'score', by: 5 } as Effect];
 
 /**
  * A Realm that serves the hub and two fixture Games, `surfaces` and `vault`, with the dispatcher's own way in. Over the
  * spines of the one a test plays stands a step as `rounds` has one: `pick` is an action its spine marks sealed, which
  * moves its actor's score; `gift` another, which moves what the test says of bo's, whoever acts; `reveal` one that
  * releases. Its view holds a block of every thing's values, as a scoreboard does: what the Room keeps for each under
- * its id, and each traveler as a Game reads them — with what they carry — under `<id>, read`.
+ * its name, and each traveler as a Game reads them — with what they carry — under `<name>, read`.
  */
 function realm(set: Record<string, unknown> = {}, game = 'surfaces', gift = POINT) {
   const host = served.hosts.get(game);
@@ -40,10 +41,10 @@ function realm(set: Record<string, unknown> = {}, game = 'surfaces', gift = POIN
     handle: (room, input) =>
       sealed.includes(input.name) ? [{ name: input.name, who: input.who, sealed: true }] : input.name === 'reveal' ? [{ name: 'reveal', releases: true }] : host.handle(room, input),
     own: (room, action) =>
-      action.name === 'gift' ? gift : action.name === 'pick' && action.who !== undefined ? [{ effect: 'add', to: action.who.name, metric: 'score', by: 20 } as Effect] : host.own(room, action),
+      action.name === 'gift' ? gift : action.name === 'pick' && action.who !== undefined ? [{ effect: 'add', to: travelerId(action.who.name), metric: 'score', by: 20 } as Effect] : host.own(room, action),
     view: (room, traveler) => [
       ...host.view(room, traveler),
-      { kind: 'scores', rows: [...[...room.things.values()].map(({ id, values }) => ({ id, ...values })), ...players(room).map(({ id, values }) => ({ id: `${id}, read`, ...values }))] },
+      { kind: 'scores', rows: [...[...room.things.values()].map(({ name, values }) => ({ id: name, ...values })), ...players(room).map(({ name, values }) => ({ id: `${name}, read`, ...values }))] },
     ],
   };
   const at = node({ id: 'lan', type: 'realm' });
@@ -120,7 +121,7 @@ describe('project: one function decides what each surface is told', () => {
     expect(project(room, own(bo)).events(gift)).toMatchObject([{ kind: 'add', audience: 'you', data: { who: 'bo', metric: 'score', from: 1, to: 6 } }]);
     expect(project(room, own(ada)).events(gift)).toEqual([]);
     expect(project(room, stage).events(gift)).toEqual([]);
-    expect(room.things.get('bo')?.values.score).toBe(6);
+    expect(room.things.get(travelerId('bo'))?.values.score).toBe(6);
     expect(row(room, own(bo), 'bo').score).toBe(6);
     expect(row(room, own(ada), 'bo').score).toBe(1);
     expect(row(room, stage, 'bo').score).toBe(1);
@@ -150,7 +151,7 @@ describe('project: one function decides what each surface is told', () => {
     expect(project(room, own(ada)).events(pick)).toMatchObject([{ kind: 'add', audience: 'you', data: { who: 'ada', metric: 'score', from: 1, to: 21 } }]);
     expect(project(room, own(bo)).events(pick)).toEqual([]);
     expect(project(room, stage).events(pick)).toEqual([]);
-    expect(room.things.get('ada')?.values.score).toBe(21);
+    expect(room.things.get(travelerId('ada'))?.values.score).toBe(21);
     expect(row(room, own(ada), 'ada').score).toBe(21);
     expect(row(room, own(bo), 'ada').score).toBe(1);
     expect(row(room, stage, 'ada').score).toBe(1);
@@ -262,8 +263,8 @@ describe('project: one function decides what each surface is told', () => {
     { sealedToldTo: 'owner', told: 'bo', kept: 'ada' },
     { sealedToldTo: 'actor', told: 'ada', kept: 'bo' },
   ])('a sealed change to a value a traveler carries is told as one to a value the Room keeps, side by side: under sealedToldTo: $sealedToldTo both reach $told at once and $kept on release, in the events, in what a Game reads of them and in their own status block', ({ sealedToldTo, told, kept }) => {
-    const moves = ['tally', 'gold'].map((metric) => ({ effect: 'add', to: 'bo', metric, by: 1 }) as Effect);
-    const { rooms, enter, act } = realm({ sealedToldTo }, 'vault', [...moves, { effect: 'add', to: 'bo', metric: 'health', by: -1 } as Effect]);
+    const moves = ['tally', 'gold'].map((metric) => ({ effect: 'add', to: travelerId('bo'), metric, by: 1 }) as Effect);
+    const { rooms, enter, act } = realm({ sealedToldTo }, 'vault', [...moves, { effect: 'add', to: travelerId('bo'), metric: 'health', by: -1 } as Effect]);
     const ada = enter('ada');
     const room = rooms.of(ada);
     const bo = enter('bo', room.code);
@@ -338,7 +339,7 @@ describe('project: one function decides what each surface is told', () => {
     const offered = project(room, { ...own(ada), role: 'companion' }).commands(possible);
     expect(offered.commands.map((command) => command.name)).toEqual(['takeover']);
     expect(offered.hidden?.map((command) => [command.name, command.reason.kind])).toEqual(possible().commands.map((command) => [command.name, 'not-primary']));
-    expect(project(room, stage).commands(possible)).toEqual({ type: 'commands', rev: room.rev, commands: [] });
+    expect(project(room, stage).commands(possible)).toEqual({ type: 'commands', rev: room.rev, wordNamingBoth: 'refused', commands: [] });
   });
 });
 
@@ -457,6 +458,20 @@ describe('through the real server', () => {
     expect((await screen.request(act)).done).toMatchObject({ accepted: false, reason: { kind: 'not-primary', surface: 'stage' } });
     expect((await screen.request((seq) => ({ type: 'takeover', seq }))).done.accepted).toBe(false);
     expect((await threshold('do', '--as', 'ada', 'poke')).lines).toContain('score 1 → 2');
+  });
+
+  it('every command list says how a word that names both a traveler and a thing is taken — the setting wordNamingBoth, as it is at the Room: to a primary, to a companion, to a stage, and in what look --json prints', async () => {
+    for (const [settings, value] of [[{}, 'refused'], [{ wordNamingBoth: 'thing' }, 'thing'], [{ wordNamingBoth: 'traveler' }, 'traveler']] as const) {
+      const { connect: open, threshold } = world({ games: ['hub'], fixtures: ['surfaces'], settings });
+      const primary = await connect(open(), { name: 'ada', surface: { kind: 'text', role: 'primary' } });
+      const companion = await connect(open(), { session: primary.welcome.session, name: 'ada', surface: { kind: 'text', role: 'companion' } });
+      const entered = await threshold('do', '--as', 'bo', 'enter surfaces');
+      const code = / ([A-Z]{4}) · here:/.exec(entered.lines.join('\n'))?.[1] ?? '';
+      const screen = await connect(open(), { surface: { kind: 'stage' } });
+      expect((await screen.request((seq) => ({ type: 'enter', seq, to: code, as: 'watch' }))).done.accepted).toBe(true);
+      expect([primary, companion, screen].map((surface) => surface.commands()?.wordNamingBoth)).toEqual([value, value, value]);
+      expect((await threshold('look', '--as', 'bo', '--json')).lines.join('\n')).toContain(`"wordNamingBoth":"${value}"`);
+    }
   });
 
   it('the backlog waits for a primary: a companion that is attached is told as it happens, and the next command of its session still prints what it missed', async () => {

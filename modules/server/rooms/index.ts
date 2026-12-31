@@ -1,6 +1,6 @@
-import type { Act, Command } from '../../shared/commands';
+import { asTyped, type Act, type Both, type Command } from '../../shared/commands';
 import type { Card, Warning } from '../../shared/wire/messages/card';
-import { joinCode } from '../../shared/ids';
+import { joinCode, travelerId } from '../../shared/ids';
 import type { Catalogue } from '../boot';
 import type { Clock } from '../clock';
 import { ConfigError, setting } from '../config';
@@ -45,6 +45,11 @@ const count = (room: Room, presence: Presence): number => [...room.present.value
 export function status(room: Room): Status {
   if (room.outcome !== undefined) return 'resolved';
   return lobby(room.game) && !room.started ? 'lobby' : 'playing';
+}
+
+/** The setting `wordNamingBoth` as it is at a Room: what each command list made there is sent with. `configure` lets it hold nothing but one of the three. */
+export function wordNamingBoth(room: Room): Both {
+  return setting(room.node, 'wordNamingBoth') as Both;
 }
 
 /** How a traveler stands with a Room. */
@@ -189,7 +194,7 @@ export class Rooms {
     if (live !== undefined) return { game: live.game, spines: live.spines, room: live };
     const doors = this.doors();
     const game = doors.find((each) => each.id === to);
-    if (game === undefined) return { kind: 'no-such-door', word: to, nearest: nearest(to, doors.map((each) => each.id)) };
+    if (game === undefined) return { kind: 'no-such-door', word: asTyped(to), nearest: nearest(to, doors.map((each) => each.id)) };
     if (!game.accepted) return { kind: 'sealed', game: game.id, code: game.code };
     const spines = this.catalogue.hosts.get(game.id);
     if (spines === undefined) return { kind: 'not-built' };
@@ -206,7 +211,7 @@ export class Rooms {
   private warnings(traveler: Traveler, game: Loaded, room: Room | undefined): Warning[] {
     const metrics = this.sheetOf(game);
     const carried = new Map([[traveler.name, { ...made(metrics, 'traveler'), ...this.of(traveler).carried.get(traveler.name) }]]);
-    const kept = room?.things.get(traveler.name) ?? { id: traveler.name, kind: 'traveler', name: traveler.name, values: made(metrics, 'room') };
+    const kept = room?.things.get(travelerId(traveler.name)) ?? { id: travelerId(traveler.name), kind: 'traveler', name: traveler.name, values: made(metrics, 'room') };
     const row = read(metrics, carried, kept);
     return (game.def?.triggers ?? []).flatMap(({ raise, ...test }) => (meets(test, row) ? [{ raise, metric: test.metric, value: row.values[test.metric] ?? 0 }] : []));
   }
@@ -312,13 +317,13 @@ export class Rooms {
   private join(traveler: Traveler, room: Room, presence: Presence, tx: Transaction): () => void {
     const { hub } = this;
     const key = `traveler/${traveler.name}`;
-    const was = { rev: room.rev, seated: room.things.has(traveler.name), kept: tx.get(key), carried: hub.carried.get(traveler.name), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
+    const was = { rev: room.rev, seated: room.things.has(travelerId(traveler.name)), kept: tx.get(key), carried: hub.carried.get(traveler.name), hub: { rev: hub.rev, present: [...hub.present], asked: new Map(hub.asked), met: new Map(hub.met) } };
     this.move(traveler, room, presence, tx);
     return () => {
       room.present.delete(traveler);
       room.carried.delete(traveler.name);
       if (was.carried !== undefined) hub.carried.set(traveler.name, was.carried);
-      if (!was.seated) room.things.delete(traveler.name);
+      if (!was.seated) room.things.delete(travelerId(traveler.name));
       room.rev = was.rev;
       hub.present.clear();
       for (const [each, how] of was.hub.present) hub.present.set(each, how);
@@ -497,7 +502,7 @@ export class Rooms {
       if (reason === undefined) offered.push(command);
       else hidden.unshift({ ...command, reason });
     }
-    return { type: 'commands' as const, rev: room.rev, commands: [...offered, ...listed, ...stock], hidden };
+    return { type: 'commands' as const, rev: room.rev, wordNamingBoth: wordNamingBoth(room), commands: [...offered, ...listed, ...stock], hidden };
   }
 
   /** The Games that have a door: every one but those that say they are not listed. A refused Game's door is sealed. */

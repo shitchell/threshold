@@ -1,21 +1,22 @@
+import { asTyped } from '../../../../shared/commands';
 import type { EffectType } from '../../../dispatch/apply';
-import { cardId, type Flow } from '../flow';
+import type { Flow } from '../flow';
 
 /**
  * `pick`: a traveler picks a card of the running poll, by its letter, and the pick weighs what it is given: 1 where it is
  * given no weight. Only they are told, and whether it was right where the poll has a right card; a right pick finishes
  * them for the step.
- * - failed: the card is no card of this poll, or is out (`no-such-card`); they have finished the step (`finished`);
- *   they picked this card already (`same-card`); a pick costs nothing here and they have picked (`picked`); the card
- *   shows their own answer, where nobody may pick their own (`own-answer`).
+ * - failed: the card is no card of this poll, or is out (`no-such-card`, which names what was sent as it is typed);
+ *   they have finished the step (`finished`); they picked this card already (`same-card`); a pick costs nothing here
+ *   and they have picked (`picked`); the card shows their own answer, where nobody may pick their own (`own-answer`).
  * - applied: otherwise (`picked`).
  */
 const pick: EffectType = ({ who, card, right, again, notOwn, weight }, on) => {
   const flow = on.held.flow.rounds as Flow;
   const id = String(who);
   const letter = typeof card === 'string' && flow.cards.includes(card) ? card : undefined;
-  const thing = letter === undefined ? undefined : on.held.things.get(cardId(letter));
-  const told = { who: id, card: String(card ?? '') };
+  const thing = letter === undefined ? undefined : on.held.things.get(letter);
+  const told = { who: id, card: asTyped(String(card ?? '')) };
   const failed = (reason: string) => ({ outcome: 'failed' as const, reason, data: told });
   if (letter === undefined || thing === undefined) return failed('no-such-card');
   if (flow.done.includes(id)) return failed('finished');

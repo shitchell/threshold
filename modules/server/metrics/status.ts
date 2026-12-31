@@ -1,3 +1,4 @@
+import { travelerId } from '../../shared/ids';
 import type { Block } from '../../shared/view';
 import { setting } from '../config';
 import type { Row } from '../dispatch/table';
@@ -30,6 +31,6 @@ export function lines(sheet: Sheet, row: Row | undefined, carried: Record<string
 /** The status block of a traveler who plays in a Room: their own values there, one line per HUD module. None, where there is no line. */
 export function status(room: Room, traveler: Traveler): Block[] {
   if (room.present.get(traveler) !== 'playing') return [];
-  const held = lines(room.sheet, room.things.get(traveler.name), room.carried.get(traveler.name), setting(room.node, 'displayDecimals'));
+  const held = lines(room.sheet, room.things.get(travelerId(traveler.name)), room.carried.get(traveler.name), setting(room.node, 'displayDecimals'));
   return held.length === 0 ? [] : [{ kind: 'status', lines: held }];
 }

@@ -1,0 +1,30 @@
+# Travelers may be called anything, and a poll's cards have the ids A, B, C and D. Here travelers called A and B play
+# trivia beside its cards: what each types lands on a card, each one's score moves under their own name, and a value
+# read as `A.score` is the traveler's.
+seed 7
+games hub trivia
+A> enter trivia
+B> enter {A.room}
+A> start
+A> guess A                          # the card A, picked by the traveler A: wrong
+  + You pick A. Wrong
+  cannot guess B
+B> guess b                          # the card B, picked by the traveler B: right
+  + You pick B. Right
+  + score 0 → 20
+  ~ REVEAL +B Saturn · A A · B B right \+20
+  + scores: B 20 · A 0
+  @ B.score = 20
+  A + scores: B 20 · A 0
+advance 5s
+A> guess B                          # round 2: the card B, picked by the traveler A: right
+  + You pick B. Right
+  + score 0 → 20
+  @ A.score = 20
+B> guess A                          # and the card A, picked by the traveler B: wrong
+  + You pick A. Wrong
+  ~ scores: (A 20 · B 20|B 20 · A 20)
+  @ B.score = 20
+  @ A.score = 20
+A> look
+  ~ scores: (A 20 · B 20|B 20 · A 20)

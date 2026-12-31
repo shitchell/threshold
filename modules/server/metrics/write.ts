@@ -45,7 +45,7 @@ export function writer(sheet: Sheet, decimals: number, scoreFraction: boolean): 
     if (thing === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing' };
     const entry = sheet.entries.get(metric);
     if (entry === undefined) return { outcome: 'failed', reason: 'not-yours' };
-    const holds = entry.where === 'room' ? thing.values : held.carried.get(thing.id);
+    const holds = entry.where === 'room' ? thing.values : thing.kind === 'traveler' ? held.carried.get(thing.name) : undefined;
     const stored = holds?.[entry.key] ?? (thing.kind === 'traveler' ? (entry.absent ?? entry.start) : undefined);
     if (holds === undefined || stored === undefined) return { outcome: 'not-applicable', reason: 'no-such-metric' };
 

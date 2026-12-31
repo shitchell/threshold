@@ -25,7 +25,7 @@ export default game({
     fumble: { do: c => [fx.say('{who} fumbles.'), fx.raise('pay', { who: c.who })] },
     // A follow-on whose rule throws.
     crash: { do: c => [fx.say('{who} lights the fuse.'), fx.raise('boom', { who: c.who })] },
-    // A follow-on about a thing: the table of `touch` is read by the id and the kind of what was touched.
+    // A follow-on about a thing: the table of `touch` is read by the id and the kind of what was touched. Who is touched is a traveler, and no traveler has the id `bob`, whatever they are called.
     tag: { do: c => [fx.raise('touch', { who: c.who, target: c.who.opponent })] },
     cheer: { do: c => [fx.cue('fanfare', c.who)] },
     hush: { do: () => [fx.cue('hush'), fx.say('after the hush')] },

@@ -1,3 +1,4 @@
+import { travelerOf } from '../../shared/ids';
 import type { Room } from '../rooms';
 import type { Row } from './table';
 
@@ -40,8 +41,7 @@ export interface Seen {
  * Everything a rule may read, frozen: the state it sees as a copy, the things it sees in seat order, and whom the
  * action is about. A thing's `opponent` is a seat and never another kind of thing: of a traveler the next traveler in
  * seat order, and after the last the first. What the action does not carry reads as the thing `nothing`, as 0 or as ''. The id of `nothing` is the empty
- * text, the one id no thing of a Room has — a traveler's is their name, and no name is empty — so that an effect on
- * it finds nobody.
+ * text, the one id no thing of a Room has, so that an effect on it finds nobody.
  */
 export function context(room: Room, { state, rows }: Seen, about: About) {
   const lacking = Object.fromEntries([...room.sheet.entries.values()].map(({ name, kind, at }) => [name, kind.read(kind.start, at)]));
@@ -56,7 +56,7 @@ export function context(room: Room, { state, rows }: Seen, about: About) {
     return seat < 0 || seats.length < 2 ? nothing : (seats[(seat + 1) % seats.length] as Thing);
   };
   const thing = (id: string | undefined) => things.find((each) => each.id === id) ?? nothing;
-  const flow = room.spines.now(room, about.who);
+  const flow = room.spines.now(room, travelerOf(about.who));
 
   return Object.freeze({
     who: thing(about.who),

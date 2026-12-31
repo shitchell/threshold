@@ -1,3 +1,4 @@
+import { called } from '../../../shared/ids';
 import type { EffectType } from '../apply';
 
 /**
@@ -8,7 +9,7 @@ import type { EffectType } from '../apply';
  */
 const mark: EffectType = ({ target, visual, tint }, on) => {
   const marked = on.thing(target);
-  if (marked === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { target: String(target) } };
+  if (marked === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { target: called(target) } };
   if (typeof visual !== 'string' || visual === '' || (tint !== undefined && typeof tint !== 'string')) return { outcome: 'failed', reason: 'not-a-mark', data: { target: marked.name } };
   const made = { visual, ...(tint === undefined ? {} : { tint }) };
   marked.marks = [...(marked.marks ?? []), made];

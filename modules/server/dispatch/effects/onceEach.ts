@@ -1,3 +1,4 @@
+import { called } from '../../../shared/ids';
 import type { EffectType } from '../apply';
 import { grouped } from '../records';
 
@@ -10,7 +11,7 @@ import { grouped } from '../records';
  */
 const onceEach: EffectType = ({ who, effects }, on) => {
   const thing = on.thing(who);
-  if (thing === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { who: String(who) } };
+  if (thing === undefined) return { outcome: 'not-applicable', reason: 'no-such-thing', data: { who: called(who) } };
   const mark = `${on.mark(effects, thing.id)}@${thing.id}`;
   if (on.held.once.has(mark)) return { outcome: 'not-applicable', reason: 'already-applied', data: { who: thing.name } };
   on.held.once.add(mark);

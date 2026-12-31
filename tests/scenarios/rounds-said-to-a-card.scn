@@ -1,0 +1,16 @@
+# A line is said to one traveler, or to the whole Room (the contract, line 609). A rule that says one to a thing that
+# is no traveler — here the card that was picked — says it to nobody: not to whoever picked, and not to the traveler
+# who is called as the card is named. The card A reads `Bee`, and a traveler called Bee sits in the Room.
+seed 7
+games hub round-said
+ada> enter round-said
+Bee> enter {ada.room}
+cy> enter {ada.room}
+ada> start
+Bee> look
+cy> look
+ada> guess a                        # wrong: the rule says one line to the card A, whose name is Bee, and one to ada
+  + to you: the card A is Bee        # the rule ran, and what it says to a traveler is said
+  - psst
+  Bee - psst                         # the traveler Bee is not the card Bee
+  cy - psst

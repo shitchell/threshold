@@ -1,5 +1,5 @@
 import type { EffectType } from '../../../dispatch/apply';
-import { cardId, type Flow, type Table } from '../flow';
+import type { Flow, Table } from '../flow';
 
 type Card = { id: string; name: string; by?: string };
 
@@ -16,9 +16,9 @@ const step: EffectType = ({ at, step: id, kind, cards, from, of, right, table, s
   const { clock: _clock, poll: _poll, ...kept } = flow;
   const next: Flow = { ...kept, at: Number(at), done: [], looking: [], shown: Number(shown ?? 0) };
   if (kind === 'poll') {
-    for (const card of flow.cards) on.held.things.delete(cardId(card));
+    for (const card of flow.cards) on.held.things.delete(card);
     const laid = cards as Card[];
-    for (const card of laid) on.held.things.set(cardId(card.id), { id: cardId(card.id), kind: 'card', name: card.name, values: {}, ...(typeof of === 'string' ? { of } : {}) });
+    for (const card of laid) on.held.things.set(card.id, { id: card.id, kind: 'card', name: card.name, values: {}, ...(typeof of === 'string' ? { of } : {}) });
     next.cards = laid.map((card) => card.id);
     const polled = String(from ?? '');
     const others = flow.answers.flatMap(({ card: _card, ...answer }) => (answer.step === polled && laid.some((card) => card.by === answer.who) ? [] : [answer]));

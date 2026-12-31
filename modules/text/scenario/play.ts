@@ -1,4 +1,4 @@
-import { list, match, type Command } from '../../shared/commands';
+import { list, match, type Both, type Command } from '../../shared/commands';
 import type { Answered, Question } from '../dev';
 import { compare, holds, members, printedAs } from './judge';
 import type { Which } from './held';
@@ -10,9 +10,10 @@ export interface Reply {
   lines: string[];
 }
 
-/** The command list of a surface the play holds open, as the server sent it last: what that surface is offered now. */
+/** The command list of a surface the play holds open, as the server sent it last: what that surface is offered now, and how that list says a word that names both a traveler and a thing is taken — nothing, where no list was sent. */
 export interface Offered {
   offered: Command[];
+  both?: Both;
 }
 
 /** What a scenario is played through: the text client, one call a line; the dev channel; and the server's own start. */
@@ -63,16 +64,16 @@ const quoted = (lines: string[]): string =>
 const WAITED: (number | null)[] = [0, 3];
 
 /** The command list among the wire messages `look --json` printed. */
-function commandsAmong(lines: string[]): Command[] {
+function commandsAmong(lines: string[]): Offered {
   for (const line of [...lines].reverse()) {
     try {
-      const message = JSON.parse(line) as { type?: string; commands?: Command[] };
-      if (message.type === 'commands' && message.commands !== undefined) return message.commands;
+      const message = JSON.parse(line) as { type?: string; commands?: Command[]; wordNamingBoth?: Both };
+      if (message.type === 'commands' && message.commands !== undefined) return { offered: message.commands, ...(message.wordNamingBoth !== undefined && { both: message.wordNamingBoth }) };
     } catch {
       continue;
     }
   }
-  return [];
+  return { offered: [] };
 }
 
 /** A traveler as the dev channel answers `traveler`. */
@@ -164,7 +165,7 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
       /** What each other traveler would be shown next, read once a step: reading it consumes their backlog. */
       const next = new Map<string, string[]>();
       /** The command list of the sender. A surface the play holds was sent its own; a traveler's call has ended, so a `look` of theirs reads it, once a step. */
-      let offered = sent.offered;
+      let { offered, both } = sent;
 
       /**
        * Reads what `to` would be shown next, or says why it cannot be read: the server holds no such traveler — the
@@ -210,9 +211,9 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
         if (offered === undefined) {
           const reply = await driver.client('look', '--as', name, '--json');
           if (reply.code !== 0) return `but the command list of ${name} could not be read: ${quoted(reply.lines.slice(-1))}`;
-          offered = commandsAmong(reply.lines);
+          ({ offered, both } = commandsAmong(reply.lines));
         }
-        const can = 'act' in match(await filled(assertion.command, line, text), offered);
+        const can = 'act' in match(await filled(assertion.command, line, text), offered, both);
         const whose = step.kind === 'command' && step.surface === 'companion' ? `${name}:companion` : name;
         return can === (assertion.kind === 'can') ? undefined : `but ${whose} can: ${list(offered) || 'nothing'}`;
       };

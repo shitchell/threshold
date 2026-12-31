@@ -1,0 +1,20 @@
+# A poll's card is a thing whose id is its letter (the contract, line 361): `c.target.id` of a pick is that letter, and
+# a rule that names the thing `A` finds the card — and only the card, though a traveler called A sits in the Room.
+seed 7
+games hub round-cards
+ada> enter round-cards
+A> enter {ada.room}
+ada> start
+ada> guess a                        # wrong: the rule reads the card it was picked by, and the card it names
+  + wrong: the card A · A is card Bee
+  + a card stays shut                # the Game's table of `on` has no entry for the card A: the entry of its kind answers
+  - shakes
+A> guess c                          # right, by the traveler a card is lettered as: the rule pays where the card's id is C
+  + right: the card C, Ay
+  + score 0 → 3
+  @ A.score = 3
+advance 5s
+A> guess b                          # round 2: the card A is another card now, and still the only thing so named
+  + wrong: the card B · A is card One
+  + the card B shakes                # the table is read by the card's id, its letter
+  + a card stays shut                # and by its kind

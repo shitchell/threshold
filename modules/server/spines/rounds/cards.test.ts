@@ -1,7 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { world } from '../../../../tests/support/in-process';
-import { Sessions } from '../../sessions';
-import { cardId } from './flow';
+import { loaded, world } from '../../../../tests/support/in-process';
 
 /** Trivia on the real server through the real text client: ada and one more traveler, of this name, in one Room that has started. */
 async function started(name: string) {
@@ -33,11 +31,40 @@ describe('a card and a traveler are never one thing of a Room', () => {
     expect(lines).toContain('You pick B. Right.');
     expect(lines).toContain('REVEAL  B Saturn · ada B right +20 · B A');
   });
+});
 
-  it.each(['A', 'B', 'Z'])('no traveler can say hello by the id of the card %s, and one can by its letter', (letter) => {
-    const sessions = new Sessions();
+describe('a word typed with @, the mark of a traveler, where a card is picked', () => {
+  it('names no card, and what is printed of it — the refusal, and the line of the log — is the word as it was typed: the id of the thing a traveler is, is in no line', async () => {
+    const { threshold } = world({ games: ['hub', 'trivia'] });
+    const as = (who: string) => (typed: string) => threshold('do', '--as', who, typed);
+    const code = / lobby ([A-Z]{4}) /.exec((await as('A')('enter trivia')).lines.join('\n'))?.[1] ?? '';
+    await as('B')(`enter ${code}`);
+    await as('A')('start');
 
-    expect(sessions.attach({ name: cardId(letter) })).toHaveProperty('refused');
-    expect(sessions.attach({ name: letter })).toHaveProperty('session.traveler.name', letter);
+    const refused = await as('B')('guess @B');
+    const log = (await threshold('inspect', 'log', code, '--failed')).lines.join('\n');
+
+    expect(refused.code).toBe(1);
+    expect(refused.lines.join('\n')).toContain('card @B');
+    expect(log).toContain('pick B @B');
+    expect(`${refused.lines.join('\n')}${log}`).not.toContain('\u001f');
+  });
+});
+
+describe('a table of `on`, where the thing an action happened to is a card', () => {
+  it('is read by the id of the card, its letter, and then by its kind — beside a traveler called as a card is lettered', async () => {
+    const { threshold } = world({ games: ['hub'], fixtures: await loaded('round-cards') });
+    const as = (who: string) => (typed: string) => threshold('do', '--as', who, typed);
+    const code = / lobby ([A-Z]{4}) /.exec((await as('ada')('enter round-cards')).lines.join('\n'))?.[1] ?? '';
+    await as('B')(`enter ${code}`);
+    await as('ada')('start');
+
+    const { lines } = await as('B')('guess b');
+
+    expect(lines.indexOf('the card B shakes')).toBeGreaterThanOrEqual(0);
+    expect(lines.indexOf('a card stays shut')).toBeGreaterThan(lines.indexOf('the card B shakes'));
+    const other = (await as('ada')('guess a')).lines;
+    expect(other).toContain('a card stays shut');
+    expect(other).not.toContain('the card B shakes');
   });
 });

@@ -1,0 +1,68 @@
+# The marks and the setting `wordNamingBoth`, through the server, where travelers are called as cards are lettered and
+# the setting says that a word naming both is the traveler. The chunk proves both at the matcher, with lists written by
+# hand; here the lists are the server's. No slot of M1 holds a traveler, so a bare letter names a card and nothing
+# else, whatever the setting: under `traveler` the card A is still picked by `A`, beside the traveler A. `%` types a
+# door, a Room's code, a card and a watcher's word; `@` types none of them; and `can` and `cannot` judge a marked word
+# as the matcher does. In the party game each traveler is called as another's card is lettered — the card A is C's,
+# B is B's and C is A's: one's own card typed with `%` is refused as one's own and is no vote, and each vote typed with
+# `%` lands on the card of that letter and pays its author, under their own name.
+seed 7
+games hub trivia party-prompt
+set wordNamingBoth=traveler
+A> door %trivia
+  + DOOR trivia
+A> enter %trivia
+  + TRIVIA lobby
+B> enter %{A.room}
+  + 2 of 2
+D> enter %{A.room} %watch            # the word of a slot that may be left out, typed as a thing
+  cannot start                       # a watcher starts nothing
+A> start
+  can guess A
+  can guess %A
+  can guess %b
+  cannot guess @A
+  cannot guess @B
+  cannot guess %E
+A> guess A                           # the card, under the setting that would give a traveler the word
+  + You pick A. Wrong
+  @ A.guesses = 0
+  @ B.guesses = 1
+B! guess %E                          # no card E: refused, and nothing spent
+  @ B.guesses = 1
+B> guess %b
+  + You pick B. Right
+  + score 0 → 20
+  + scores: B 20 · A 0
+  @ B.score = 20
+A> leave
+B> leave
+A> enter party-prompt
+B> enter {A.room}
+C> enter {A.room}
+A> start
+A> write one
+B> write two
+C> write three
+  + A three · B two · C one          # the card A is C's, the card B is B's, the card C is A's
+  cannot vote A                      # their own, by its letter
+  cannot vote %A                     # and by its mark
+  can vote %B
+C! vote %A
+C! vote %three                       # `%` names a thing as a bare word does: by its words too, and their own is theirs
+A! vote %C
+A> vote %a                           # the card A, by the traveler A: C's answer
+  + You pick A.
+B! vote %b
+B> vote %c                           # A's answer
+  + You pick C.
+C> vote %B                           # B's answer
+  + REVEAL
+advance 10s
+A> look
+  + A three — C · picked by A
+  + B two — B · picked by C
+  + C one — A · picked by B
+  @ A.score = 1
+  @ B.score = 1
+  @ C.score = 1

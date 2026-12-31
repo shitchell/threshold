@@ -89,16 +89,10 @@ export interface Flow {
 
 export const of = (room: Room): Flow => room.flow.rounds as Flow;
 
-/**
- * The id of the thing a card is, by its letter. It holds a control character, which no name holds (`Sessions.attach`),
- * and a traveler's id is their name: so a card and a traveler are never one thing of a Room, whatever a traveler is called.
- */
-export const cardId = (letter: string): string => `\u001f${letter}`;
-
 /** Of the cards of these letters, those that are in the Room: each by its letter, with its wording. */
 export function laid(room: Room, letters: string[]): { id: string; name: string }[] {
   return letters.flatMap((letter) => {
-    const row = room.things.get(cardId(letter));
+    const row = room.things.get(letter);
     return row === undefined ? [] : [{ id: letter, name: row.name }];
   });
 }
@@ -146,7 +140,7 @@ export function fresh(room: Room): Flow {
 export const score = (row: Row): number => (typeof row.values.score === 'number' ? row.values.score : 0);
 
 /** Who the round is played by: everyone who plays, but those held out until the next round. */
-export const inPlay = (room: Room): Row[] => players(room).filter((row) => !of(room).out.includes(row.id));
+export const inPlay = (room: Room): Row[] => players(room).filter((row) => !of(room).out.includes(row.name));
 
 /** Those who play, the highest score first; of two with one score, the one who sat down first. */
 export const ranked = (room: Room): Row[] => [...players(room)].sort((a, b) => score(b) - score(a));
@@ -194,13 +188,13 @@ export const ownCard = (room: Room, who: string, card: string): boolean => of(ro
 export function open(room: Room, who: string, step: StepDef): string[] {
   const flow = of(room);
   const picked = flow.picks[who] ?? [];
-  return flow.cards.filter((card) => room.things.has(cardId(card)) && !picked.includes(card) && !(step.notOwn === true && ownCard(room, who, card)));
+  return flow.cards.filter((card) => room.things.has(card) && !picked.includes(card) && !(step.notOwn === true && ownCard(room, who, card)));
 }
 
 /** Whether this traveler can still pick in the running poll: not finished, a card left they may pick, and where a pick costs, something to pay with; where it costs nothing, one pick. */
 export function canPick(room: Room, row: Row, step: StepDef): boolean {
   const flow = of(room);
-  const picked = flow.picks[row.id] ?? [];
-  if (flow.done.includes(row.id) || open(room, row.id, step).length === 0) return false;
+  const picked = flow.picks[row.name] ?? [];
+  if (flow.done.includes(row.name) || open(room, row.name, step).length === 0) return false;
   return step.costs === undefined ? picked.length === 0 : Number(row.values[step.costs] ?? 0) > 0;
 }

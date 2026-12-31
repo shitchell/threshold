@@ -1,3 +1,8 @@
+import { travelerId, travelerOf } from '../ids';
+import { declared, type Both } from './settings';
+
+export type { Both };
+
 /** One thing a slot can be filled with. Its id is what an act carries; its name and its letter are other ways to type it. */
 export type Option = { id: string; name?: string; letter?: string };
 
@@ -15,12 +20,13 @@ export type Refusal =
   | { kind: 'unknown'; word: string; expected: 'command' | Slot['slot']; nearest?: string }
   | { kind: 'ambiguous'; word: string; candidates: Option[] }
   | { kind: 'own'; word: string; option: Option }
+  | { kind: 'both'; word: string; travelers: Option[]; things: Option[] }
   | { kind: 'missing'; command: Command; slot: Slot['slot'] }
   | { kind: 'extra'; command: Command; words: string };
 
 export type Match = { act: Act } | { refusal: Refusal };
 
-const kinds: Record<Refusal['kind'], true> = { unknown: true, ambiguous: true, own: true, missing: true, extra: true };
+const kinds: Record<Refusal['kind'], true> = { unknown: true, ambiguous: true, own: true, both: true, missing: true, extra: true };
 
 /** Every kind of refusal `match` can give: the pieces of this module that need words. */
 export const refusals = Object.keys(kinds);
@@ -43,16 +49,62 @@ const outright: ((option: Option, phrase: string) => boolean)[] = [
 /** The last way, and the only one that can name several: the start of an id or a name. */
 const starts = (option: Option, phrase: string): boolean => [option.id, option.name].some((handle) => handle !== undefined && plain(handle).startsWith(phrase));
 
-/**
- * What a phrase names: the options, by the strongest way that names any — or one of the sender's own. Their own is
- * named outright or not at all, after any option the phrase names outright and before any that only starts so.
- */
-function named(options: Option[], phrase: string, own: Option[] = []): { options: Option[] } | { own: Option } {
+/** The mark in front of a word that types one sort and never the other: `@ada` is the traveler of that name, `%ada` the thing of that id. */
+const marks = { traveler: '@', thing: '%' };
+
+const isTraveler = (option: Option): boolean => travelerOf(option.id) !== undefined;
+
+/** An option as it is typed with its mark: `@ada` for a traveler's, `%troll` for any other thing's. */
+export function marked(option: Option): string {
+  const name = travelerOf(option.id);
+  return name === undefined ? `${marks.thing}${option.id}` : `${marks.traveler}${name}`;
+}
+
+/** A word typed with a mark, as the id it names where no option is there to be named: the id of the traveler's thing, or the thing's as typed. Any other word is as it was typed. */
+function unmarked(word: string): string {
+  const rest = word.slice(1);
+  if (rest === '') return word;
+  return word.startsWith(marks.traveler) ? travelerId(rest) : word.startsWith(marks.thing) ? rest : word;
+}
+
+/** An id a slot was sent, as the word that types it — what a reply and the log print of one that names nothing there: the id of the thing a traveler is by the traveler's mark and their name, and any other as it is. That id is never printed. */
+export function asTyped(id: string): string {
+  const name = travelerOf(id);
+  return name === undefined ? id : `${marks.traveler}${name}`;
+}
+
+/** Those of the options a phrase names outright, by the strongest way that names any. */
+function outrightly(options: Option[], phrase: string): Option[] {
   for (const way of outright) {
     const found = options.filter((option) => way(option, phrase));
-    if (found.length > 0) return { options: found };
+    if (found.length > 0) return found;
   }
-  const theirs = own.find((option) => outright.some((way) => way(option, phrase)));
+  return [];
+}
+
+/** Those of the options a phrase names by its mark: a traveler's by `@` and their name, any other thing's by `%` and what names it outright. With no mark, none. */
+function byMark(options: Option[], phrase: string): Option[] {
+  const rest = phrase.slice(1);
+  if (phrase.startsWith(marks.traveler)) return options.filter((option) => isTraveler(option) && plain(travelerOf(option.id) ?? '') === rest);
+  return phrase.startsWith(marks.thing) ? outrightly(options.filter((option) => !isTraveler(option)), rest) : [];
+}
+
+type Named = { options: Option[] } | { own: Option } | { travelers: Option[]; things: Option[] };
+
+/**
+ * What a phrase names: the options its mark names; with no mark, or one that names none, the options by the strongest
+ * way that names any — or one of the sender's own. Where it names outright both a traveler and another thing, `both`
+ * says which is meant, or that neither is. Their own is named outright or not at all, after any option the phrase
+ * names outright and before any that only starts so.
+ */
+function named(options: Option[], phrase: string, own: Option[], both: Both): Named {
+  const byTheirMark = byMark(options, phrase);
+  if (byTheirMark.length > 0) return { options: byTheirMark };
+  const travelers = outrightly(options.filter(isTraveler), phrase);
+  const things = outrightly(options.filter((option) => !isTraveler(option)), phrase);
+  if (travelers.length > 0 && things.length > 0) return both === 'refused' ? { travelers, things } : { options: both === 'thing' ? things : travelers };
+  if (travelers.length + things.length > 0) return { options: [...travelers, ...things] };
+  const theirs = byMark(own, phrase)[0] ?? own.find((option) => outright.some((way) => way(option, phrase)));
   return theirs === undefined ? { options: options.filter((option) => starts(option, phrase)) } : { own: theirs };
 }
 
@@ -86,11 +138,13 @@ type Filled = { act: Act } | Refused;
 /**
  * A typed line against the commands possible now: the longest label that starts the line, then that command's slots in
  * order. A slot takes the longest run of words that names any of its options — by id, by name, by letter, then by
- * prefix — and a run that names one of the sender's own is refused as theirs. A slot that may be left out is passed
- * over where the line ends before it. Several commands may carry one label (a verb, once per item): the first that the
+ * prefix — and a run that names one of the sender's own is refused as theirs. A word with a mark in front names one
+ * sort alone: `@ada` the traveler, `%ada` the thing. With none, a run that names both a traveler and another thing is
+ * taken as `both` says — the setting `wordNamingBoth`, as the command list was sent with it. A slot that may be left
+ * out is passed over where the line ends before it. Several commands may carry one label (a verb, once per item): the first that the
  * whole line fits is the match, and otherwise the refusal is that of the one whose slots took the most words.
  */
-export function match(line: string, commands: Command[]): Match {
+export function match(line: string, commands: Command[], both: Both = declared.wordNamingBoth.default): Match {
   const words = [...line.matchAll(/\S+/g)].map((found) => ({ text: found[0], at: found.index }));
   const typed = words.map((word) => word.text.toLowerCase());
   const rest = (position: number): string => line.slice(words[position]?.at ?? line.length).trimEnd();
@@ -114,14 +168,15 @@ export function match(line: string, commands: Command[]): Match {
     if (slot.optional && word === undefined) return fill(command, index + 1, position, act);
     const missing: Refused = { refusal: { kind: 'missing', command, slot: slot.slot }, reached: position };
     if (slot.slot === 'text') return word === undefined ? missing : fill(command, index + 1, words.length, { ...act, text: rest(position) });
-    if (slot.options === undefined) return word === undefined ? missing : fill(command, index + 1, position + 1, { ...act, [slot.slot]: word.text });
+    if (slot.options === undefined) return word === undefined ? missing : fill(command, index + 1, position + 1, { ...act, [slot.slot]: unmarked(word.text) });
 
     const only = slot.options[0];
     const without = slot.slot === 'item' && oneItem && only !== undefined ? fill(command, index + 1, position, { ...act, item: only.id }) : undefined;
     for (let length = words.length - position; length > 0; length -= 1) {
-      const found = named(slot.options, typed.slice(position, position + length).join(' '), slot.own);
+      const found = named(slot.options, typed.slice(position, position + length).join(' '), slot.own ?? [], both);
       const run = rest(position).split(/\s+/).slice(0, length).join(' ');
       if ('own' in found) return { refusal: { kind: 'own', word: run, option: found.own }, reached: position };
+      if ('travelers' in found) return { refusal: { kind: 'both', word: run, ...found }, reached: position };
       const [option] = found.options;
       if (option === undefined) continue;
       if (found.options.length > 1) return { refusal: { kind: 'ambiguous', word: run, candidates: found.options }, reached: position };
@@ -130,7 +185,7 @@ export function match(line: string, commands: Command[]): Match {
     }
     if (without !== undefined) return without;
     if (word === undefined) return missing;
-    const valid = slot.options.flatMap((option) => (option.name === undefined ? [option.id] : [option.id, option.name]));
+    const valid = slot.options.flatMap((option) => [...(isTraveler(option) ? [] : [option.id]), ...(option.name === undefined ? [] : [option.name])]);
     return { refusal: { kind: 'unknown', word: word.text, expected: slot.slot, nearest: nearest(word.text, valid) }, reached: position };
   }
 
@@ -148,10 +203,10 @@ function letter(option: Option): string | undefined {
   return (option.letter ?? (/^[A-Za-z]$/.test(option.id) ? option.id : undefined))?.toUpperCase();
 }
 
-/** What each option is called in print: its name, or its id where it has none — and ids for all where two would be called the same. */
+/** What each option is called in print: its name, or its id where it has none — and ids for all where two would be called the same, a traveler by their mark and name: the id of their thing is never printed. */
 export function handles(options: Option[]): string[] {
   const names = options.map((option) => option.name ?? option.id);
-  return new Set(names.map(plain)).size === names.length ? names : options.map((option) => option.id);
+  return new Set(names.map(plain)).size === names.length ? names : options.map((option) => (isTraveler(option) ? marked(option) : option.id));
 }
 
 /** One slot as a command list shows it: `…` for text, the one option, the options between angle brackets, or their count. */

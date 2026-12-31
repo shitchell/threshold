@@ -1,17 +1,19 @@
 import { isDeepStrictEqual } from 'node:util';
-import type { Command } from '../../shared/commands';
+import type { Both, Command } from '../../shared/commands';
+import { travelerId } from '../../shared/ids';
 import type { Block } from '../../shared/view';
 import { setting } from '../config';
 import { question, told, type Hidden, type Recorded, type Unit } from '../dispatch';
 import { atOf, status, type Entry, type Value } from '../metrics';
-import type { Room } from '../rooms';
+import { wordNamingBoth, type Room } from '../rooms';
 import type { Told, Traveler } from '../sessions';
 import { stagesOf, type Surface } from './roles';
 
-/** A command list, as the wire carries it. */
+/** A command list, as the wire carries it: with the commands, how a word that names both a traveler and another thing is taken where the list was made. */
 export type Offered = {
   type: 'commands';
   rev: number;
+  wordNamingBoth: Both;
   commands: Command[];
   hidden?: Hidden[];
 };
@@ -36,7 +38,7 @@ const same = (one: Recorded) => (other: Recorded) => typeof one.data.metric === 
  * where it moved no traveler's — or its actor, whoever's value it moved.
  */
 function first(room: Room, { data, sealed }: Recorded): string | undefined {
-  const theirs = setting(room.node, 'sealedToldTo') === 'owner' && typeof data.who === 'string' && room.things.get(data.who)?.kind === 'traveler';
+  const theirs = setting(room.node, 'sealedToldTo') === 'owner' && typeof data.who === 'string' && room.things.has(travelerId(data.who));
   return theirs ? (data.who as string) : sealed;
 }
 
@@ -113,17 +115,17 @@ function readBy(room: Room, whose: Traveler | undefined): Room {
     before.set(who, was);
   }
   if (owned.length === 0 && before.size === 0) return room;
-  const kept = (id: string, values: Record<string, Value>, where: Entry['where']) => {
+  const kept = (name: string | undefined, values: Record<string, Value>, where: Entry['where']) => {
     const read = { ...values };
-    for (const [entry, stored] of before.get(id) ?? []) {
+    for (const [entry, stored] of (name === undefined ? undefined : before.get(name)) ?? []) {
       if (entry.where !== where) continue;
       if (!entry.made && stored === (entry.absent ?? entry.start)) delete read[entry.key];
       else read[entry.key] = stored;
     }
-    if (id !== whose?.name) for (const entry of owned) if (entry.where === where) delete read[entry.key];
+    if (name === undefined || name !== whose?.name) for (const entry of owned) if (entry.where === where) delete read[entry.key];
     return read;
   };
-  const things = new Map([...room.things].map(([id, row]) => [id, { ...row, values: kept(id, row.values, 'room') }] as const));
+  const things = new Map([...room.things].map(([id, row]) => [id, { ...row, values: kept(row.kind === 'traveler' ? row.name : undefined, row.values, 'room') }] as const));
   const carried = new Map([...room.carried].map(([id, record]) => [id, kept(id, record, 'traveler')] as const));
   return { ...room, things, carried };
 }
@@ -192,11 +194,11 @@ export function project(room: Room, surface: Surface) {
 
     /** The commands, given what the surface's session may send now. */
     commands(possible: (whose: Traveler) => Offered): Offered {
-      if (traveler === undefined) return { type: 'commands', rev: room.rev, commands: [] };
+      if (traveler === undefined) return { type: 'commands', rev: room.rev, wordNamingBoth: wordNamingBoth(room), commands: [] };
       const all = possible(traveler);
       if (surface.role !== 'companion') return all;
       const hidden = [...all.commands, ...(all.hidden ?? [])].map(({ name, label, slots }) => ({ name, label, slots, reason: { kind: 'not-primary', surface: 'companion' } }));
-      return { type: 'commands', rev: all.rev, commands: [TAKEOVER], hidden };
+      return { type: 'commands', rev: all.rev, wordNamingBoth: all.wordNamingBoth, commands: [TAKEOVER], hidden };
     },
   };
 }

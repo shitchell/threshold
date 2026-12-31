@@ -2,7 +2,7 @@ import { z } from 'zod';
 
 const ids = z.array(z.string());
 
-/** How a Room ended, as data: each thing by its id. `because` is printed with the result. */
+/** How a Room ended, as data: a rule gives each traveler by the id of their thing, and a Room keeps and shows each by their name. `because` is printed with the result. */
 export const outcome = z.object({
   winner: z.string().optional(),
   winners: z.union([z.enum(['everyone', 'nobody']), ids]).optional(),

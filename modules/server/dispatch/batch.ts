@@ -1,5 +1,6 @@
 import { isDeepStrictEqual } from 'node:util';
 import type { Command } from '../../shared/commands';
+import { travelerId } from '../../shared/ids';
 import { setting } from '../config';
 import { read, writer } from '../metrics';
 import type { Refusal, Room } from '../rooms';
@@ -113,7 +114,7 @@ export function gate(room: Room, input: Input, read: Seen): { actions: Action[] 
   if (spines !== undefined) return { actions: spines.map((raised) => ofSpine(room, raised)) };
   const action = actionOf(room, input.name);
   if (action === undefined || !acts(room, input.who)) return { refusal: { kind: 'no-such-command' } };
-  const about = { who: input.who.name, target: input.target, choice: input.choice };
+  const about = { who: travelerId(input.who.name), target: input.target, choice: input.choice };
   if (!holds(action.when, context(room, read, about))) {
     return { refusal: { kind: 'not-now', command: input.name, ...(action.refusal === undefined ? {} : { words: action.refusal }) } };
   }
