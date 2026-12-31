@@ -42,7 +42,7 @@
   tools/gate.test.ts > gate phase > ends the lines of P1 and P2 in their seconds, and under --serial prints the same lines and exits the same
   tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C1 and C2 the line gate chunk prints for that member over the same tree, each ending in its seconds
   tools/gate/member.test.ts > gate member > asked for a member that holds > prints below the line that names its report that one line and nothing else, as output or as an error: no line of another member, no aggregate, no line as the member ends
-  tools/gate/report.test.ts > the report of gate member and gate test > stands above what each printed before: under it a member's line and its failures, or the red tests of gate test and its count
+  tests/processes/gate.test.ts > the report of gate member and gate test > stands above what each printed before: under it a member's line and its failures, or the red tests of gate test and its count
 
 (5) `gate wait [<report path>]` waits for the run that the report names — with no path, the newest report of this home — for at most 150 s a call, so that it never outlives a call; when the report's last line is `exit <n>` it prints the report's last eight lines and exits `<n>`; when the run has not ended by then it prints one line `still running · <seconds since it began> s · <the members that have ended>` and exits with a code that no gate verdict uses, named in the usage line; when the pid the report names is gone and the report has no `exit` line it prints `ended with no verdict` and exits 1; proven in `tools/gate/` on reports the test writes (ended, running, gone)
   tools/gate/report.test.ts > gate wait > over a run of the gate > prints one line while the run goes on — still running, its seconds, the members that have ended and those that still run — and exits 4
@@ -53,7 +53,7 @@
   tools/gate/report.test.ts > gate wait > over a report that has its exit line > prints its last eight lines and exits 3, the code the line holds
   tools/gate/report.test.ts > gate wait > over a report that has its exit line > takes the newest report of the home when none is named
   tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > waits for as long as it is given, then prints still running with the members that have ended, in the order they ended, and those that started and have not, and exits 4
-  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > names that nothing has started, where the report holds no such line
+  tests/processes/gate.test.ts > gate wait > over a report with no exit line, whose pid is alive > names that nothing has started, where the report holds no such line
   tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > ends when the exit line is written, with the report's last lines and that code, and does not wait on
   tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > waits no longer than 150 s, whatever it is given
   tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is gone > prints ended with no verdict at once, and exits 1

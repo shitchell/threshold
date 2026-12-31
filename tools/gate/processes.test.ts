@@ -62,23 +62,6 @@ describe('the test files under tests/processes, which hold a real process to a t
     expect(C2.code).toBe(1);
   }, 120_000);
 
-  it.each([
-    ['the run over tests/processes, the second of the two', 'tests/processes/stray.test.ts', 'src/fine.spec.ts'],
-    ['the run over every other test file, the first of the two', 'src/stray.spec.ts', 'tests/processes/fine.test.ts'],
-  ])('fail the run where %s ends in an error after its tests passed: the FAIL line of C2 with no failed test, how Vitest exited under it, and exit 1', async (_, stray, fine) => {
-    const test = (title: string, body: string): string => `import { expect, it } from 'vitest';\n\nit('${title}', () => {\n${body}  expect(1 + 1).toBe(2);\n});\n`;
-    const root = committedTree({
-      'package.json': '{ "private": true, "type": "module" }\n',
-      'vitest.config.ts': "import { defineConfig } from 'vitest/config';\n\nexport default defineConfig({ test: { include: ['src/**/*.spec.ts', 'tests/**/*.test.ts'] } });\n",
-      [stray]: test('passes, and leaves a rejection nobody handles', "  void Promise.reject(new Error('nobody handles this'));\n"),
-      [fine]: test('passes', ''),
-    });
-    const C2 = await call('gate', ['member', 'C2'], { root }).then(below);
-    expect(C2.out[0]).toContain('C2 unit  FAIL  5 run (baseline 1) · 0 failed · 0 skipped');
-    expect(C2.out.slice(1)).toEqual(['   → Vitest exited 1, and its report names no failed test   rerun: pnpm test']);
-    expect(C2.code).toBe(1);
-  }, 120_000);
-
   it('fail the run where the folder holds no test file, as a tree with no test file fails it: nothing is passed over in silence', async () => {
     const root = committedTree({
       'package.json': '{ "private": true, "type": "module" }\n',

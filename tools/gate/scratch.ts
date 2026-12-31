@@ -164,3 +164,34 @@ export function call(
     child.stdin.end(options.input ?? '');
   });
 }
+
+/** What `gate chunk` or `gate phase` printed for one member: its line, and the failures under it. */
+export function reported(gate: Printed, id: string): string[] {
+  const from = gate.out.slice(gate.out.findIndex((line) => line.startsWith(`${id} `)));
+  return from.filter((_, at) => at === 0 || from.slice(1, at + 1).every((line) => line.startsWith('   → ')));
+}
+
+/** The lines of a file, without the empty one after its last. */
+export const linesOf = (path: string): string[] => readFileSync(path, 'utf8').trimEnd().split('\n');
+
+/** The report a call named on the first line it printed: its path, the pid beside it, and the lines of the file. */
+export function reportOf(reply: Printed): { path: string; pid: string; lines: string[] } {
+  const [, path = '', pid = ''] = /^report: (\S+) · pid (\d+) · load \d+\.\d$/.exec(reply.out[0] ?? '') ?? [];
+  return { path, pid, lines: path === '' ? [] : linesOf(path) };
+}
+
+/** A home, with the reports a test writes in it by name: each line of `lines` is one line of the file. */
+export function written(reports: Record<string, string[]>): { home: string; path: (name: string) => string } {
+  const home = emptyFolder();
+  mkdirSync(join(home, 'gate'));
+  const path = (name: string): string => join(home, 'gate', name);
+  for (const [name, lines] of Object.entries(reports)) writeFileSync(path(name), `${lines.join('\n')}\n`);
+  return { home, path };
+}
+
+/** `gate wait` in a home, given at most `most` seconds to wait. */
+export const waitIn = (home: string, most: number, ...args: string[]): Promise<Printed> =>
+  call('gate', ['wait', ...args], { root: emptyFolder(), env: { THRESHOLD_HOME: home, GATE_WAIT: String(most) } });
+
+/** The first line of a report that names a pid. */
+export const first = (pid: number): string => `report: /a/home/gate/chunk-x.${pid}.txt · pid ${pid} · load 1.0`;

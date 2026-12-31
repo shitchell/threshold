@@ -5,13 +5,13 @@
 # The clause "`gate chunk M1-P4-T3` exit 0, with this list holding these lines and their test ids" is a gate run and takes no test id: the result file holds what it printed.
 
 (1) `gate test <files…>` and `gate member <id> [<chunk or phase>]` print `report: <path> · pid <n> · load <n>` as their first line and write the report file that `gate wait <path>` reads, its last line `exit <n>`, as `gate chunk` does — what each printed before stands below that line, and each exit code is as it was
-  tools/gate/report.test.ts > the report of gate member and gate test > is named on the first line each prints, a file of the call's own in the folder gate of the home, with the pid and the load: member-<member id>, then the chunk id where one was given, or test
-  tools/gate/report.test.ts > the report of gate member and gate test > holds what the call printed, in its order, and after it exit and the code the call exited with: 0, 1 and 3 for a member, 0 and 1 for gate test
-  tools/gate/report.test.ts > the report of gate member and gate test > stands above what each printed before: under it a member's line and its failures, or the red tests of gate test and its count
-  tools/gate/report.test.ts > the report of gate member and gate test > holds a line for what runs, written when it starts and never printed: the member, or each file gate test was given — and none for a member that is switched off
-  tools/gate/report.test.ts > the report of gate member and gate test > is not written by a call that is refused: the usage line alone, exit 2, and nothing in the home
-  tools/gate/report.test.ts > gate wait > over a run of gate member or of gate test > prints the lines of the report once the run has ended — the member's line, or the count of gate test, and exit — and exits as the call did
-  tools/gate/report.test.ts > gate wait > over a run of gate member or of gate test > exits 1 for a gate test that was red, with its red line above the count
+  tests/processes/gate.test.ts > the report of gate member and gate test > is named on the first line each prints, a file of the call's own in the folder gate of the home, with the pid and the load: member-<member id>, then the chunk id where one was given, or test
+  tests/processes/gate.test.ts > the report of gate member and gate test > holds what the call printed, in its order, and after it exit and the code the call exited with: 0, 1 and 3 for a member, 0 and 1 for gate test
+  tests/processes/gate.test.ts > the report of gate member and gate test > stands above what each printed before: under it a member's line and its failures, or the red tests of gate test and its count
+  tests/processes/gate.test.ts > the report of gate member and gate test > holds a line for what runs, written when it starts and never printed: the member, or each file gate test was given — and none for a member that is switched off
+  tests/processes/gate.test.ts > the report of gate member and gate test > is not written by a call that is refused: the usage line alone, exit 2, and nothing in the home
+  tests/processes/gate.test.ts > gate wait > over a run of gate member or of gate test > prints the lines of the report once the run has ended — the member's line, or the count of gate test, and exit — and exits as the call did
+  tests/processes/gate.test.ts > gate wait > over a run of gate member or of gate test > exits 1 for a gate test that was red, with its red line above the count
   tools/gate/member.test.ts > gate member > asked for a member that holds > prints below the line that names its report that one line and nothing else, as output or as an error: no line of another member, no aggregate, no line as the member ends
   tools/gate/member.test.ts > gate member > asked for a member that holds > prints for C1 and C2 the line gate chunk prints for that member over the same tree, each ending in its seconds
   tools/gate.test.ts > gate, when a member and a test it runs start the text client > called as gate test over a test that starts a client > runs the test, adds no line to the usage.log of the caller's home, and writes nothing there but its report
@@ -19,29 +19,29 @@
 
 (2) while a run goes on, `gate wait <path>` says which members have ended and which still run: `still running · <n> s · ended C4 C1 · running C2 C3` (for `gate test` and `gate member`, what there is to name)
   tools/gate/report.test.ts > gate wait > over a run of the gate > prints one line while the run goes on — still running, its seconds, the members that have ended and those that still run — and exits 4
-  tools/gate/report.test.ts > gate wait > over a run of gate member or of gate test > prints one line while the run goes on — still running, its seconds, and what runs: the member, or the files gate test was given — and exits 4
+  tests/processes/gate.test.ts > gate wait > over a run of gate member or of gate test > prints one line while the run goes on — still running, its seconds, and what runs: the member, or the files gate test was given — and exits 4
   tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > waits for as long as it is given, then prints still running with the members that have ended, in the order they ended, and those that started and have not, and exits 4
-  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > names what still runs alone, where nothing has ended
-  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > names what has ended alone, where nothing else has started
-  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > names a member that is other members among those that have ended, though it never started
-  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > names the files of a gate test, each whole
-  tools/gate/report.test.ts > gate wait > over a report with no exit line, whose pid is alive > names that nothing has started, where the report holds no such line
+  tests/processes/gate.test.ts > gate wait > over a report with no exit line, whose pid is alive > names what still runs alone, where nothing has ended
+  tests/processes/gate.test.ts > gate wait > over a report with no exit line, whose pid is alive > names what has ended alone, where nothing else has started
+  tests/processes/gate.test.ts > gate wait > over a report with no exit line, whose pid is alive > names a member that is other members among those that have ended, though it never started
+  tests/processes/gate.test.ts > gate wait > over a report with no exit line, whose pid is alive > names the files of a gate test, each whole
+  tests/processes/gate.test.ts > gate wait > over a report with no exit line, whose pid is alive > names that nothing has started, where the report holds no such line
   tools/gate/report.test.ts > the report of gate chunk and gate phase > holds a line for each member that runs, written when it starts and never printed: that of C5 after C2 has ended, and none for P1, which is other members
-  tools/gate/report.test.ts > the report of gate member and gate test > holds a line for what runs, written when it starts and never printed: the member, or each file gate test was given — and none for a member that is switched off
+  tests/processes/gate.test.ts > the report of gate member and gate test > holds a line for what runs, written when it starts and never printed: the member, or each file gate test was given — and none for a member that is switched off
   tools/gate/schedule.test.ts > schedule > told what to do as a member starts > names each member that runs at the moment its run begins: side by side at once, and one that reads another when that one has ended
   tools/gate/schedule.test.ts > schedule > told what to do as a member starts > names each in series when the one before it has ended
   tools/gate/schedule.test.ts > schedule > told what to do as a member starts > names no member that has no subject, and none that is other members: what runs under that one is named by the schedule that runs it
 
 (3) in the lines of C2 and of `gate test`, a red test's line ends with what it said, cut to one line (`· expected 8 to be 12`, `· Test timed out in 5000ms`)
-  tools/gate/member.test.ts > gate member > a red test, in the lines of C2 and of gate test > ends with what it said, cut to one line, under the C2 line of gate chunk: what an assertion expected, and the time a test did not end in
-  tools/gate/member.test.ts > gate member > a red test, in the lines of C2 and of gate test > reads the same under the P1 line of gate phase, whose failures are those of C2, and under C2 asked for alone
-  tools/gate/member.test.ts > gate member > a red test, in the lines of C2 and of gate test > reads the same in gate test, one line for each above the count: no second line of what a test said
+  tests/processes/gate.test.ts > gate member > a red test, in the lines of C2 and of gate test > ends with what it said, cut to one line, under the C2 line of gate chunk: what an assertion expected, and the time a test did not end in
+  tests/processes/gate.test.ts > gate member > a red test, in the lines of C2 and of gate test > reads the same under the P1 line of gate phase, whose failures are those of C2, and under C2 asked for alone
+  tests/processes/gate.test.ts > gate member > a red test, in the lines of C2 and of gate test > reads the same in gate test, one line for each above the count: no second line of what a test said
   tools/gate/member.test.ts > gate member > asked for C2 when more than three of its tests are red > prints in gate chunk, over the same tree, the same C2 line and under it three of those lines and no more: there too a red test is named with what it said
   tools/gate/checks.test.ts > unit > fails when a test failed, and names it with what it said and the command that reruns it
 
 (4) a test holds that C2 is red when the second of its two Vitest runs — the one over `tests/processes` — ends in an error after its tests passed, and the same for the first
-  tools/gate/processes.test.ts > the test files under tests/processes, which hold a real process to a time, in the run of every test that a gate makes > fail the run where the run over tests/processes, the second of the two ends in an error after its tests passed: the FAIL line of C2 with no failed test, how Vitest exited under it, and exit 1
-  tools/gate/processes.test.ts > the test files under tests/processes, which hold a real process to a time, in the run of every test that a gate makes > fail the run where the run over every other test file, the first of the two ends in an error after its tests passed: the FAIL line of C2 with no failed test, how Vitest exited under it, and exit 1
+  tests/processes/gate.test.ts > the test files under tests/processes, which hold a real process to a time, in the run of every test that a gate makes > fail the run where the run over tests/processes, the second of the two ends in an error after its tests passed: the FAIL line of C2 with no failed test, how Vitest exited under it, and exit 1
+  tests/processes/gate.test.ts > the test files under tests/processes, which hold a real process to a time, in the run of every test that a gate makes > fail the run where the run over every other test file, the first of the two ends in an error after its tests passed: the FAIL line of C2 with no failed test, how Vitest exited under it, and exit 1
 
 (5) `gate`'s usage line names what changed, `gate chunk` and `gate phase` print what they print today but for (3)
   tools/gate/member.test.ts > gate member > asked for something it does not do > prints the usage line whole, in which gate member takes a member id and a chunk id or phase, and no other word
@@ -54,6 +54,6 @@
   tools/gate.test.ts > gate, asked for something it does not do > names --serial in its usage line, for a chunk and for a phase
 
 example: `gate test tools/gate/member.test.ts > /tmp/x/t.txt 2>&1 & sleep 2; gate wait "$(head -n 1 /tmp/x/t.txt | sed 's/^report: //; s/ ·.*//')"; echo $?` → `still running · <n> s · …`, `4`, and once it has ended the verdict line of `gate test` and its exit code
-  tools/gate/report.test.ts > gate wait > over a run of gate member or of gate test > prints one line while the run goes on — still running, its seconds, and what runs: the member, or the files gate test was given — and exits 4
-  tools/gate/report.test.ts > gate wait > over a run of gate member or of gate test > prints the lines of the report once the run has ended — the member's line, or the count of gate test, and exit — and exits as the call did
-  tools/gate/report.test.ts > gate wait > over a run of gate member or of gate test > exits 1 for a gate test that was red, with its red line above the count
+  tests/processes/gate.test.ts > gate wait > over a run of gate member or of gate test > prints one line while the run goes on — still running, its seconds, and what runs: the member, or the files gate test was given — and exits 4
+  tests/processes/gate.test.ts > gate wait > over a run of gate member or of gate test > prints the lines of the report once the run has ended — the member's line, or the count of gate test, and exit — and exits as the call did
+  tests/processes/gate.test.ts > gate wait > over a run of gate member or of gate test > exits 1 for a gate test that was red, with its red line above the count

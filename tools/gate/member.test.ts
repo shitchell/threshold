@@ -2,7 +2,7 @@ import { chmodSync, cpSync, existsSync, readFileSync, symlinkSync, writeFileSync
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, describe, expect, it } from 'vitest';
-import { below, call, committedTree, emptyFolder, git, removeFolders, type Printed } from './scratch';
+import { below, call, committedTree, emptyFolder, git, removeFolders, reported, type Printed } from './scratch';
 
 const repository = fileURLToPath(new URL('../..', import.meta.url));
 
@@ -14,12 +14,6 @@ const seconds = / · \d+\.\d s$/;
 const timeless = (lines: string[]): string[] => lines.map((line) => line.replace(seconds, ''));
 /** Those lines without the count of test files, which ends the line of a list that was asked for alone: what is left is the gate's line. */
 const uncounted = (lines: string[]): string[] => timeless(lines).map((line) => line.replace(/ · \d+ test files run$/, ''));
-
-/** What `gate chunk` or `gate phase` printed for one member: its line, and the failures under it. */
-function reported(gate: Printed, id: string): string[] {
-  const from = gate.out.slice(gate.out.findIndex((line) => line.startsWith(`${id} `)));
-  return from.filter((_, at) => at === 0 || from.slice(1, at + 1).every((line) => line.startsWith('   → ')));
-}
 
 /** What `make` gives, made once, when a test first reads it: a test that `-t` leaves out pays for none of its calls. */
 function once<T>(make: () => Promise<T>): () => Promise<T> {
@@ -110,20 +104,6 @@ const reddened = once(async () => {
   const gate = (...args: string[]): Promise<Printed> => call('gate', args, { root });
   const [chunk, phase, C2, C5, P2] = await Promise.all([gate('chunk', 'held'), gate('phase', 'M9-P0'), gate('member', 'C2').then(below), gate('member', 'C5', 'held').then(below), gate('member', 'P2', 'M9-P0').then(below)]);
   return { chunk, phase, C2, C5, P2 };
-});
-
-/**
- * A tree with two red tests, one whose assertion fails and one that does not end in its time: the gate over it, C2
- * asked for alone, and `gate test` over the file.
- */
-const spoken = once(async () => {
-  const root = committedTree({
-    ...packaged,
-    'src/said.spec.ts': "import { expect, it } from 'vitest';\nimport { double } from './double';\n\nit('is twelve', () => {\n  expect(double(4)).toBe(12);\n});\n\nit('never ends', () => new Promise(() => {}), 50);\n",
-  });
-  const gate = (...args: string[]): Promise<Printed> => call('gate', args, { root });
-  const [chunk, phase, C2, test] = await Promise.all([gate('chunk', 'held'), gate('phase', 'M9-P0'), gate('member', 'C2').then(below), gate('test', 'src/said.spec.ts').then(below)]);
-  return { chunk, phase, C2, test };
 });
 
 /** One cycle of `bite` whose check is `gate member C1`: the break is a type error in the one source file of the fixture tree. */
@@ -306,32 +286,6 @@ describe('gate member', () => {
         expect(line).toMatch(/^   → red: src\/\w+\.spec\.ts > .* · expected \d+ to be \d+   rerun: pnpm vitest run src\//);
         expect(ran.C2.out).toContain(line);
       }
-    }, 120_000);
-  });
-
-  describe('a red test, in the lines of C2 and of gate test', () => {
-    const twelve = 'red: src/said.spec.ts > is twelve · expected 8 to be 12';
-    const endless = 'red: src/said.spec.ts > never ends · Test timed out in 50ms.';
-    const under = [`   → ${twelve}   rerun: pnpm vitest run src/said.spec.ts -t "is twelve"`, `   → ${endless}   rerun: pnpm vitest run src/said.spec.ts -t "never ends"`];
-
-    it('ends with what it said, cut to one line, under the C2 line of gate chunk: what an assertion expected, and the time a test did not end in', async () => {
-      const { chunk } = await spoken();
-      expect(reported(chunk, 'C2')[0]).toContain('C2 unit  FAIL  5 run (baseline 1) · 2 failed · 0 skipped');
-      expect(reported(chunk, 'C2').slice(1)).toEqual(under);
-      expect(chunk.code).toBe(1);
-    }, 120_000);
-
-    it('reads the same under the P1 line of gate phase, whose failures are those of C2, and under C2 asked for alone', async () => {
-      const { phase, C2 } = await spoken();
-      expect(reported(phase, 'P1').slice(1)).toEqual(under);
-      expect(C2.out.slice(1)).toEqual(under);
-    }, 120_000);
-
-    it('reads the same in gate test, one line for each above the count: no second line of what a test said', async () => {
-      const { test } = await spoken();
-      expect(test.out.slice(0, -1)).toEqual([twelve, endless]);
-      expect(test.out.at(-1)).toMatch(/^2 red of 2 run · \d+\.\d s$/);
-      expect(test.code).toBe(1);
     }, 120_000);
   });
 
