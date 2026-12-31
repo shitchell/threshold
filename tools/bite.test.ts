@@ -1,7 +1,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, emptyFolder, removeFolders, scratchTree, type Reply } from './gate/scratch';
+import { biteCall, emptyFolder, removeFolders, scratchTree, type Reply } from './gate/scratch';
 
 const none: Reply = { code: null, lines: [] };
 const original = 'export const double = (n: number): number => n * 2;\n';
@@ -18,7 +18,7 @@ async function bite(args: string[]): Promise<Bite> {
   const root = scratchTree();
   const bites = join(emptyFolder(), 'bites.md');
   writeFileSync(bites, '');
-  const reply = await call('bite', args, { root, env: { BITES_FILE: bites } });
+  const reply = await biteCall(args, { root, env: { BITES_FILE: bites } });
   return { reply, record: readFileSync(bites, 'utf8'), file: readFileSync(join(root, 'src/double.ts'), 'utf8') };
 }
 

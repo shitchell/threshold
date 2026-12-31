@@ -1,7 +1,7 @@
 import { mkdirSync, readFileSync, readdirSync, readlinkSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { call, committedTree, emptyFolder, git, removeFolders, scratchTree, type Reply } from '../gate/scratch';
+import { biteCall, committedTree, emptyFolder, git, removeFolders, scratchTree, type Reply } from '../gate/scratch';
 
 const spec = (body: string): string => `import { expect, it } from 'vitest';\n${body}\n`;
 const tripled = ['--in', 'src/double.ts', '--replace', 'n * 2', 'n * 3'];
@@ -109,7 +109,7 @@ async function bite(
   const [temporary, bites, source] = [tree.under ?? emptyFolder(), join(emptyFolder(), 'bites.md'), join(root, 'src/double.ts')];
   writeFileSync(bites, '');
   const before = statSync(source).mtimeMs;
-  const reply = await call('bite', args, { root: join(root, tree.from ?? ''), env: { GATE_ROOT: root, BITES_FILE: bites, TMPDIR: temporary } });
+  const reply = await biteCall(args, { root: join(root, tree.from ?? ''), env: { GATE_ROOT: root, BITES_FILE: bites, TMPDIR: temporary } });
   return {
     reply,
     left: readdirSync(temporary).filter((name) => !name.startsWith('tsx-')),
@@ -121,7 +121,7 @@ async function bite(
 }
 
 /** One real `bite` that is refused for its words alone, before it looks at the tree: a tree with no commit serves. */
-const refused = (args: string[]): Promise<Reply> => call('bite', args, { root: scratchTree(), env: { TMPDIR: emptyFolder() } });
+const refused = (args: string[]): Promise<Reply> => biteCall(args, { root: scratchTree(), env: { TMPDIR: emptyFolder() } });
 
 const blank: Bite = { reply: { code: null, lines: [] }, left: ['not run'], record: 'not run', status: ['not run'], written: true, cache: ['not run'] };
 
@@ -217,7 +217,7 @@ describe('bite, given no test name', () => {
     writeFileSync(outsideFile, edited['src/double.ts']);
     unmatchedNotes = join(emptyFolder(), 'notes');
     [uncommittedTree, unknownWord, caught, missed, narrowed, nowhere, absent, packaged, redBefore, unloaded, outside, directory, unchanged] = await Promise.all([
-      call('bite', tripled, { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
+      biteCall(tripled, { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
       bite(['--beside', 'true', ...tripled]),
       bite(tripled, { uncommitted: notCommitted }),
       bite(harmless),
@@ -234,7 +234,7 @@ describe('bite, given no test name', () => {
     [filtered, unmatched, noRepository, asItStands, byRed, byGreen, bySkipping, byAlreadyRed, byPlace, byWithFiles, byNoCommand, both, filterWithBy, filterNoPart, filterNoPartAfter] = await Promise.all([
       bite(['--uncommitted', ...byName, ...summedTripled], { committed: alwaysRed, uncommitted: { ...summed, ...named } }),
       bite([...tripled, '--', 'src/noting', 'src/twice', ...noName], { committed: noting(unmatchedNotes) }),
-      call('bite', ['--uncommitted', ...tripled], { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
+      biteCall(['--uncommitted', ...tripled], { root: scratchTree(), env: { TMPDIR: emptyFolder() } }),
       bite(['--uncommitted', ...summedTripled], { committed: ignoring, uncommitted: standing }),
       bite([...tripled, '--by', `${says} || exit 7`]),
       bite([...tripled, '--by', 'test -f src/double.ts']),
@@ -485,7 +485,7 @@ describe('bite, given no test name', () => {
     });
 
     it('names --uncommitted and --by in its usage line', () => {
-      expect(unknownWord.reply.lines.join('\n')).toContain("bite [--uncommitted] --in <file> --replace '<text>' '<its replacement>' [--by '<command>' | -- <test files or folders>]");
+      expect(unknownWord.reply.lines.join('\n')).toContain("bite [--uncommitted] --in <file> --replace '<text>' '<its replacement>' [--by '<command>' | -- <test files or folders, a .scn file played by threshold run>]");
     });
 
     it('exits 2 when --by is given together with test files after --, and leaves no copy behind', () => {

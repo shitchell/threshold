@@ -1,14 +1,17 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { delimiter, join, relative, resolve, sep } from 'node:path';
+import { basename, delimiter, join, normalize, relative, resolve, sep } from 'node:path';
 import { noReport, root, vitest, type Ran } from '../gate/tree';
 
 /**
  * `bite` with no test name: which tests does this break turn red? The break is made in a copy of the tree, in a new
  * temporary folder, with the tree's packages linked: a copy of HEAD, or with `--uncommitted` of the working files as
  * they stand. The tests run there, as the copy's own, or with `--by` one command runs there in their place and its exit
- * code is the verdict. What is red in the copy without the break is named apart and not counted. With `--breaks` the
+ * code is the verdict, with the last lines of what it printed in a red run under the line that says so. Each `.scn`
+ * among the paths after `--`, by its path from the tree's root, is played there by the copy's `threshold run`, as C3
+ * plays it: one that fails is red by its first `FAIL` line, and the count line says how many of what ran were scenario
+ * files. What is red in the copy without the break is named apart and not counted. With `--breaks` the
  * one copy takes each break of a JSON list in turn, alone, after one run with no break: a first line says what each
  * runs, each break's lines are written as its run ends, and the tests that no break turned red are counted at the end,
  * and named there with `--never-red`. With `-t` only the tests whose name holds its text run, in every run, as
@@ -23,9 +26,13 @@ interface Break {
   with: string;
 }
 
-/** One run of the check in the copy: the tests that ran, or the command; what is red; whether Vitest wrote no report; and how it exited. */
+/**
+ * One run of the check in the copy: the tests and the scenario files that ran, or the command; how many of them were
+ * scenario files; what is red; whether Vitest wrote no report; and how Vitest exited.
+ */
 interface Checked {
   ran: string[];
+  scenes: number;
   red: Map<string, string>;
   none: string | undefined;
   exit: number | null;
@@ -33,6 +40,23 @@ interface Checked {
 
 const lastLine = (text: string): string => text.trim().split('\n').at(-1) ?? '';
 const firstLine = (text: string): string => text.split('\n')[0] ?? '';
+/** The last lines of what a command printed in a red run — ten at most, none of them empty — each set in under the line that names the run. */
+export const tail = (printed: string): string[] => printed.split('\n').filter((line) => line.trim() !== '').slice(-10).map((line) => `  ${line}`);
+
+/** How many of what a run took in were scenario files, as a count line says it after `run`: nothing, where none was. */
+const ofScenes = (count: number): string => (count === 0 ? '' : ` (${count} scenario file${count === 1 ? '' : 's'})`);
+
+/**
+ * Runs one command in `cwd` to its end: how it exited, and what it printed. It prints into a file of `folder` and into
+ * no pipe, so a process it leaves alive does not hold this call still. Without `args` the command is a line for the shell.
+ */
+function heard(folder: string, cwd: string, command: string, args?: string[]): { exit: number | NodeJS.Signals | null; printed: string; error: Error | undefined } {
+  const into = join(folder, 'printed.txt');
+  const file = openSync(into, 'w');
+  const { status, signal, error } = spawnSync(command, args ?? [], { shell: args === undefined, cwd, stdio: ['ignore', file, file] });
+  closeSync(file);
+  return { exit: status ?? signal, printed: readFileSync(into, 'utf8'), error };
+}
 
 /** The breaks a `--breaks` file holds. A file that is no list of breaks is a misuse, each entry that is no break named by its number. */
 function listed(path: string, misuse: (why: string) => never): Break[] {
@@ -190,6 +214,8 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
 
   const { folder, copy } = unpacked(working, misuse);
   const held = readdirSync(copy, { recursive: true, encoding: 'utf8' });
+  const lost = only.find((file) => file.endsWith('.scn') && !held.includes(normalize(file)));
+  if (lost !== undefined) misuse(`no file ${lost} in the ${copied}`);
   /** Where one break is made in the copy, with the text its file holds there — or why it cannot be made. */
   const place = (one: Break): (Break & { target: string; text: string }) | string => {
     const inside = relative(root, resolve(one.in));
@@ -212,20 +238,40 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
 
   readied(copy, held);
   /**
-   * One run of the check in the copy: the command, whose exit code `red` has read already, or the tests of `files`.
-   * As it ends, `first` is written, and under it one line for each process the run left alive, which is stopped.
+   * One run of the check in the copy: the command, whose exit code `red` has read already, or the tests of `files` and
+   * then its scenario files, in one call of the copy's runner: a file is red by its first `FAIL` line, and every file by
+   * how the runner exited, where it failed and printed no such line. As it ends, `first` is written, and under it one
+   * line for each process the run left alive, which is stopped.
    */
   const check = (files = only, first: string[] = []): Checked => {
     const ended = (): void => [...first, ...stop(folder)].forEach((line) => console.log(line));
     if (by !== undefined) {
-      const { status, signal } = spawnSync(by, { shell: true, cwd: copy, stdio: 'ignore' });
+      const { exit, printed } = heard(folder, copy, by);
       ended();
-      return { ran: [by], red: new Map(status === 0 || status === 3 ? [] : [[by, `red: ${by} · exit ${status ?? signal}`]]), none: undefined, exit: 0 };
+      return { ran: [by], scenes: 0, red: new Map(exit === 0 || exit === 3 ? [] : [[by, [`red: ${by} · exit ${exit}`, ...tail(printed)].join('\n')]]), none: undefined, exit: 0 };
     }
-    const run = vitest(named, files, copy) ?? misuse('node_modules/.bin/vitest did not start · pnpm install --frozen-lockfile');
+    const [scenes, specs] = [files.filter((file) => file.endsWith('.scn')), files.filter((file) => !file.endsWith('.scn'))];
+    const run = scenes.length > 0 && specs.length === 0 ? undefined : (vitest(named, specs, copy) ?? misuse('node_modules/.bin/vitest did not start · pnpm install --frozen-lockfile'));
+    const checked: Checked = {
+      ran: (run?.tests ?? []).filter((test) => test.status !== 'skipped').map((test) => test.id),
+      scenes: scenes.length,
+      red: run === undefined ? new Map() : reds(run),
+      none: run?.broken.find((entry) => entry.startsWith(noReport)),
+      exit: run === undefined ? 0 : run.exit,
+    };
+    if (scenes.length > 0) {
+      const { exit, printed, error } = heard(folder, copy, join(copy, 'bin/threshold'), ['run', ...scenes]);
+      if (error !== undefined) misuse(`bin/threshold did not start · ${error.message}`);
+      const fails = printed.split('\n').filter((line) => line.startsWith('FAIL '));
+      const exited = exit === 0 || exit === 3 ? undefined : `threshold run exited ${exit} · ${lastLine(printed)}`;
+      for (const file of scenes) {
+        const said = fails.length > 0 ? fails.find((line) => line.startsWith(`FAIL ${basename(file)}:`)) : exited;
+        if (said !== undefined) checked.red.set(file, `red: ${file} · ${said}`);
+      }
+      checked.ran.push(...scenes);
+    }
     ended();
-    const ran = run.tests.filter((test) => test.status !== 'skipped').map((test) => test.id);
-    return { ran, red: reds(run), none: run.broken.find((entry) => entry.startsWith(noReport)), exit: run.exit };
+    return checked;
   };
   /** The run, if it ran anything: a call whose tests are none at all is a misuse. */
   const some = (run: Checked): Checked =>
@@ -259,7 +305,7 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
         bitten.add(key);
         console.log(line);
       }
-      console.log(`${count('red: ')} red of ${run.ran.length} run${count('did not load: ') > 0 ? `, ${count('did not load: ')} did not load` : ''}`);
+      console.log(`${count('red: ')} red of ${run.ran.length} run${ofScenes(run.scenes)}${count('did not load: ') > 0 ? `, ${count('did not load: ')} did not load` : ''}`);
       if (turned.length > 0) caught += 1;
     });
     const never = by === undefined ? whole.ran.filter((id) => !before.has(id) && !bitten.has(id)) : undefined;
@@ -272,7 +318,7 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
   const unbroken = named === undefined ? undefined : check();
   if (unbroken !== undefined && unmatched(unbroken)) return 1;
   writeFileSync(target, text.replace(replace, () => broken));
-  const { ran, red } = some(check());
+  const { ran, scenes, red } = some(check());
 
   let whole = unbroken?.red ?? new Map<string, string>();
   if (unbroken === undefined && red.size > 0) {
@@ -285,6 +331,6 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
   for (const key of already) console.log(`red without the break: ${key}`);
   const unloaded = turned.filter((line) => line.startsWith('did not load: ')).length;
   const apart = `${unloaded > 0 ? `, ${unloaded} did not load` : ''}${already.length > 0 ? `, ${already.length} red without the break` : ''}`;
-  console.log(`${turned.length - unloaded} red of ${ran.length} run${apart} · ${made}`);
+  console.log(`${turned.length - unloaded} red of ${ran.length} run${ofScenes(scenes)}${apart} · ${made}`);
   return turned.length > 0 ? 0 : 1;
 }
