@@ -12,13 +12,18 @@ const cue = z.looseObject({ text: z.string().optional() });
 
 export type Material = z.infer<typeof material>;
 export type Piece = z.infer<typeof piece>;
-export type Cue = z.infer<typeof cue>;
+/** A carried condition: its name, what each tick of its clock confers on its holder, on the shared scale, and how many ticks it lasts — one that says none lasts until something ends it. */
+const condition = z.looseObject({ name: z.string().min(1), confers: z.record(z.string(), z.number()).default({}), duration: z.number().int().positive().optional() });
 
-/** The shared content of a library folder beside its items, each by the name of its folder: `materials/`, `pieces/`, `cues/`. */
+export type Cue = z.infer<typeof cue>;
+export type Condition = z.infer<typeof condition>;
+
+/** The shared content of a library folder beside its items, each by the name of its folder: `materials/`, `pieces/`, `cues/`, `conditions/`. */
 export interface Shared {
   readonly materials: ReadonlyMap<string, Material>;
   readonly pieces: ReadonlyMap<string, Piece>;
   readonly cues: ReadonlyMap<string, Cue>;
+  readonly conditions: ReadonlyMap<string, Condition>;
 }
 
 /** The material a thing is of where nothing names one, and where the one named is not in the library. */
@@ -45,8 +50,8 @@ function family<Shape extends z.ZodType>(library: string, name: string, shape: S
   return read;
 }
 
-/** The materials, pieces and stock cues of a library folder, and what reading them has to report. A folder that holds none has none. */
+/** The materials, pieces, stock cues and conditions of a library folder, and what reading them has to report. A folder that holds none has none. */
 export function readShared(library: string): { shared: Shared; diagnostics: Diagnostic[] } {
   const diagnostics: Diagnostic[] = [];
-  return { shared: { materials: family(library, 'materials', material, diagnostics), pieces: family(library, 'pieces', piece, diagnostics), cues: family(library, 'cues', cue, diagnostics) }, diagnostics };
+  return { shared: { materials: family(library, 'materials', material, diagnostics), pieces: family(library, 'pieces', piece, diagnostics), cues: family(library, 'cues', cue, diagnostics), conditions: family(library, 'conditions', condition, diagnostics) }, diagnostics };
 }

@@ -1,0 +1,11 @@
+# In a Room that is kept forever health is the traveler's real one: a hurt there is still there in the hall, and when they come back.
+seed 7
+games hub hearth
+ada> enter hearth
+  + health 100/100
+ada> bruise
+  + health 100 → 70
+ada> leave
+  @ ada.health = 70
+ada> enter hearth
+  + health 70/100

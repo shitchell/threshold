@@ -1,0 +1,16 @@
+# A number read from a metric holds no float noise: one hit on three hearts leaves 2 for a rule and for inspect, and three payments of 0.1 are 0.3.
+seed 7
+games hub hearts
+ada> enter hearts
+ada> hit
+  + health 3 → 2
+  @ ada.health = 2
+ada> check
+  + two or more
+ada> pay
+ada> pay
+ada> pay
+  @ ada.score = 0.3
+ada> mend
+  + health 2 → 3
+  @ ada.health = 3

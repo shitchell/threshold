@@ -1,0 +1,15 @@
+# What an item confers is read in the Game's units: on three hearts an apple's 20 of health heals 0.6 of a heart, unasked.
+seed 7
+games hub armoury hearts
+set displayDecimals=1
+ada> enter armoury
+ada> grab apple
+ada> leave
+ada> enter hearts
+ada> hit
+ada> hit
+  + health 2 → 1
+ada> consume apple
+  + health 1 → 1.6
+  @ ada.health = 1.6
+  @ ada.inventory lacks apple-1

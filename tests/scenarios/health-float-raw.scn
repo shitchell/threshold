@@ -1,0 +1,14 @@
+# The counterpart: with metricDecimals at -1 a number is read as the arithmetic left it.
+seed 7
+games hub hearts
+set metricDecimals=-1
+ada> enter hearts
+ada> hit
+  @ ada.health != 2
+  @ ada.health > 1.99
+ada> check
+  + under two
+ada> pay
+ada> pay
+ada> pay
+  @ ada.score != 0.3

@@ -22,7 +22,7 @@ export type Offered = {
 /** The one command a companion is offered. */
 const TAKEOVER: Command = { name: 'takeover', label: 'takeover', slots: [] };
 
-/** The changes each Room holds back, in the order they applied: what a spine sealed, and each open change to a value one of those still hides. */
+/** The changes each Room holds back, in the order they applied: what a spine sealed, each open change to a value one of those still hides, and what an elimination did that one of those brought about. */
 const held = new WeakMap<Room, Recorded[]>();
 /** Each change that is or was held back, with the one traveler who is told it at once: nobody, where there is no such one. */
 const toldTo = new WeakMap<Recorded, string | undefined>();
@@ -48,7 +48,10 @@ function first(room: Room, { data, sealed }: Recorded): string | undefined {
  * that a held change still hides is, by the setting `openChangeUnderSeal`, held with it — told at once to whoever the
  * held changes of that value hide nothing from — or releases the held changes of that one value. A sealed change to
  * such a value is held as that open one is: told at once to the one `sealedToldTo` names only where the held changes
- * of that value hide nothing from them, and otherwise to nobody.
+ * of that value hide nothing from them, and otherwise to nobody. What an elimination does that a held change brought
+ * about — `eliminate` at no health, after the write that took the last of it; what `on.eliminate` adds, after a rule's
+ * own `eliminate` — is, by the setting `eliminationUnderSeal`, told as that change is: held with it, and told at once
+ * to whoever was told that change — or releases that change, with the held changes of the value it moved.
  */
 function take(room: Room, unit: Unit): void {
   if (taken.has(unit)) return;
@@ -58,8 +61,13 @@ function take(room: Room, unit: Unit): void {
   const freed = new Set<Recorded>();
   for (const record of told(unit)) {
     if (record.only !== undefined) continue;
-    const hidden = waiting.filter((each) => !freed.has(each)).filter(same(record));
-    if (record.sealed === undefined) {
+    const still = () => waiting.filter((each) => !freed.has(each));
+    const cause = still().filter((each) => each === record.after);
+    const releases = cause.length > 0 && setting(room.node, 'eliminationUnderSeal') === 'releases';
+    if (releases) for (const each of still()) if (cause.includes(each) || cause.some((one) => same(one)(each))) freed.add(each);
+    const under = releases ? [] : cause;
+    const hidden = [...under, ...still().filter(same(record))];
+    if (record.sealed === undefined && under.length === 0) {
       if (hidden.length === 0) continue;
       if (setting(room.node, 'openChangeUnderSeal') === 'releases') {
         for (const each of hidden) freed.add(each);
@@ -142,7 +150,8 @@ function readBy(room: Room, whose: Traveler | undefined): Room {
  *   then reads the value as it was. What the Room holds is changed at once.
  * - No surface is told, by an event or by its view, a value a seal hides from it, and no event disagrees with the
  *   view: an open change to such a value is held with the seal, or releases it (the setting `openChangeUnderSeal`),
- *   and a sealed change to it is told at once to nobody the seal hides it from.
+ *   and a sealed change to it is told at once to nobody the seal hides it from. An elimination that a held change
+ *   brought about is told as that change is, or releases it (the setting `eliminationUnderSeal`).
  * - A stage is shown the public view and nothing else. A traveler's own surface is shown their view, with the public
  *   view where its setting says so: a text surface always; any other by what it says itself, or else by the setting
  *   `publicView`. One that does not show it is shown the blocks the public view does not hold.

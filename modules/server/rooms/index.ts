@@ -14,7 +14,7 @@ import { dayOf, stockCommands } from '../items/stock';
 import type { Loaded } from '../loader/judge';
 import { nearest } from '../loader/nearest';
 import { worded } from '../loader/table';
-import { made, read, registry, sheet, type Carried, type Sheet, type Value } from '../metrics';
+import { made, read, readAt, registry, sheet, type Carried, type Sheet, type Value } from '../metrics';
 import { node, type Node } from '../node';
 import { seeded } from '../random';
 import type { Traveler } from '../sessions';
@@ -79,7 +79,7 @@ export interface Room {
   things: Map<string, Row>;
   /** What a blow took out of this Room, by id, each as it was: known to what names a target until the things it lay among are laid anew. */
   broken: Map<string, Row>;
-  /** The Game's metrics as the Realm's registry holds them, by the names the Game's rules use. */
+  /** The Game's metrics as the Realm's registry holds them, by the names the Game's rules use, read at the decimals this Room's node gives now (the setting `metricDecimals`). */
   readonly sheet: Sheet;
   /** What each traveler who is here carries from Room to Room, by their name: their values of the metrics that live on the traveler. */
   carried: Carried;
@@ -142,6 +142,10 @@ export class Rooms {
   ticked: (room: Room, unit: Unit) => void = () => {};
   /** Whether a traveler is on a text surface, as whoever knows the surfaces says: the server does. */
   onText: (traveler: Traveler) => boolean = () => false;
+  /** How one who is eliminated where the Game's answer is `leave` is taken back to the hub: the server does it, so that every surface is shown where they now are. */
+  sent: (traveler: Traveler) => void = (traveler) => void this.leave(traveler);
+  /** Whom a unit eliminated where the Game's answer is `leave`, until their Room has run what waits in it. */
+  private readonly leaving: { room: Room; name: string }[] = [];
 
   /** `random` is the Realm's generator: it draws each Room's join code and the seed of each Room's own generator. */
   constructor(
@@ -176,7 +180,14 @@ export class Rooms {
     throw new ConfigError(`no hub: of the Games loaded, ${found}, and the hub is the only Game that is · name the hub's Game with --games as well, or say which it is with the setting hub`);
   }
 
-  /** The sheet of a Game's metrics: made once, when its metrics are declared in the Realm's registry. */
+  /** The Place of a Game in the Realm's tree: the node its Rooms are under, where the Game's settings are read. */
+  private placeOf(game: Loaded): Node {
+    const place = this.places.get(game.id) ?? node({ id: game.id, type: 'game' }, this.realm);
+    this.places.set(game.id, place);
+    return place;
+  }
+
+  /** The sheet of a Game's metrics: made once, when its metrics are declared in the Realm's registry. It holds no setting: a Room reads it at its own node, each time (`readAt`). */
   private sheetOf(game: Loaded): Sheet {
     const made = this.sheets.get(game) ?? sheet(game, this.metrics);
     this.sheets.set(game, made);
@@ -227,7 +238,7 @@ export class Rooms {
    * else would give them.
    */
   private warnings(traveler: Traveler, game: Loaded, room: Room | undefined): Warning[] {
-    const metrics = this.sheetOf(game);
+    const metrics = readAt(this.sheetOf(game), setting(room?.node ?? this.placeOf(game), 'metricDecimals'));
     const carried = new Map([[traveler.name, { ...made(metrics, 'traveler'), ...this.of(traveler).carried.get(traveler.name) }]]);
     const kept = room?.things.get(travelerId(traveler.name)) ?? { id: travelerId(traveler.name), kind: 'traveler', name: traveler.name, values: made(metrics, 'room') };
     const row = read(metrics, carried, kept);
@@ -277,7 +288,9 @@ export class Rooms {
     if (warnings.length > 0 && !confirm) return { kind: 'warned', to, warnings };
     const room = behind.room ?? this.store.transaction((tx) => this.open(behind.game, behind.spines, tx));
     const refusal = this.entry(traveler, room, presence, told, (tx) => this.join(traveler, room, presence, tx));
-    return this.of(traveler) === room ? undefined : refusal;
+    const entered = this.of(traveler) === room;
+    this.depart();
+    return entered ? undefined : refusal;
   }
 
   /**
@@ -379,6 +392,7 @@ export class Rooms {
   private gone(room: Room): void {
     const raised = this.live.has(room.code) ? room.spines.gone(room) : [];
     if (raised.length > 0) for (const unit of tick(room, this.store, raised)) this.ticked(room, this.noted(room, unit));
+    this.depart();
   }
 
   /**
@@ -389,6 +403,15 @@ export class Rooms {
     const room = this.of(traveler);
     const own = this.stock(room, traveler).some((command) => command.name === act.name) ? this.own(room, act.name) : undefined;
     intake(room, { ...act, who: traveler }, this.store, (unit) => ended(this.noted(room, unit)), own?.does, own?.raises, own !== undefined);
+    this.depart();
+  }
+
+  /** Whoever a unit eliminated where the Game's answer is `leave` goes back to the hub, once their Room has run what waited in it. */
+  private depart(): void {
+    for (const { room, name } of this.leaving.splice(0)) {
+      const traveler = [...room.present.keys()].find((each) => each.name === name);
+      if (traveler !== undefined && room !== this.hub) this.sent(traveler);
+    }
   }
 
   /** The Room's own commands for this traveler now: for one who plays, `start` in a lobby that has its minimum, and `rematch` once the Room has resolved. */
@@ -485,6 +508,10 @@ export class Rooms {
    */
   private noted(room: Room, unit: Unit): Unit {
     this.timed(room);
+    const each = (records: Unit['records']): Unit['records'] => records.flatMap((record) => [record, ...each(record.group ?? [])]);
+    for (const { effect, outcome, reason, undone, data } of unit.accepted ? each(unit.records) : []) {
+      if (effect === 'eliminate' && outcome === 'applied' && reason === 'leaves' && undone !== true) this.leaving.push({ room, name: String(data.who) });
+    }
     const raise = (code: string, message: string, hint: string) => {
       const known = this.catalogue.diagnostics.entries().some((entry) => entry.code === code && entry.game === room.game.id && entry.message === message);
       if (!known) this.catalogue.diagnostics.add({ level: 'error', game: room.game.id, code, message, hint });
@@ -537,9 +564,9 @@ export class Rooms {
   private open(game: Loaded, spines: Host, tx: Transaction): Room {
     const code = joinCode(this.random, { has: (drawn) => this.live.has(drawn) || this.catalogue.games.some((each) => each.id.toUpperCase() === drawn) });
     const seed = Math.floor(this.random() * 2 ** 32);
-    const place = this.places.get(game.id) ?? node({ id: game.id, type: 'game' }, this.realm);
+    const place = this.placeOf(game);
     const opened = this.clock.now();
-    this.places.set(game.id, place);
+    const metrics = this.sheetOf(game);
     const room: Room = {
       node: node({ id: code, type: 'room', tags: [game.id] }, place),
       code,
@@ -548,7 +575,9 @@ export class Rooms {
       state: structuredClone(game.def?.state),
       things: new Map(),
       broken: new Map(),
-      sheet: this.sheetOf(game),
+      get sheet() {
+        return readAt(metrics, setting(room.node, 'metricDecimals'));
+      },
       carried: new Map(),
       items: noItems(),
       library: this.catalogue.items,
@@ -569,6 +598,7 @@ export class Rooms {
       time: () => this.clock.now() - opened,
       clocks: clocks(this.clock, (raised) => {
         for (const unit of tick(room, this.store, [raised])) this.ticked(room, this.noted(room, unit));
+        this.depart();
       }),
       allowance: (traveler) => (this.onText(traveler) ? (milliseconds(setting(room.node, 'textAllowance')) ?? 0) : 0),
     };

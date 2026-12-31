@@ -28,6 +28,8 @@ export interface Ground {
   readonly about: { who: string; target: string };
   /** The Game's own cues, by name. */
   readonly cues: Readonly<Record<string, unknown>>;
+  /** The Game's core answers that an effect acts by: what becomes of a traveler who is eliminated. */
+  readonly core: { readonly eliminate: unknown };
 }
 
 /** What one effect is applied on: the ground of its batch, and the rule that returned the effect. */
@@ -47,8 +49,8 @@ export type EffectType = (given: Given, on: Applying) => Omit<Recorded, 'effect'
 
 const spines = new URL('../spines/', import.meta.url);
 
-/** The folders that hold effect types: the contract's effects here, the effects of the stock commands of what a traveler holds, and under each spine the effects that are its own, which only it returns. */
-const folders = [new URL('./effects/', import.meta.url), new URL('../items/effects/', import.meta.url), ...readdirSync(spines).sort().map((spine) => new URL(`${spine}/effects/`, spines)).filter((folder) => existsSync(folder))];
+/** The folders that hold effect types: the contract's effects here, the effects of the stock commands of what a traveler holds, the effects by which a condition's clock runs and ends, and under each spine the effects that are its own, which only it returns. */
+const folders = [new URL('./effects/', import.meta.url), new URL('../items/effects/', import.meta.url), new URL('../conditions/effects/', import.meta.url), ...readdirSync(spines).sort().map((spine) => new URL(`${spine}/effects/`, spines)).filter((folder) => existsSync(folder))];
 
 /** Every effect type, found by its file: adding one adds a file there and edits none. */
 const types = new Map<string, EffectType>();

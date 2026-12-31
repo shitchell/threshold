@@ -1,6 +1,7 @@
 import { asTyped } from '../../shared/commands';
 import { travelerId } from '../../shared/ids';
 import { setting } from '../config';
+import { acts } from '../conditions/policy';
 import type { Action, Answer, Rule } from '../dispatch/action';
 import { context, targets, type About, type Seen } from '../dispatch/context';
 import { filled } from '../dispatch/fill';
@@ -45,12 +46,22 @@ export function usesOf(room: Room, name: string): Use[] {
   });
 }
 
-/** What each conferral of an affordance means now for a traveler: by the running step's `interpret`, else by the Game's, else unasked. */
-function meant(room: Room, name: string, affordance: Affordance): Meant[] {
+/**
+ * What is conferred, in this Game's units: `damage` and `vitality` are amounts of health, written on the shared scale
+ * of 100 and read on the Game's own — with a ceiling of 3, an apple's 20 is 0.6 of a heart; where vitality is `na` they
+ * stay on the shared scale. Anything else is the number as written.
+ */
+export function inUnits(room: Room, confers: Readonly<Record<string, number>>): Record<string, number> {
+  const scale = room.sheet.vital ? room.sheet.ceiling / 100 : 1;
+  return Object.fromEntries(Object.entries(confers).map(([key, amount]) => [key, key === 'damage' || key === 'vitality' ? amount * scale : amount]));
+}
+
+/** What each conferral means now for a traveler: by the running step's `interpret`, else by the Game's, else unasked. */
+function meant(room: Room, name: string, confers: Readonly<Record<string, number>>): Meant[] {
   const now = room.spines.now(room, name);
   const running = (now.interpret ?? {}) as Record<string, Meaning>;
   const whole = (room.game.def?.interpret ?? {}) as Record<string, Meaning>;
-  return Object.entries(affordance.confers).map(([key, amount]) => {
+  return Object.entries(confers).map(([key, amount]) => {
     if (Object.hasOwn(running, key)) return { key, amount, label: `rounds.steps.${now.step}.interpret.${key}`, meaning: running[key] };
     return Object.hasOwn(whole, key) ? { key, amount, label: `interpret.${key}`, meaning: whole[key] } : { key, amount, label: `unasked.${key}`, meaning: undefined };
   });
@@ -65,13 +76,17 @@ function stock(word: string, user: string, { target, amount }: About): unknown[]
 
 /**
  * The unasked meaning of a conferral, the same in every Game (R3): `damage` aimed at a traveler hurts them where the
- * Game's vitality is other than `na` and does nothing where it is; aimed at any other thing it is a blow, which the
- * thing's material decides. `vitality` heals where health applies. Anything else means nothing unasked.
+ * Game's vitality is other than `na` and does nothing where it is; aimed at any other thing that has health it hurts
+ * it, and at one that has none it is a blow, which the thing's material decides. `vitality` heals where health
+ * applies. A conferral named after a condition that acts here afflicts it. Anything else means nothing unasked.
  */
 function unasked(room: Room, key: string, user: string, about: About): unknown[] {
-  const vital = room.game.answers?.vitality.answer !== 'na';
-  if (key === 'damage') return room.things.get(about.target ?? '')?.kind === 'traveler' ? (vital ? stock('hurt', user, about) : []) : stock('strike', user, about);
-  return key === 'vitality' && vital ? stock('heal', user, about) : [];
+  const { vital } = room.sheet;
+  const aimed = room.things.get(about.target ?? '');
+  if (key === 'damage' && aimed?.kind === 'traveler') return vital ? stock('hurt', user, about) : [];
+  if (key === 'damage') return stock(typeof aimed?.values.health === 'number' ? 'hurt' : 'strike', user, about);
+  if (key === 'vitality') return vital ? stock('heal', user, about) : [];
+  return room.shared.conditions.has(key) && acts(room.game, room.node, key) !== undefined ? [{ effect: 'afflict', target: about.target, condition: key }] : [];
 }
 
 /** One conferral's meaning as the lists of effects that answer the use, in order: a stock word as data, a rule as itself, and under `also` the unasked meaning before the rule. */
@@ -84,6 +99,11 @@ function answers(room: Room, { key, label, meaning }: Meant, user: string, about
   return meaning.do === undefined ? [] : [given(meaning.do)];
 }
 
+/** What is conferred on a traveler outside a use — a tick of a condition they hold — as the lists of effects that answer it: each conferral by its meaning here, as an item's is. */
+export function conferring(room: Room, name: string, confers: Readonly<Record<string, number>>, about: (amount: number) => About): Answer[] {
+  return meant(room, name, confers).flatMap((each) => answers(room, each, name, about(each.amount)));
+}
+
 /**
  * The legal targets of a use: those the first of its meanings that names its own gives — the things of that id or
  * kind, or the list its function gives — and otherwise, for a verb that takes an aim, every thing here; its user is
@@ -92,7 +112,7 @@ function answers(room: Room, { key, label, meaning }: Meant, user: string, about
 export function aim(room: Room, read: Seen, traveler: Traveler, { instance, affordance }: Use): { id: string; name: string }[] | undefined {
   const who = travelerId(traveler.name);
   const c = context(room, read, { who, item: instance.id });
-  const own = meant(room, traveler.name, affordance).flatMap(({ meaning }) => (typeof meaning === 'object' && meaning.target !== undefined ? [meaning.target] : []))[0];
+  const own = meant(room, traveler.name, affordance.confers).flatMap(({ meaning }) => (typeof meaning === 'object' && meaning.target !== undefined ? [meaning.target] : []))[0];
   if (own !== undefined) return targets(own, c);
   if (verbs.get(affordance.verb)?.aimed !== true) return undefined;
   const self = setting(room.node, 'aimAtSelf');
@@ -133,7 +153,7 @@ export function chain(room: Room, traveler: Traveler, use: Use, sent: string | u
   const lists: Answer[] = [];
   const marks: string[] = [];
   let spent = false;
-  for (const each of meant(room, traveler.name, affordance)) {
+  for (const each of meant(room, traveler.name, inUnits(room, affordance.confers))) {
     const once = typeof each.meaning === 'object' ? each.meaning.once : undefined;
     const mark = once === undefined ? undefined : `use ${each.label} ${scope[once]} ${traveler.name}`;
     if (mark !== undefined && room.once.has(mark)) {

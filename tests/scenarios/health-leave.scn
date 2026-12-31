@@ -1,0 +1,21 @@
+# Where a Game answers eliminate with leave, whoever loses their last heart is back in the hub; a heal before that keeps them in.
+seed 7
+games hub hearts
+ada> enter hearts
+ada> hit
+ada> hit
+ada> rally
+  + health 1 → 3
+ada> hit
+ada> hit
+ada> hit
+  + health 1 → 0
+  + You are out
+  + ada falls                       # on.eliminate adds to the core answer
+  cannot hit
+  can enter hearts
+bo> enter hearts
+bo> forfeit                         # a rule's own eliminate is the moment too
+  + You are out
+  + bo falls
+  can enter hearts

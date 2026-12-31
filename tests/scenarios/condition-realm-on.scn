@@ -1,0 +1,25 @@
+# The Realm switches poisoned on: it ticks once a round in a Game that does not list it, and a Game that says false still refuses it.
+seed 7
+games hub sickbay refuser trivia-hearts
+set conditions.poisoned=on
+set displayDecimals=2
+ada> enter sickbay
+ada> sip
+ada> leave
+ada> enter refuser
+  + poisoned · dormant here
+ada> pace
+  @ ada.health = 100
+ada> leave
+ada> enter trivia-hearts
+bo> enter {ada.room}
+ada> start
+  + health 3 → 2.85
+  @ ada.health = 2.85
+ada> guess B
+  @ ada.health = 2.85
+bo> guess B
+advance 5s
+ada> look
+  + ROUND 2 of 5
+  @ ada.health = 2.7

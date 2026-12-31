@@ -151,12 +151,13 @@ function run(room: Room, store: Store, world: Raised[]): Unit[] {
   return ended;
 }
 
-/** The records of a batch as its unit keeps them: where a spine raised the action sealed, each says whom the action is about. */
+/** The records of a batch as its unit keeps them: where a spine raised the action sealed, each says whom the action is about; where an effect of the unit raised it by putting someone out, each says which effect. */
 function marked(action: Action, records: Recorded[]): Recorded[] {
   const { who } = action.about;
-  if (action.raised.sealed !== true || who === undefined) return records;
-  const seal = (record: Recorded): Recorded => ({ ...record, sealed: travelerOf(who) ?? who, ...(record.group === undefined ? {} : { group: record.group.map(seal) }) });
-  return records.map(seal);
+  const marks = { ...(action.raised.sealed === true && who !== undefined ? { sealed: travelerOf(who) ?? who } : {}), ...(action.after === undefined ? {} : { after: action.after }) };
+  if (Object.keys(marks).length === 0) return records;
+  const mark = (record: Recorded): Recorded => ({ ...record, ...marks, ...(record.group === undefined ? {} : { group: record.group.map(mark) }) });
+  return records.map(mark);
 }
 
 /**
@@ -192,9 +193,9 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
     const runs: Run[] = parts.map((part) => ({ part, records: [], impure: [], ran: 0, shown: 0, releases: false }));
     const queue: { action: Queued; own: Run }[] = [];
     const unjoins: (() => void)[] = [];
-    const follow = (own: Run, cause: Action, ended: Recorded[]) => {
+    const follow = (own: Run, cause: Action, ended: Recorded[], act = false) => {
       const waiting = queue.map(({ action }) => action);
-      queue.push(...followOns(room, cause, ended, own.records, waiting).map((action) => ({ action, own })));
+      queue.push(...followOns(room, cause, ended, own.records, waiting, act).map((action) => ({ action, own })));
     };
 
     for (const own of runs) {
@@ -211,7 +212,8 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
       for (const action of gated.actions) {
         const ended = batch(room, action, { seen: reads(), twice });
         own.ran += 1;
-        own.records.push(...marked(action, ended.records));
+        const kept = marked(action, ended.records);
+        own.records.push(...kept);
         own.impure.push(...ended.impure);
         if (ended.refusal !== undefined) {
           own.refusal = ended.refusal;
@@ -224,7 +226,7 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
           break;
         }
         own.releases ||= action.raised.releases === true;
-        follow(own, action, ended.records);
+        follow(own, action, kept, own.part.entry === undefined && own.part.ended !== undefined);
       }
     }
 
@@ -247,9 +249,10 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
       own.ran += 1;
       own.impure.push(...ended.impure);
       if (ended.refusal === undefined) {
-        own.records.push(...marked(action, ended.records));
+        const kept = marked(action, ended.records);
+        own.records.push(...kept);
         own.releases ||= action.raised.releases === true;
-        follow(own, action, ended.records);
+        follow(own, action, kept);
       } else own.records.push(...alone(ended, action));
     }
 

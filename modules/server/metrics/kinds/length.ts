@@ -1,4 +1,4 @@
-import { clamped, rangeFault, type At, type Kind, type Opts, type Refused } from '../kind';
+import { clamped, exact, rangeFault, type At, type Kind, type Opts, type Refused } from '../kind';
 
 /** `length`: a length, stored in metres and shown to each viewer through the units layer; the built-in `height` is the one there is. */
 const length = {
@@ -9,8 +9,8 @@ const length = {
   },
   add: (stored: number, by: number, at: At): number => clamped(stored + by, at.range),
   set: (value: unknown, at: At): number | Refused => (typeof value === 'number' && Number.isFinite(value) ? clamped(value, at.range) : { failed: 'wrong-type' }),
-  read: (stored: number): number => stored,
-  shown: (stored: number) => ({ value: stored, unit: 'length' as const }),
+  read: (stored: number, at: At): number => exact(stored, at.decimals),
+  shown: (stored: number, at: At) => ({ value: exact(stored, at.decimals), unit: 'length' as const }),
 } satisfies Kind;
 
 export default length;

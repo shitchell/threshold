@@ -1,3 +1,5 @@
+import { travelerId } from '../../shared/ids';
+import { due as ticking } from '../conditions';
 import type { Room } from '../rooms';
 import { ofIds, ofSpine, type Action } from './action';
 import { used } from './batch';
@@ -55,16 +57,43 @@ function resolving(room: Room): Action[] {
 }
 
 /**
- * What a batch that committed queues, in order: each `raise` of its list; each `use` of it, to be judged as its turn comes; each trigger whose test it made true; the
+ * Health at most zero raises `eliminate` (ARCHITECTURE.md 4.8), about each thing a write of this list brought there: a
+ * traveler where health matters in the Game, a thing that has health of its own. The action's own effect puts them out, as the Game's answer says, and `on.eliminate` adds to it.
+ * The action keeps which write raised it: what a seal holds back of that write, `surfaces` holds back of this.
+ */
+function fallen(room: Room, done: Recorded[]): Action[] {
+  return done.flatMap((write) => {
+    const { effect, data, about } = write;
+    const health = effect === 'hurt' || ((effect === 'add' || effect === 'set') && data.metric === 'health' && room.sheet.vital);
+    if (!health || typeof data.to !== 'number' || data.to > 0 || (typeof data.from === 'number' && data.from <= 0)) return [];
+    const id = about?.who ?? travelerId(String(data.who));
+    if (!room.things.has(id)) return [];
+    const action = ofIds(room, 'eliminate', { who: id });
+    return [{ ...action, after: write, answers: [{ label: 'core.eliminate', effects: [{ effect: 'eliminate', target: id }] }, ...action.answers] }];
+  });
+}
+
+/** An `eliminate` that a rule returned is the moment as well: where the Game's `on.eliminate` answers it, that is raised about whom it put out, and keeps which effect raised it. */
+function putOut(room: Room, done: Recorded[]): Action[] {
+  return done.flatMap((put) => {
+    if (put.effect !== 'eliminate' || put.rule === 'core.eliminate') return [];
+    const action = ofIds(room, 'eliminate', { who: put.about?.who });
+    return action.answers.length === 0 ? [] : [{ ...action, after: put }];
+  });
+}
+
+/**
+ * What a batch that committed queues, in order: each `raise` of its list; each `use` of it, to be judged as its turn comes; each trigger whose test it made true; `eliminate` about each thing whose health it brought to none; what the conditions that act here do about it — a tick, where `act` says the batch was a traveler's own act or it began a round, or their end; the
  * spine's reactions; and the Room's own end, unless that waits in the queue already.
  */
-export function followOns(room: Room, cause: Action, ended: Recorded[], log: Recorded[], queue: readonly Queued[]): Queued[] {
+export function followOns(room: Room, cause: Action, ended: Recorded[], log: Recorded[], queue: readonly Queued[], act = false): Queued[] {
   const done = applied(ended);
   const raises = done.filter(({ effect }) => effect === 'raise').map(({ data, about }) => ofIds(room, String(data.action), { amount: data.amount, ...about }));
   const uses = done.filter(({ effect }) => effect === 'use').map(({ data }): Queued => ({ use: { who: String(data.who), item: String(data.item), ...(typeof data.verb === 'string' ? { verb: data.verb } : {}) } }));
   const triggers = triggered(room, log, 'became-true');
   const reactions = room.spines.after(room, { action: cause.raised, applied: done.map(({ effect, data }) => ({ ...data, effect })) }).map((raised) => ofSpine(room, raised));
-  return [...raises, ...uses, ...triggers, ...reactions, ...(queue.some((each) => 'ends' in each && each.ends) ? [] : resolving(room))];
+  const conditions = ticking(room, cause, done, act && !cause.answers.some(({ label }) => label.startsWith('stock.')));
+  return [...raises, ...uses, ...triggers, ...fallen(room, done), ...putOut(room, done), ...conditions, ...reactions, ...(queue.some((each) => 'ends' in each && each.ends) ? [] : resolving(room))];
 }
 
 /**

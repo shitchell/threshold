@@ -1,0 +1,23 @@
+# Poisoned acts where a Game honours it: one tick for each act of its holder, a hurt in the Game's units, until the action the Game names ends it.
+seed 7
+games hub sickbay
+set displayDecimals=1
+ada> enter sickbay
+ada> sip
+  + You are poisoned
+  + poisoned · 5 ticks left
+  @ ada.health = 10
+ada> pace
+  + health 10 → 9.5
+  + poisoned · 4 ticks left
+ada> pace
+  + health 9.5 → 9
+  @ ada.health = 9
+bo> enter {ada.room}
+bo> pace                            # another's act is no tick of ada's
+  @ ada.health = 9
+ada> rest                           # endsOn: the act that ends it is no tick
+  + no longer poisoned
+  @ ada.health = 9
+ada> pace
+  @ ada.health = 9
