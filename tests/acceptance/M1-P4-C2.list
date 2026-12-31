@@ -49,3 +49,17 @@ example: `threshold run tests/scenarios/rounds-named-as-cards.scn; echo $?` → 
   modules/shared/commands/both.test.ts > a traveler in a slot, as they are printed > is shown by their mark and name where two options are called the same, never by the id of their thing: in the list, and among the candidates of a word that could be either
   modules/shared/commands/both.test.ts > a traveler in a slot, as they are printed > is the nearest word by their name, never by the id of their thing
   modules/text/send.test.ts > a typed line against the command list a surface was sent > sends a marked word that names none of the targets listed as the id its mark names, for the server to say what is there
+
+# The lines of M1-P4-C2c: what round 1 found — the breaker's two failing files, which are tests now and stay as they were written, and the two mediums of the review.
+
+(e) a word typed with `@` that names none of a slot's targets — at a door of the hub, at a poll's cards — is refused, costs nothing, and is printed as it was typed: neither the reply nor the log holds the id of the thing a traveler is (the breaker's first file; the review's second medium)
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-P4-C2.a-mark-prints-no-id.scn
+  modules/server/spines/rounds/cards.test.ts > a word typed with @, the mark of a traveler, where a card is picked > names no card, and what is printed of it — the refusal, and the line of the log — is the word as it was typed: the id of the thing a traveler is, is in no line
+
+(f) a word that names both a traveler and a thing, typed for a command the list holds as hidden, is refused by default as it is in a listed command: the line says how to type each, and nothing is sent (the breaker's second file)
+  tests/break/M1-P4-C2.both-in-a-hidden-command.test.ts > a word that names both a traveler and a thing, typed for a command the list holds as hidden > is refused by default there too, and the line says how to type each — not that there is no such command
+  tests/break/M1-P4-C2.both-in-a-hidden-command.test.ts > a word that names both a traveler and a thing, typed for a command the list holds as hidden > is sent where the word is typed apart or the setting says which is meant: a hidden command is a command
+
+(g) a line said to a thing that is no traveler is said to nobody — not to the traveler who is called as that thing is named (the review's first medium)
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-said-to-a-card.scn
+  modules/server/dispatch/not-here.test.ts > a line said to a thing that is in the Room and is no traveler > is not applicable, and is for nobody — the traveler who is called as that thing is named is not told it

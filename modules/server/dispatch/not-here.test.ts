@@ -46,3 +46,20 @@ describe('an effect on the thing of a traveler who is not in the Room', () => {
     expect(remove({ effect: 'remove', thing: 'dust' }, empty).data.thing).toBe('dust');
   });
 });
+
+describe('a line said to a thing that is in the Room and is no traveler', () => {
+  it('is not applicable, and is for nobody — the traveler who is called as that thing is named is not told it', () => {
+    const beside = { ...empty, thing: () => ({ id: 'A', kind: 'card', name: 'Bee' }) } as unknown as Applying;
+
+    const record = say({ effect: 'say', text: 'psst', to: 'A' }, beside);
+
+    expect(record).toMatchObject({ outcome: 'not-applicable', reason: 'not-a-traveler', data: { to: 'Bee' } });
+    expect(record).not.toHaveProperty('only');
+  });
+
+  it('is said to a traveler who is there, and to them alone', () => {
+    const beside = { ...empty, thing: () => ({ id: bo, kind: 'traveler', name: 'bo' }) } as unknown as Applying;
+
+    expect(say({ effect: 'say', text: 'psst', to: bo }, beside)).toMatchObject({ outcome: 'applied', data: { text: 'psst' }, only: 'bo' });
+  });
+});

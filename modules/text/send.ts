@@ -18,15 +18,16 @@ const messages: Record<string, (seq: number, act: Act) => ClientMessage> = {
 
 /**
  * A typed line against the command list a surface was sent. A line that is one of the hidden commands is still sent:
- * why it is refused is the server's to say. So is a word that names none of the targets a command lists, as it was
- * typed — a marked one as the id its mark names: what else is there, and why it cannot be reached, is the server's to
- * say too.
+ * why it is refused is the server's to say. One word of such a line is refused here, as it is in a listed command: a
+ * word that names both a traveler and a thing, where the list says neither is meant — the reply says how to type
+ * each. A word that names none of the targets a command lists is sent too, as it was typed — a marked one as the id
+ * its mark names: what else is there, and why it cannot be reached, is the server's to say.
  */
 export function matched(line: string, { commands, hidden = [], wordNamingBoth }: Pick<Extract<ServerMessage, { type: 'commands' }>, 'commands' | 'hidden' | 'wordNamingBoth'>): Match {
   const listed = match(line, commands, wordNamingBoth);
   if ('refusal' in listed && listed.refusal.kind === 'unknown' && listed.refusal.expected === 'command') {
     const unlisted = match(line, hidden, wordNamingBoth);
-    if ('act' in unlisted) return unlisted;
+    if ('act' in unlisted || unlisted.refusal.kind === 'both') return unlisted;
   }
   if (!('refusal' in listed) || listed.refusal.kind !== 'unknown' || listed.refusal.expected !== 'target') return listed;
   const typed = match(

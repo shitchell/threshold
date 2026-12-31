@@ -67,6 +67,12 @@ function unmarked(word: string): string {
   return word.startsWith(marks.traveler) ? travelerId(rest) : word.startsWith(marks.thing) ? rest : word;
 }
 
+/** An id a slot was sent, as the word that types it — what a reply and the log print of one that names nothing there: the id of the thing a traveler is by the traveler's mark and their name, and any other as it is. That id is never printed. */
+export function asTyped(id: string): string {
+  const name = travelerOf(id);
+  return name === undefined ? id : `${marks.traveler}${name}`;
+}
+
 /** Those of the options a phrase names outright, by the strongest way that names any. */
 function outrightly(options: Option[], phrase: string): Option[] {
   for (const way of outright) {

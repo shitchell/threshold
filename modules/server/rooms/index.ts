@@ -1,4 +1,4 @@
-import type { Act, Both, Command } from '../../shared/commands';
+import { asTyped, type Act, type Both, type Command } from '../../shared/commands';
 import type { Card, Warning } from '../../shared/wire/messages/card';
 import { joinCode, travelerId } from '../../shared/ids';
 import type { Catalogue } from '../boot';
@@ -194,7 +194,7 @@ export class Rooms {
     if (live !== undefined) return { game: live.game, spines: live.spines, room: live };
     const doors = this.doors();
     const game = doors.find((each) => each.id === to);
-    if (game === undefined) return { kind: 'no-such-door', word: to, nearest: nearest(to, doors.map((each) => each.id)) };
+    if (game === undefined) return { kind: 'no-such-door', word: asTyped(to), nearest: nearest(to, doors.map((each) => each.id)) };
     if (!game.accepted) return { kind: 'sealed', game: game.id, code: game.code };
     const spines = this.catalogue.hosts.get(game.id);
     if (spines === undefined) return { kind: 'not-built' };

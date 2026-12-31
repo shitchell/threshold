@@ -33,6 +33,24 @@ describe('a card and a traveler are never one thing of a Room', () => {
   });
 });
 
+describe('a word typed with @, the mark of a traveler, where a card is picked', () => {
+  it('names no card, and what is printed of it — the refusal, and the line of the log — is the word as it was typed: the id of the thing a traveler is, is in no line', async () => {
+    const { threshold } = world({ games: ['hub', 'trivia'] });
+    const as = (who: string) => (typed: string) => threshold('do', '--as', who, typed);
+    const code = / lobby ([A-Z]{4}) /.exec((await as('A')('enter trivia')).lines.join('\n'))?.[1] ?? '';
+    await as('B')(`enter ${code}`);
+    await as('A')('start');
+
+    const refused = await as('B')('guess @B');
+    const log = (await threshold('inspect', 'log', code, '--failed')).lines.join('\n');
+
+    expect(refused.code).toBe(1);
+    expect(refused.lines.join('\n')).toContain('card @B');
+    expect(log).toContain('pick B @B');
+    expect(`${refused.lines.join('\n')}${log}`).not.toContain('\u001f');
+  });
+});
+
 describe('a table of `on`, where the thing an action happened to is a card', () => {
   it('is read by the id of the card, its letter, and then by its kind — beside a traveler called as a card is lettered', async () => {
     const { threshold } = world({ games: ['hub'], fixtures: await loaded('round-cards') });
