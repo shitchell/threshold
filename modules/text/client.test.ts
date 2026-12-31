@@ -216,7 +216,7 @@ describe('threshold usage', () => {
     const reply = await threshold('usage');
     expect(reply.code).toBe(0);
     expect(reply.lines).toHaveLength(1);
-    expect(reply.lines[0]).toBe('used: do×3 (1 refused) · look×1 · median 2 lines');
+    expect(reply.lines[0]).toBe('used: do×3 (1 refused) · look×1 · median 2.5 lines');
   });
 
   it('says none in a home where nothing was called', async () => {

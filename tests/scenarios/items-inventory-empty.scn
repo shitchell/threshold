@@ -1,9 +1,11 @@
-# The counterpart of items-inventory.scn: bo took nothing, and is shown no apple in the armoury, in the hall or in a second Game, while ada holds one beside him.
+# The counterpart of items-inventory.scn: bo took nothing, and is shown an inventory of nothing and no apple in the armoury, in the hall or in a second Game, while ada holds one beside him.
 seed 7
 games hub armoury poke
 ada> enter armoury
 ada> grab apple
 bo> enter {ada.room}
+  + inventory: nothing              # the block of his first view: he has not asked
+  - apple-1
 bo> inventory
   + inventory: nothing
   - apple-1

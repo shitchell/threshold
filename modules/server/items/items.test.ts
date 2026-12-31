@@ -58,7 +58,7 @@ const laid = (): Items => {
   mint(items, new Map(), definitions, { apple: { item: 'apple' }, lantern: { item: 'lantern' }, pistol: { item: 'pistol' }, spot: {}, ghost: { item: 'no-such-item' } });
   return items;
 };
-const moves = (given: Partial<Parameters<typeof mover>[0]> = {}) => mover({ definitions, capacity: 4, cap: 0, game: 'armoury', day: 0, acquires: true, ...given });
+const moves = (given: Partial<Parameters<typeof mover>[0]> = {}) => mover({ definitions, capacity: 4, cap: 0, givesCount: true, game: 'armoury', day: 0, acquires: true, ...given });
 const where = (items: Items) => Object.fromEntries([...items.instances.values()].map(({ id, in: container }) => [id, container]));
 
 describe('every instance is in exactly one container, and moving is the only way it changes hands', () => {
@@ -118,6 +118,7 @@ describe('every instance is in exactly one container, and moving is the only way
 
   it("at the cap a take out of the stock fails and the item stays; the cap is each traveler's, each Game's and each day's, and what was dropped is no stock", () => {
     const items = laid();
+    mint(items, new Map([['apple', 1]]), definitions, { second: { item: 'apple' }, third: { item: 'apple' } });
     const capped = (given = {}) => moves({ cap: 1, capacity: 40, ...given });
     capped().take(items, 'ada', 'apple-1');
     expect(capped().take(items, 'ada', 'lantern-1')).toMatchObject({ outcome: 'failed', reason: 'mint-cap' });
@@ -126,9 +127,35 @@ describe('every instance is in exactly one container, and moving is the only way
     expect(capped().take(items, 'ada', 'apple-1').outcome).toBe('applied');
     expect(capped().take(items, 'bo', 'lantern-1').outcome).toBe('applied');
     expect(capped({ game: 'cellar' }).take(items, 'ada', 'pistol-1').outcome).toBe('applied');
-    capped().drop(items, 'bo', undefined, undefined);
+    expect(capped().take(items, 'ada', 'apple-2')).toMatchObject({ outcome: 'failed', reason: 'mint-cap' });
+    expect(capped({ day: 1 }).take(items, 'ada', 'apple-2').outcome).toBe('applied');
+    expect(capped({ day: 1 }).take(items, 'ada', 'apple-3')).toMatchObject({ outcome: 'failed', reason: 'mint-cap' });
+    expect(where(items)).toMatchObject({ 'apple-2': inventoryOf('ada'), 'apple-3': WORLD });
+  });
+
+  it('a give out of the stock counts against the cap of whoever it is given to: at the cap it fails and the item stays, in no mailbox; what was dropped is no stock', () => {
+    const items = laid();
+    const capped = (given = {}) => moves({ cap: 1, capacity: 40, ...given });
+    expect(capped().give(items, 'ada', 'apple-1')).toMatchObject({ outcome: 'applied', reason: 'given' });
+    expect(capped().give(items, 'ada', 'lantern-1')).toMatchObject({ outcome: 'failed', reason: 'mint-cap', data: { to: 'ada', item: 'lantern-1', cap: 1 } });
+    expect(capped().take(items, 'ada', 'lantern-1')).toMatchObject({ outcome: 'failed', reason: 'mint-cap' });
     expect(where(items)['lantern-1']).toBe(WORLD);
-    expect(capped({ day: 1 }).take(items, 'bo', 'lantern-1').outcome).toBe('applied');
+    expect(capped({ capacity: 0 }).give(items, 'bo', 'lantern-1')).toMatchObject({ outcome: 'applied', reason: 'mailed' });
+    expect(capped({ capacity: 0 }).give(items, 'bo', 'pistol-1')).toMatchObject({ outcome: 'failed', reason: 'mint-cap' });
+    expect(where(items)).toEqual({ 'apple-1': inventoryOf('ada'), 'lantern-1': mailboxOf('bo'), 'pistol-1': WORLD });
+    capped().drop(items, 'ada', 'apple-1', undefined);
+    expect(capped().give(items, 'ada', 'apple-1')).toMatchObject({ outcome: 'applied', reason: 'given' });
+    expect(capped({ day: 1 }).give(items, 'ada', 'pistol-1')).toMatchObject({ outcome: 'applied', reason: 'given' });
+  });
+
+  it('where only a take counts, a give is under no cap and adds nothing to the count', () => {
+    const items = laid();
+    const taken = moves({ cap: 1, capacity: 40, givesCount: false });
+    expect(taken.give(items, 'ada', 'apple-1')).toMatchObject({ outcome: 'applied', reason: 'given' });
+    expect(taken.take(items, 'ada', 'lantern-1').outcome).toBe('applied');
+    expect(taken.take(items, 'ada', 'pistol-1')).toMatchObject({ outcome: 'failed', reason: 'mint-cap' });
+    expect(taken.give(items, 'ada', 'pistol-1')).toMatchObject({ outcome: 'applied', reason: 'given' });
+    expect(items.taken.get('ada')).toEqual({ armoury: { day: 0, count: 1 } });
   });
 
   it('a move fails where the one it is taken from does not hold it, or the one it goes to is no container; and otherwise it is in the other', () => {
@@ -155,7 +182,7 @@ describe('every instance is in exactly one container, and moving is the only way
     expect(where(items)).toMatchObject({ 'apple-1': insideOf('bag-1'), 'apple-2': inventoryOf('ada'), 'bag-1': inventoryOf('ada'), 'pistol-1': inventoryOf('ada') });
   });
 
-  it('what a traveler holds goes with them to another Room — inventory, mailbox, what a bag of theirs holds, and their count of takes — and nothing else does', () => {
+  it('what a traveler holds goes with them to another Room — inventory, mailbox, what a bag of theirs holds, and the count of what they had out of the stock, taken or given — and nothing else does', () => {
     const from = laid();
     const to = noItems();
     mint(from, new Map(), definitions, { bag: { item: 'bag' } });
@@ -167,7 +194,7 @@ describe('every instance is in exactly one container, and moving is the only way
     carry(from, to, 'ada');
     expect(where(to)).toEqual({ 'apple-1': insideOf('bag-1'), 'pistol-1': mailboxOf('ada'), 'bag-1': inventoryOf('ada') });
     expect(where(from)).toEqual({ 'lantern-1': WORLD });
-    expect(to.taken.get('ada')).toEqual({ armoury: { day: 0, count: 2 } });
+    expect(to.taken.get('ada')).toEqual({ armoury: { day: 0, count: 3 } });
     expect(from.taken.size).toBe(0);
   });
 });

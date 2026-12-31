@@ -7,6 +7,7 @@ ada> enter armoury
   can grab apple
 ada> grab apple
   + apple-1
+  + inventory: apple (apple-1)      # the block of her view, as it changed: a take's own line reads "You take"
   cannot grab apple                 # it lies there no longer
   can grab lantern
 ada> inventory

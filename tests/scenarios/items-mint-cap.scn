@@ -1,4 +1,4 @@
-# The Realm caps what one traveler takes out of one Game's stock in a day (ARCH 4.8, R4): at the cap the take is refused and the item stays.
+# The Realm caps what one traveler takes out of one Game's stock in a day (ARCH 4.8, R4): at the cap the take is refused and the item stays, and so is a give of what is still the Room's stock.
 seed 7
 games hub armoury
 set mintPerTravelerPerDay=1
@@ -8,6 +8,10 @@ ada> grab apple
 ada! grab lantern
   @ room.world has lantern-1
   @ ada.inventory lacks lantern-1
+ada! issue lantern                  # the Room's give of its stock counts against her cap as her take does
+  @ room.world has lantern-1
+  @ ada.inventory lacks lantern-1
+  @ ada.mailbox lacks lantern-1
 bo> enter {ada.room}
 bo> grab lantern                    # the cap is each traveler's own
   @ bo.inventory has lantern-1

@@ -19,6 +19,7 @@ export function moverOf(room: Room): Mover {
     definitions: room.library,
     capacity: litres(setting(room.node, 'inventoryCapacity')) ?? 0,
     cap: setting(room.node, 'mintPerTravelerPerDay'),
+    givesCount: setting(room.node, 'mintCapCounts') === 'take-and-give',
     game: room.game.id,
     day: room.day(),
     acquires: room.game.answers?.acquire.answer === 'inventory',
@@ -43,8 +44,7 @@ export function stockAction(room: Room, input: Input): Action | undefined {
   return { name: input.name, about: { who: travelerId(who) }, raised: { name: input.name, who: input.who }, answers: [{ label: `stock.${input.name}`, effects: [effect] }] };
 }
 
-/** The inventory block of a traveler's view: what they carry, wherever they are. One who carries nothing has none. */
-export function inventoryBlock(room: Room, name: string): Block[] {
-  const items = heldIn(room.items, inventoryOf(name)).map((each) => shown(room.library, each));
-  return items.length === 0 ? [] : [{ kind: 'inventory', items }];
+/** The inventory block of a traveler's view: what they carry, wherever they are. It is there always, and one who carries nothing has it with no item. */
+export function inventoryBlock(room: Room, name: string): Block {
+  return { kind: 'inventory', items: heldIn(room.items, inventoryOf(name)).map((each) => shown(room.library, each)) };
 }

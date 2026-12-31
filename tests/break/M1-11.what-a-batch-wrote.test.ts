@@ -46,8 +46,8 @@ describe('a batch that is refused, and a group that is undone, leave nothing beh
     expect(refused.code).toBe(1);
     expect(refused.lines.join('\n')).toContain('Sealed.');
     expect(moved(refused)).toEqual([]);
-    expect(status(ada, 'here:')).toEqual(['coins 1', 'armed false']);
-    expect(status(bo, 'here:')).toEqual(['coins 1', 'armed false']);
+    expect(status(ada, 'here:')).toEqual(['coins 1', 'armed false', 'inventory: nothing']);
+    expect(status(bo, 'here:')).toEqual(['coins 1', 'armed false', 'inventory: nothing']);
     expect(commands(ada)).not.toContain('through');
 
     expect(applied.code).toBe(0);

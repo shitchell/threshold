@@ -100,6 +100,8 @@ export interface Rules {
   capacity: number;
   /** How many one traveler may take out of this Game's stock in a day; 0 is no cap. */
   cap: number;
+  /** Whether an item of the stock that the Room gives counts against the cap of whoever it is given to, as one they take does. */
+  givesCount: boolean;
   /** The id of the Room's Game: whose stock a take counts against. */
   game: string;
   /** The day it is, counted on the server's clock. */
@@ -117,7 +119,7 @@ const failed = ended('failed');
  * The one place an item changes hands. Each move puts one instance into one other container, on the copy of the
  * Room's items that it is given; where it cannot, nothing has changed.
  */
-export function mover({ definitions, capacity, cap, game, day, acquires }: Rules) {
+export function mover({ definitions, capacity, cap, givesCount, game, day, acquires }: Rules) {
   const definition = (instance: Instance) => definitions.get(instance.type);
   const volume = (instance: Instance) => definition(instance)?.volume ?? 0;
   const named = (instance: Instance) => ({ item: instance.id, name: definition(instance)?.name ?? instance.type });
@@ -139,6 +141,16 @@ export function mover({ definitions, capacity, cap, game, day, acquires }: Rules
     return takes.capacity !== undefined && used + volume(instance) > takes.capacity + 1e-9 ? 'does-not-fit' : undefined;
   };
 
+  /** How many a traveler has had out of this Game's stock today. */
+  const had = (items: Items, who: string): number => {
+    const before = items.taken.get(who)?.[game];
+    return before?.day === day ? before.count : 0;
+  };
+  const atCap = (items: Items, who: string): boolean => cap > 0 && had(items, who) >= cap;
+  const count = (items: Items, who: string): void => {
+    items.taken.set(who, { ...items.taken.get(who), [game]: { day, count: had(items, who) + 1 } });
+  };
+
   const put = (instance: Instance, container: string, at?: string): void => {
     instance.in = container;
     delete instance.stock;
@@ -155,24 +167,25 @@ export function mover({ definitions, capacity, cap, game, day, acquires }: Rules
       const instance = items.instances.get(id);
       if (instance === undefined || rootOf(items, instance) !== WORLD) return passed('not-lying-here', { who, item: called(id) });
       if (!acquires) return passed('acquire-na', { who, ...named(instance) });
-      const before = items.taken.get(who)?.[game];
-      const count = before?.day === day ? before.count : 0;
-      if (instance.stock === true && cap > 0 && count >= cap) return failed('mint-cap', { who, ...named(instance), cap });
+      if (instance.stock === true && atCap(items, who)) return failed('mint-cap', { who, ...named(instance), cap });
       const why = refusal(items, inventoryOf(who), instance);
       if (why !== undefined) return failed(why, { who, ...named(instance) });
-      if (instance.stock === true) items.taken.set(who, { ...items.taken.get(who), [game]: { day, count: count + 1 } });
+      if (instance.stock === true) count(items, who);
       put(instance, inventoryOf(who));
       return applied('taken', { who, ...named(instance) });
     },
 
-    /** The one real item goes to a traveler: into their inventory, or where it does not fit into their mailbox, where it waits. One that another traveler holds is not the Room's to give. */
+    /** The one real item goes to a traveler: into their inventory, or where it does not fit into their mailbox, where it waits. One that another traveler holds is not the Room's to give; and where a give counts, one of the stock stays when they are at the cap. */
     give(items: Items, to: string, id: string): Moved {
       const instance = items.instances.get(id);
       if (instance === undefined) return passed('no-such-item', { to, item: called(id) });
       const root = rootOf(items, instance);
       if (root === inventoryOf(to) || root === mailboxOf(to)) return passed('already-theirs', { to, ...named(instance) });
       if (root !== WORLD) return failed('held-by-another', { to, ...named(instance) });
+      const counted = givesCount && instance.stock === true;
+      if (counted && atCap(items, to)) return failed('mint-cap', { to, ...named(instance), cap });
       const fits = refusal(items, inventoryOf(to), instance) === undefined;
+      if (counted) count(items, to);
       put(instance, fits ? inventoryOf(to) : mailboxOf(to));
       return applied(fits ? 'given' : 'mailed', { to, ...named(instance) });
     },

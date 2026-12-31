@@ -3,12 +3,11 @@ seed 7
 games hub circle wide
 ada> enter circle
   @ room.status = lobby
-bo! enter circle                    # the second of two brings the lobby to its maximum, and `start` raises itself for ever
+rex! enter circle                   # the second of two brings the lobby to its maximum, and `start` raises itself for ever
   + all of it was undone
-  @ room.game = hub                 # bo is in the hub, as he was
+  @ room.game = hub                 # rex is in the hub, as he was
 ada> look
-  - · bo                            # he is not among those here
-  - : bo                            # nor the first of them, nor watching
+  - rex
   cannot start
   @ room.status = lobby             # and play has not begun
   @ room.rev = 2

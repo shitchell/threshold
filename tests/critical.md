@@ -60,8 +60,8 @@ changes no other paragraph. Until then the id is `—`.
 - negative: modules/server/surfaces/surfaces.test.ts > through the real server > a companion is welcomed as one, is told what happens as it happens and is refused at intake; after its takeover the old primary is told, and refused
 
 **the inventory is shown in every Game** · M1-25
-- positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-inventory.scn
-- negative: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-inventory-empty.scn
+- positive: modules/server/items/view.test.ts > the inventory block is in the view of every Game > what ada took in the armoury is a block of her whole view there, in the hall and in a second Game · tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-inventory.scn
+- negative: modules/server/items/view.test.ts > the inventory block is in the view of every Game > bo, who took nothing, has the block too in each of the three, as an inventory of nothing, and ada beside him holds the apple · tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-inventory-empty.scn
 
 **zero means zero** · M1-20
 - positive: modules/server/metrics/bounded.test.ts > zero means zero
@@ -77,5 +77,6 @@ changes no other paragraph. Until then the id is `—`.
 - negative: modules/text/subcommands/check.test.ts > threshold check, given the same text Game with vitality written > accepts it, with vitality from core
 
 **the minting cap holds** · M1-25
-- positive: —
-- negative: —
+- positive: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-mint-cap.scn · modules/server/items/items.test.ts > every instance is in exactly one container, and moving is the only way it changes hands > at the cap a take out of the stock fails and the item stays; the cap is each traveler's, each Game's and each day's, and what was dropped is no stock · modules/server/items/items.test.ts > every instance is in exactly one container, and moving is the only way it changes hands > a give out of the stock counts against the cap of whoever it is given to: at the cap it fails and the item stays, in no mailbox; what was dropped is no stock
+- negative: tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-mint-cap-next-day.scn
+- negative, where only a take counts (`mintCapCounts=take`): tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/items-mint-cap-take-only.scn · modules/server/items/items.test.ts > every instance is in exactly one container, and moving is the only way it changes hands > where only a take counts, a give is under no cap and adds nothing to the count

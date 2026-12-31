@@ -189,7 +189,7 @@ export function project(room: Room, surface: Surface) {
       const shared = [...room.spines.view(open, undefined), ...result];
       if (traveler === undefined) return { type: 'view' as const, rev: room.rev, blocks: shared };
       const read = readBy(room, traveler);
-      const whole = [...room.spines.view(read, traveler), ...status(read, traveler), ...inventoryBlock(room, traveler.name), ...result, ...question(read, traveler)];
+      const whole = [...room.spines.view(read, traveler), ...status(read, traveler), inventoryBlock(room, traveler.name), ...result, ...question(read, traveler)];
       return { type: 'view' as const, rev: room.rev, blocks: showsPublic() ? whole : whole.filter((block) => !shared.some((each) => isDeepStrictEqual(each, block))) };
     },
 
