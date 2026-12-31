@@ -106,7 +106,7 @@ function naming(folder: string): Map<number, string> {
  * Stops every process that names `folder`, looking every 50 ms until none is left: SIGTERM when it is first seen,
  * SIGKILL once a second has gone by. Gives one line for each. One that is still there two seconds after that ends the call.
  */
-function stop(folder: string): string[] {
+export function stop(folder: string): string[] {
   const lines = new Map<number, string>();
   for (let round = 0; ; round += 1) {
     const left = naming(folder);
@@ -123,6 +123,34 @@ function stop(folder: string): string[] {
     }
     Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 50);
   }
+}
+
+/**
+ * A copy of the tree — HEAD, or the working files — unpacked in a new temporary folder, which is removed as the call
+ * ends. A tree that has none to copy is a misuse.
+ */
+export function unpacked(working: boolean, misuse: (why: string) => never): { folder: string; copy: string } {
+  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'bite-')));
+  process.on('exit', () => rmSync(folder, { recursive: true, force: true }));
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(1));
+  const [packed, copy] = [join(folder, 'tree.tar'), join(folder, 'tree')];
+  mkdirSync(copy);
+  const failed = pack(working, packed) ?? (spawnSync('tar', ['-xf', packed, '-C', copy]).status === 0 ? undefined : `tar could not unpack ${packed}`);
+  if (failed !== undefined) misuse(`${root} has no ${working ? 'working files' : 'committed tree'} to copy · ${failed}`);
+  return { folder, copy };
+}
+
+/**
+ * Makes the copy the tree that tools run in: the tree's packages linked beside each path of `held` that has them in the
+ * tree, and at its root; `GATE_ROOT` naming the copy; and its `bin` first on `PATH`.
+ */
+export function readied(copy: string, held: string[]): void {
+  for (const path of ['', ...held]) {
+    const packages = join(root, path, 'node_modules');
+    if (existsSync(packages)) link(packages, join(copy, path, 'node_modules'), copy);
+  }
+  process.env.GATE_ROOT = copy;
+  process.env.PATH = `${join(copy, 'bin')}${delimiter}${process.env.PATH ?? ''}`;
 }
 
 /**
@@ -160,14 +188,7 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
   const copied = working ? 'working files' : 'committed tree';
   const made = `made in a copy${working ? ' of the working files' : ''} · nothing recorded`;
 
-  const folder = realpathSync(mkdtempSync(join(tmpdir(), 'bite-')));
-  process.on('exit', () => rmSync(folder, { recursive: true, force: true }));
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(1));
-  const [packed, copy] = [join(folder, 'tree.tar'), join(folder, 'tree')];
-  mkdirSync(copy);
-  const unpacked = pack(working, packed) ?? (spawnSync('tar', ['-xf', packed, '-C', copy]).status === 0 ? undefined : `tar could not unpack ${packed}`);
-  if (unpacked !== undefined) misuse(`${root} has no ${copied} to copy · ${unpacked}`);
-
+  const { folder, copy } = unpacked(working, misuse);
   const held = readdirSync(copy, { recursive: true, encoding: 'utf8' });
   /** Where one break is made in the copy, with the text its file holds there — or why it cannot be made. */
   const place = (one: Break): (Break & { target: string; text: string }) | string => {
@@ -189,12 +210,7 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
   if (faults.length > 0) misuse(faults.join(' · '));
   const sound = places.filter((one) => typeof one !== 'string');
 
-  for (const path of ['', ...held]) {
-    const packages = join(root, path, 'node_modules');
-    if (existsSync(packages)) link(packages, join(copy, path, 'node_modules'), copy);
-  }
-  process.env.GATE_ROOT = copy;
-  process.env.PATH = `${join(copy, 'bin')}${delimiter}${process.env.PATH ?? ''}`;
+  readied(copy, held);
   /**
    * One run of the check in the copy: the command, whose exit code `red` has read already, or the tests of `files`.
    * As it ends, `first` is written, and under it one line for each process the run left alive, which is stopped.

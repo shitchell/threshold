@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { biteInCopy } from './bite/copy';
+import { biteWith } from './bite/with';
 import { at, root, vitest } from './gate/tree';
 
 /**
@@ -11,19 +12,20 @@ import { at, root, vitest } from './gate/tree';
  * A check that stays green on the broken file prints `DID NOT BITE` and exits 1: it is a test that cannot fail.
  * With no name it asks the other question — what does this break turn red: which tests, or one command? — in a copy
  * of the committed tree or of the working files, for one break or for each break of a `--breaks` file, and with `-t`
- * of the tests whose name holds its text only: `./bite/copy`.
+ * of the tests whose name holds its text only: `./bite/copy`. With `--with` first it makes no break: it runs test
+ * files in a copy of the committed tree that holds files of the caller's own, and prints their verdict: `./bite/with`.
  */
 
 function misuse(why: string): never {
   const replace = "--in <file> --replace '<text>' '<its replacement>'";
-  console.error(`usage: bite "<test name>" ${replace} [--by '<command>'] · or, in a copy, for every test the break turns red: bite [--uncommitted] ${replace} [--by '<command>' | -- <test files or folders>] · or, for several breaks in that one copy, --breaks <file> [--never-red] in place of --in and --replace: a JSON list of { "in", "replace", "with" }, and with --never-red each test that no break turned red is named · and in a copy, where no --by is given, -t '<part of a test name>' runs only the tests whose name holds it · ${why}`);
+  console.error(`usage: bite "<test name>" ${replace} [--by '<command>'] · or, in a copy, for every test the break turns red: bite [--uncommitted] ${replace} [--by '<command>' | -- <test files or folders>] · or, for several breaks in that one copy, --breaks <file> [--never-red] in place of --in and --replace: a JSON list of { "in", "replace", "with" }, and with --never-red each test that no break turned red is named · and in a copy, where no --by is given, -t '<part of a test name>' runs only the tests whose name holds it · or, with no break, to run test files in a copy of the committed tree that holds files or folders of yours: bite --with <path>[=<path in the tree>]… -- <test files>, a .scn among them played by threshold run; each path lands where it is in the tree, and one outside the tree where its = says · ${why}`);
   process.exit(2);
 }
 
 const [name, ...words] = process.argv.slice(2);
 if (name?.startsWith('--') === true) {
   try {
-    process.exit(biteInCopy([name, ...words], misuse));
+    process.exit((name === '--with' ? biteWith : biteInCopy)([name, ...words], misuse));
   } catch (error) {
     misuse(error instanceof Error ? error.message : String(error));
   }
