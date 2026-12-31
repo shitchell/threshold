@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-31 06:08 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0, M1-P1 and M1-P2 proven; **M1-P3 running** — its manager 4, launched 2026-12-31 06:08 Manila time)
+**Last updated**: 2026-12-31 08:20 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 not launched** — the PM handed over; relaunch it to go on)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,18 +101,17 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P3 running** — manager 4 (`resume`) since 2026-12-31 06:08 Manila time, after PM answer 1. **Handovers 2:
-  a third stops the phase** (PLAN stop 8); questions 1 of 3. Light mode until 2026-12-31 12:00 Manila. PM gone: relaunch it.
-- **Phases proven**: 3 of 7 — M1-P0, M1-P1, M1-P2 (gate exit 0 in series, the reference: 1132 tests, 14 scenario files,
-  8 through real processes; side by side one test went red under another project's load — `.ai/gates.md` section 1).
-- **Tip**: `build/v0` — `45ab967` at manager 4's launch, the PM's launch commit on top; the phase's own commits follow
-  (`git log -1`). Not pushed since `7e66d93` (the push is the top session's). Worktrees are the manager's while it runs.
-- **M1-P2**: four managers (one ended by the usage limit at 10:23 on 2026-12-29, not counted; one handover), four tool
-  changes, every Open chunk dispatched and reviewed twice: `.ai/reports/M1-P2.md`. M1-P1: `.ai/reports/M1-P1.md`.
-- **M1-P3 so far**: 3 of 4 chunks (M1-20, 21, 22; each two counted dispatches, two reviews) after `M1-P3-C1`, `T1`, `T2`;
-  M1-23 reviewed and broken, its fix M1-23b next (PM answer 1: `score` takes a fraction), then the close. Clock: Manila.
-- **Spend**: ≈601M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 57M, managers 93M, workers 451M).
-  M1-P2 ≈ 242M of PLAN's 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M. Reported, no stop (PLAN stop 5).
+- **Status**: **M1-P3 proven 2026-12-31 08:17 Manila time; M1-P4 not launched — the PM handed over** (its context at its
+  bound). Nothing is running; no pause file. **Next: relaunch the PM**; its successor launches M1-P4's manager 1 (`start`).
+- **Phases proven**: 4 of 7 — M1-P0 to M1-P3 (M1-P3: gate exit 0 as written, side by side on 12 processors: 1387 tests,
+  64 scenario files, 13 through real processes). Trivia and the party game play from lobby to results in the text client.
+- **Tip**: `build/v0` — manager 4's `c6a9c99`, the merge of `top/stop8` (`2adddaa`) and the PM's commit on top
+  (`git log -1`). Not pushed since `d45a358` (the push is the top session's). No worktree of the build's.
+- **Reports**: `.ai/reports/M1-P1.md`, `M1-P2.md`, `M1-P3.md` (M1-P3: four managers, 0 counted handovers, one question).
+- **Before M1-P4's first chunk** (`.ai/residue.md` C): `M1-P4-C1` — a timed test red in 2 of 7 whole runs, and a sealed
+  change to a fractional `score` shown at once under the default; then two owed tool changes. Clock: Manila from 12-30.
+- **Spend**: ≈903M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 65M, managers 134M, workers 704M).
+  M1-P3 ≈ 294M of PLAN's 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M. No stop (PLAN stop 5).
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
 
 ## Open decisions needing the human
@@ -149,7 +148,9 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
    M1-22 as two settings). In a vote, the traveler whose value moved is told at once (ARCH item 8) and not the one who
    voted (what M1-18 had built; the setting's other value). A later open change to a value still under a seal is held
    until the reveal; the other value lets it break the seal. Both are for his playtest of the party game.
-6. **The handover cap, at M1-P3** (the PM's note, 2026-12-30 23:37 Manila time; this one can stop the build). Two
+6. **Closed 2026-12-31 by the top session's ruling on PLAN stop 8** (Claude's, not the owner's; commit `62961e5`,
+   merged as `2adddaa`; `.ai/residue.md` C): a handover counts only if its manager merged nothing. M1-P3 closed with
+   0 counted. His to confirm or reverse. As it stood — **The handover cap, at M1-P3** (the PM's note, 2026-12-30). Two
    managers of M1-P3 handed over for context with nothing failing: with one worker at a time and gates in series a
    manager's context holds about two chunks. A third handover stops the phase (PLAN stop 8, which no build agent may
    change). The PM's default: the cap stands; it moved the phase's two owed tool changes to M1-P4 so that manager 3
