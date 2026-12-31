@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2026-12-31 08:26 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 running** — manager 1 launched by the successor PM, which waits)
+**Last updated**: 2026-12-31 16:29 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 running** — manager 2, after a platform error ended manager 1)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,8 +101,8 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P4 running since 2026-12-31 08:26 Manila time** — manager 1 (`start`), launched by the successor PM,
-  which waits for its return. No pause file. If the usage limit ends them: relaunch the PM; it resumes from the ledger.
+- **Status**: **M1-P4 running** — manager 2 (`resume`) since 2026-12-31 16:29 Manila time; manager 1 (8 h; C1, T1, T2
+  merged, C2 built, T3 parked) ended on a platform error. The PM waits. If an agent is ended: relaunch the PM.
 - **Phases proven**: 4 of 7 — M1-P0 to M1-P3 (M1-P3: gate exit 0 as written, side by side on 12 processors: 1387 tests,
   64 scenario files, 13 through real processes). Trivia and the party game play from lobby to results in the text client.
 - **Tip**: `build/v0` — `c108112` at M1-P3's proof (pushed by the top session 08:21), then the PM's launch commits and
@@ -165,11 +165,16 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
    traveler called `A` met card `A`, and M1-22 moved the card's id. Default now: the contract holds to the letter and the
    traveler's key moves; names are typed and shown as before. A typed word that names both a traveler and a thing is a
    setting: refused with how to name each (the PM's pick), or the thing is meant, or the traveler. Not chosen: leaving
-   the contract untrue; refusing such a name at a Game's door.
+   the contract untrue; refusing such a name at a Game's door. Built 2026-12-31 on `chunk/M1-P4-C2` (53 places in 27
+   files; not merged yet). The two are typed apart by a mark, `@<name>` and `#<id>` (the PM's pick, for M1-P4-C2b).
 9. **Float noise in health and `score`** (the PM's default, 2026-12-31, `.ai/residue.md` C; to be built in M1-27). One
    hit on three hearts read 1.9999999999999998, so a rule's `health >= 2` was false. Default now: a number read from a
    metric is brought to the nearest 10^-9 (a setting; its other value is the raw number), never onto a bound it has not
    reached, and what is printed is unchanged. ARCH item 7 (zero means zero), his ruling, stands as written.
+10. **Does PLAN stop 7's cap stop a phase for a tool change?** (put by the PM to the top session, 2026-12-31; his to
+   confirm). `M1-P4-T3`, a change to `gate`, was not accepted after two counted dispatches (its gate red 3 of 3 in the
+   manager's runs). A third that failed would stop the phase. The PM's default: no third dispatch; the work is parked
+   on its branch, unmerged. A build agent may not change a stop point, so the PM did not rule that a tool stops nothing.
 
 ## Known-broken / in flight
 
