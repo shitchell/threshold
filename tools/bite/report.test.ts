@@ -28,13 +28,14 @@ describe('bite: the report of a call', () => {
   let held = { reply: none, waiting: unread, after: unread, bare: unread };
 
   /**
-   * A call that the test holds: in a copy, a command that ends when the test says so. What `gate wait` gave of its
-   * report while it ran, and once it was over — or `unread`, where the call made no report in half a minute.
+   * A call that the test holds: in a copy, a command that ends when the test says so — and by itself after a minute, so
+   * that a run of this file that fails leaves no call waiting. What `gate wait` gave of its report while it ran, and
+   * once it was over — or `unread`, where the call made no report in half a minute.
    */
   async function holding(): Promise<typeof held> {
     const [root, home, release] = [committedTree(packaged), emptyFolder(), join(emptyFolder(), 'release')];
     const wait = (...path: string[]): Promise<Printed> => call('gate', ['wait', ...path], { root, env: { THRESHOLD_HOME: home, GATE_WAIT: '1' } });
-    const run = biteCall([...tripled, '--by', `until [ -e "$RELEASE" ]; do sleep 0.1; done; ! grep -q 'n \\* 3' src/double.ts`], { root, env: { THRESHOLD_HOME: home, RELEASE: release, TMPDIR: emptyFolder() } });
+    const run = biteCall([...tripled, '--by', `for n in $(seq 600); do [ -e "$RELEASE" ] && break; sleep 0.1; done; ! grep -q 'n \\* 3' src/double.ts`], { root, env: { THRESHOLD_HOME: home, RELEASE: release, TMPDIR: emptyFolder() } });
     const during = async (): Promise<{ path: string | undefined; waiting: Printed }> => {
       const made = (): string => join(home, 'bite', readdirSync(join(home, 'bite'))[0] ?? expect.fail('no report yet'));
       const path = await vi.waitFor(made, { timeout: 30_000, interval: 100 }).catch(() => undefined);
@@ -98,7 +99,7 @@ describe('bite: the report of a call', () => {
     });
 
     it('gives, once the call is over, the lines of the report and exits as the call did', () => {
-      expect(held.reply.lines).toEqual([expect.stringMatching(/^red: until .* · exit 1$/), '1 red of 1 run · made in a copy · nothing recorded']);
+      expect(held.reply.lines).toEqual([expect.stringMatching(/^red: for n in .* · exit 1$/), '1 red of 1 run · made in a copy · nothing recorded']);
       expect(held.after.lines).toEqual([held.reply.first, ...held.reply.lines, 'exit 0']);
       expect([held.reply.code, held.after.code]).toEqual([0, 0]);
     });
