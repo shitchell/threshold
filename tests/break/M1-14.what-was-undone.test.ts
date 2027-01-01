@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { hall, loaded, world, type Reply } from '../support/in-process';
 
 /**
@@ -18,6 +18,12 @@ import { hall, loaded, world, type Reply } from '../support/in-process';
  * The budget is 20 follow-ons in every world of this file, so that a unit with no end is undone in a moment: how many
  * follow-ons a unit may run is not what these tests try.
  */
+
+/**
+ * No test of this file asserts a time. The bound of each is what ends a test that hangs, and it is wide: what runs
+ * beside the file slows a test and does not reach it. Alone, the slowest of them takes a fifth of a second.
+ */
+vi.setConfig({ testTimeout: 120_000 });
 
 const games = 'tests/break/M1-14';
 const settings = { followOnBudget: 20 };

@@ -5,6 +5,9 @@ import { alive, call, emptyFolder, pidsIn, removeFolders, steeredTree, type Prin
 
 const seconds = / · \d+\.\d s$/;
 
+/** The seconds a member ran for, by the line the gate printed for it. */
+const took = (line: string | undefined): number => Number(/ · (\d+\.\d) s$/.exec(line ?? '')?.[1]);
+
 /** This repository's text client: the one that starts a real server. */
 const client = fileURLToPath(new URL('../../bin/threshold', import.meta.url));
 
@@ -38,7 +41,13 @@ const alone = once(async () => {
   return { hung, ends, fails };
 });
 
-/** The bound a whole gate is given here: its other members, a `tsc` and a Vitest run over three tests, end well inside it on a loaded machine. */
+/**
+ * The bound a whole gate is given here: its other members, a `tsc` and a Vitest run over three tests, end well inside
+ * it on a loaded machine. It is also the bound under which a member is held to twice its bound: ending a member is
+ * the work of a moment, and a machine that takes the processor from the gate for some seconds as the bound falls
+ * adds those seconds to every bound alike — to one of 3 s they are the whole of what twice the bound leaves, and to
+ * this one a part.
+ */
 const wide = 30;
 
 /**
@@ -70,10 +79,11 @@ describe('the bound of a member', () => {
 
     it('has ended the member inside twice the bound, by the seconds of its line', async () => {
       const { hung } = await alone();
-      const [, took] = / · (\d+\.\d) s$/.exec(hung.reply.out[0] ?? '') ?? [];
-      expect(Number(took)).toBeGreaterThanOrEqual(3);
-      expect(Number(took)).toBeLessThan(6);
-    }, 60_000);
+      const { served } = await whole();
+      expect(took(hung.reply.out[0])).toBeGreaterThanOrEqual(3);
+      expect(took(served.reply.out[0])).toBeGreaterThanOrEqual(wide);
+      expect(took(served.reply.out[0])).toBeLessThan(2 * wide);
+    }, 180_000);
 
     it('leaves alive none of the three processes the subject started: itself, the one beside it, and the one in a session of its own', async () => {
       const { hung } = await alone();

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { loaded, world, type Reply } from '../support/in-process';
 
 /**
@@ -13,6 +13,12 @@ import { loaded, world, type Reply } from '../support/in-process';
  * - The budget: a trigger's raise counted as a follow-on, the count begun again by each unit, and a circle that no
  *   rule raises (`seesaw`: two triggers, each one's rule making the other's test true).
  */
+
+/**
+ * No test of this file asserts a time. The bound of each is what ends a test that hangs, and it is wide: what runs
+ * beside the file slows a test and does not reach it. Alone, the slowest of them takes an eighth of a second.
+ */
+vi.setConfig({ testTimeout: 120_000 });
 
 const games = 'tests/break/M1-14';
 
