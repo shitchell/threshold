@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2027-01-01 11:59 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 running** — manager 6, for the close alone; M1-25 to M1-28 merged)
+**Last updated**: 2027-01-01 12:44 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 returned `done`, not proven** — the PM handed over; relaunch it)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,8 +101,8 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P4 running** — manager 6 (`resume`) since 2027-01-01 11:59 Manila time. Merged: C1, C2, T1, T2, T4, T5,
-  M1-25 to M1-28 (T3 parked). Left: the close. The PM waits; at the return it hands over, and its successor proves.
+- **Status**: **M1-P4 returned `done` 2027-01-01 12:44 Manila time (manager 6, tip `23ce474`) and is NOT proven; the PM
+  handed over** (its context at its bound). Nothing runs. **Next: relaunch the PM**; it proves M1-P4, then launches M1-P5.
 - **Phases proven**: 4 of 7 — M1-P0 to M1-P3 (M1-P3: gate exit 0 as written, side by side on 12 processors: 1387 tests,
   64 scenario files, 13 through real processes). Trivia and the party game play from lobby to results in the text client.
 - **Tip**: `build/v0` — `c108112` at M1-P3's proof (pushed by the top session 08:21), then the PM's launch commits and
@@ -110,8 +110,8 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 - **Reports**: `.ai/reports/M1-P1.md`, `M1-P2.md`, `M1-P3.md` (M1-P3: four managers, 0 counted handovers, one question).
 - **M1-P4's order** (`.ai/residue.md` C, the PM's): `M1-P4-C1` (a timed test; a sealed fractional `score`) → `M1-P4-C2`
   (a card's id is its letter; the traveler's key moves) → 25 → 26 → 27 (with float noise) → 28 → 29; two owed tool changes.
-- **Spend**: ≈903M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 65M, managers 134M, workers 704M).
-  M1-P3 ≈ 294M of PLAN's 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M. No stop (PLAN stop 5).
+- **Spend**: ≈1285M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 72M, managers 193M, workers 1019M).
+  M1-P4 ≈ 374M of PLAN's 92M, unproven; M1-P3 ≈ 294M of 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M.
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
 
 ## Open decisions needing the human
