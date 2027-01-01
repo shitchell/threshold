@@ -93,8 +93,8 @@ export function excepted(text: string, member: string): string[] {
 /** How a file that could not be loaded is named. */
 const notLoaded = (file: string): string => `not loaded: ${file}`;
 
-/** How a failed test is named with what it said. */
-const red = (id: string, said: ReadonlyMap<string, string>): string => `red: ${id} · ${said.get(id) ?? ''}`;
+/** How a failed test is named with what it said: by `gate test`, by C2 asked for alone, and by `bite` for a test that a break turns red. */
+export const red = (id: string, said: ReadonlyMap<string, string>): string => `red: ${id} · ${said.get(id) ?? ''}`;
 
 /** What a run that ended in an error says when its report names nothing red: a run is red whenever Vitest did not exit 0. */
 const unexplained = (run: TestRun): string[] =>

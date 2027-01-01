@@ -117,13 +117,17 @@ describe('compare: a value the server holds, against what an @ line writes', () 
 describe('play: a call the runner makes to read for an assertion, where that call fails', () => {
   const unreached = { code: 2, lines: ['cannot connect: no server is there'] };
 
-  /** Plays the text on the real server with the real text client, in one process — but each `failing` call ends as one that reached no server. */
-  async function played(text: string, failing: string) {
+  /** Plays the text on the real server with the real text client, in one process — but each `failing` call ends as one that reached no server. `sent` takes the name of each call made. */
+  async function played(text: string, failing: string, sent: string[] = []) {
     const scenario = parse(text);
     if ('refused' in scenario) throw new Error(scenario.refused);
     const driver = await inOneProcess(scenario);
     try {
-      return await play(scenario, { ...driver, client: (name, ...args) => (name === failing ? Promise.resolve(unreached) : driver.client(name, ...args)) });
+      const client: typeof driver.client = (name = '', ...args) => {
+        sent.push(name);
+        return name === failing ? Promise.resolve(unreached) : driver.client(name, ...args);
+      };
+      return await play(scenario, { ...driver, client });
     } finally {
       await driver.end();
     }
@@ -132,9 +136,13 @@ describe('play: a call the runner makes to read for an assertion, where that cal
   it.each([
     ['bo - text, where the wait that reads for bo does not end as a wait ends', 'wait', 'bo - score', 'but what bo would be shown next could not be read: "cannot connect: no server is there"'],
     ['cannot, where the look that reads the command list does not exit 0', 'look', 'cannot fly', 'but the command list of ada could not be read: "cannot connect: no server is there"'],
-  ])('%s: the line fails', async (_what, failing, line, why) => {
-    const { failure } = await played(`games hub poke\nbo> enter poke\nada> enter poke\n  ${line}\n`, failing);
-    expect(failure).toEqual({ line: 4, what: `${line}   ${why}` });
+  ])('%s: the line fails, and the play ends there — the line under it is not read, and one line was left', async (_what, failing, line, why) => {
+    const sent: string[] = [];
+    const { failures, stopped, asserts } = await played(`games hub poke\nbo> enter poke\nada> enter poke\n  ${line}\n  ${line}\n`, failing, sent);
+    expect(failures).toEqual([{ line: 4, what: `${line}   ${why}` }]);
+    expect(stopped).toEqual({ line: 4, left: 1 });
+    expect(asserts).toBe(1);
+    expect(sent.filter((name) => name === failing)).toHaveLength(1);
   });
 });
 
@@ -145,7 +153,7 @@ describe('play: a command whose call got no answer of the server', () => {
     const driver = await inOneProcess(scenario);
     const sent: string[] = [];
     try {
-      const { failure } = await play(scenario, {
+      const { failures, stopped } = await play(scenario, {
         ...driver,
         client: (...args) => {
           sent.push(args.join(' '));
@@ -153,10 +161,40 @@ describe('play: a command whose call got no answer of the server', () => {
         },
       });
       expect(sent).toEqual(['do --as ada enter poke']);
-      expect(failure).toEqual({ line: 2, what: 'ada> enter poke   could not be sent: "No answer from the server within 30s."' });
+      expect(failures).toEqual([{ line: 2, what: 'ada> enter poke   could not be sent: "No answer from the server within 30s."' }]);
+      expect(stopped).toEqual({ line: 2, left: 2 });
     } finally {
       await driver.end();
     }
+  });
+});
+
+describe('play: the lines that were not played', () => {
+  /** Plays the text on the real server with the real text client, in one process, as far as the line `until`. */
+  async function playedTo(until?: number) {
+    const scenario = parse('games hub poke\nada> enter poke\nada> overspend\n  + No coins left\nada> poke\n  + score 0 → 1\nada> poke\n');
+    if ('refused' in scenario) throw new Error(scenario.refused);
+    const driver = await inOneProcess(scenario);
+    try {
+      return await play(scenario, driver, until);
+    } finally {
+      await driver.end();
+    }
+  }
+
+  it('are the steps and the assertions after the line the play ended at: four, after a command at line 3 that was refused', async () => {
+    const { failures, stopped, steps, asserts } = await playedTo();
+    expect(failures.map(({ line }) => line)).toEqual([3]);
+    expect(stopped).toEqual({ line: 3, left: 4 });
+    expect([steps, asserts]).toEqual([2, 0]);
+  });
+
+  it('are counted only as far as the line the play was to go to: two, where that is line 5', async () => {
+    expect((await playedTo(5)).stopped).toEqual({ line: 3, left: 2 });
+  });
+
+  it('are none where the play was to go no further than the line it ended at', async () => {
+    expect((await playedTo(3)).stopped).toEqual({ line: 3, left: 0 });
   });
 });
 

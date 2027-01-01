@@ -253,9 +253,13 @@ describe('bite, given no test name', () => {
   afterAll(removeFolders);
 
   describe('with a break that tests catch', () => {
+    it('ends the red line of a test with the first line of what the test said, as gate test prints it', () => {
+      expect(caught.reply.lines.filter((line) => line.startsWith('red: ')).sort()).toEqual(['red: src/double.spec.ts > double > doubles a number · expected 12 to be 8', 'red: src/twice.spec.ts > doubles twice · expected 9 to be 4']);
+    });
+
     it('prints one red line for each test the break turned red, and none for a test that stayed green', () => {
-      expect(caught.reply.lines).toContain('red: src/double.spec.ts > double > doubles a number');
-      expect(caught.reply.lines).toContain('red: src/twice.spec.ts > doubles twice');
+      expect(caught.reply.lines).toContain('red: src/double.spec.ts > double > doubles a number · expected 12 to be 8');
+      expect(caught.reply.lines).toContain('red: src/twice.spec.ts > doubles twice · expected 9 to be 4');
       expect(caught.reply.lines.filter((line) => line.startsWith('red'))).toHaveLength(2);
     });
 
@@ -289,7 +293,7 @@ describe('bite, given no test name', () => {
 
   describe('with a break in a package of the tree that a test imports by name', () => {
     it('breaks the copy of the package, so the test goes red', () => {
-      expect(packaged.reply.lines).toContain('red: src/halve.spec.ts > halves through the package');
+      expect(packaged.reply.lines).toContainEqual(expect.stringMatching(/^red: src\/halve\.spec\.ts > halves through the package · expected \S+ to be 2$/));
       expect(packaged.reply.lines.at(-1)).toBe(`1 red of 6 run ${made}`);
       expect(packaged.reply.code).toBe(0);
     });
@@ -330,7 +334,7 @@ describe('bite, given no test name', () => {
 
   describe('given test files or folders after --', () => {
     it('runs only those', () => {
-      expect(narrowed.reply.lines).toEqual(['red: src/twice.spec.ts > doubles twice', `1 red of 1 run ${made}`]);
+      expect(narrowed.reply.lines).toEqual(['red: src/twice.spec.ts > doubles twice · expected 9 to be 4', `1 red of 1 run ${made}`]);
       expect(narrowed.reply.code).toBe(0);
     });
 
@@ -343,16 +347,16 @@ describe('bite, given no test name', () => {
 
   describe('given --uncommitted', () => {
     it('copies each tracked file as it is on disk: the text to replace is looked for in the working file', () => {
-      expect(asItStands.reply.lines).toContain('red: src/double.spec.ts > double > doubles a number');
+      expect(asItStands.reply.lines).toContain('red: src/double.spec.ts > double > doubles a number · expected 12 to be 8');
       expect(asItStands.reply.code).toBe(0);
     });
 
     it('runs a test that was written into a committed test file and not committed, and names it when the break turns it red', () => {
-      expect(asItStands.reply.lines).toContain('red: src/halve.spec.ts > halves a double');
+      expect(asItStands.reply.lines).toContain('red: src/halve.spec.ts > halves a double · expected 4.5 to be 3');
     });
 
     it('copies an untracked file: a test that is not committed is run, and named when the break turns it red', () => {
-      expect(asItStands.reply.lines).toContain('red: src/fresh.spec.ts > doubles three');
+      expect(asItStands.reply.lines).toContain('red: src/fresh.spec.ts > doubles three · expected 9 to be 6');
     });
 
     it('leaves out an untracked file that is ignored, and a file that was deleted', () => {
@@ -377,7 +381,7 @@ describe('bite, given no test name', () => {
 
   describe('given -t and a part of a test name', () => {
     it('runs only the tests whose name holds that text as it is written, without the break and under it, and counts only those: here before the break, in a copy of the working files', () => {
-      expect(filtered.reply.lines).toEqual(['red: src/named.spec.ts > doubles five [by name]', `1 red of 2 run ${madeOfWorking}`]);
+      expect(filtered.reply.lines).toEqual(['red: src/named.spec.ts > doubles five [by name] · expected 15 to be 10', `1 red of 2 run ${madeOfWorking}`]);
       expect(filtered.reply.code).toBe(0);
     });
 
@@ -590,12 +594,12 @@ describe('bite, given --breaks and no test name', () => {
     it('prints, for a break that tests catch, its line, one red line for each test it turned red, and its count', () => {
       const first = between(mixed.reply.lines, 'break 1: ', 'break 2: ');
       expect(first[0]).toBe(madeTriple);
-      expect(first.slice(1, -1).sort()).toEqual(['red: src/double.spec.ts > double > doubles a number', 'red: src/twice.spec.ts > doubles twice']);
+      expect(first.slice(1, -1).sort()).toEqual(['red: src/double.spec.ts > double > doubles a number · expected 12 to be 8', 'red: src/twice.spec.ts > doubles twice · expected 9 to be 4']);
       expect(first.at(-1)).toBe('2 red of 7 run');
     });
 
     it('makes each break alone, the file of the break before put back, and cuts each text to its first line', () => {
-      expect(between(mixed.reply.lines, 'break 2: ', 'break 3: ')).toEqual([madeThird, 'red: src/halve.spec.ts > halves through the package', '1 red of 7 run']);
+      expect(between(mixed.reply.lines, 'break 2: ', 'break 3: ')).toEqual([madeThird, 'red: src/halve.spec.ts > halves through the package · expected 1.3333333333333333 to be 2', '1 red of 7 run']);
     });
 
     it('prints, for a break that no test catches, its line and a count of 0 red', () => {
@@ -633,7 +637,7 @@ describe('bite, given --breaks and no test name', () => {
       expect(narrowed.reply.lines).toEqual([
         '1 breaks · each runs src/twice',
         'break 1: double.ts · n * 2 → n * 3',
-        'red: src/twice.spec.ts > doubles twice',
+        'red: src/twice.spec.ts > doubles twice · expected 9 to be 4',
         '1 red of 1 run',
         `1 breaks · 1 turned something red · 0 tests never red ${made}`,
       ]);
@@ -710,7 +714,7 @@ describe('bite, given --breaks and no test name', () => {
     });
 
     it('prints under each break a red line for the tests the filter takes in and for no other, and counts only those as run', () => {
-      expect(between(filtered.reply.lines, 'break 1: ', 'break 2: ')).toEqual([madeTriple, 'red: src/named.spec.ts > doubles five [by name]', '1 red of 2 run']);
+      expect(between(filtered.reply.lines, 'break 1: ', 'break 2: ')).toEqual([madeTriple, 'red: src/named.spec.ts > doubles five [by name] · expected 15 to be 10', '1 red of 2 run']);
       expect(between(filtered.reply.lines, 'break 2: ', 'never red: ')).toEqual(['break 2: src/double.ts · n * 2 → 2 * n', '0 red of 2 run']);
     });
 
@@ -865,7 +869,7 @@ describe('bite, given no test name, when a run in its copy leaves a process behi
       expect(commands[0]).toBe('sleep 300');
       expect(commands[1]).toMatch(/^tail -f \/.*bite-/);
       expect(commands).toHaveLength(2);
-      expect(byTests.reply.lines.slice(2)).toEqual(['red: src/twice.spec.ts > doubles twice', `1 red of 2 run ${made}`]);
+      expect(byTests.reply.lines.slice(2)).toEqual(['red: src/twice.spec.ts > doubles twice · expected 9 to be 4', `1 red of 2 run ${made}`]);
       expect(byTests.reply.code).toBe(0);
     });
 
@@ -885,7 +889,7 @@ describe('bite, given no test name, when a run in its copy leaves a process behi
         madeTriple,
         'stopped',
         'stopped',
-        'red: src/twice.spec.ts > doubles twice',
+        'red: src/twice.spec.ts > doubles twice · expected 9 to be 4',
         '1 red of 2 run',
         `1 breaks · 1 turned something red · 1 tests never red ${made}`,
       ]);
