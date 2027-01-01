@@ -1,0 +1,45 @@
+# What the door warns of, entering does (ARCH 4.4: a trigger is checked on entry, once, if its test is already true; the one built in with vitality is health at most 0 raises eliminate; `v0:D46`). One who comes in to play at no health is put out as they come in, as the Game's answer says: in the ward they keep their seat and watch, with no command of the Game; from hearts they are sent back to the hub. One in health, and one who only watches, is put out of nothing.
+seed 7
+games hub hearth ward hearts
+ada> enter hearth
+ada> bruise
+ada> bruise
+ada> bruise
+ada> bruise
+ada> leave
+  @ ada.health = 0
+ada> door ward
+  + warning: eliminate
+  + your health is 0
+bo> enter ward                      # in health: bo plays
+  can bruise
+  - carried to a bed
+ada> enter ward confirm
+  + ada is carried to a bed         # the Game's on.eliminate answers the moment
+  @ room.game = ward                # spectate: she keeps her seat
+  cannot bruise
+ada! bruise
+bo> look
+  can bruise                        # and nobody else was put out
+ada> leave
+  - carried to a bed                # to leave is not to come in: nothing is raised about her as she goes
+ada> enter ward watch               # one who watches is raised nothing
+  - carried to a bed
+ada> leave
+ada> enter ward confirm             # each entry is an entry: the test is true again as she comes in
+  + ada is carried to a bed
+  cannot bruise
+ada> leave
+cy> enter hearts                    # the Room lives on while cy is in it, and keeps dee's 0
+dee> enter {cy.room}
+dee> hit
+dee> hit
+dee> hit
+  @ room.game = hub
+dee> door {cy.room}
+  + warning: eliminate
+dee> enter {cy.room} confirm
+  + dee falls
+  @ room.game = hub                 # leave: out of the Room again as the unit ends
+cy> look
+  can hit                           # cy plays on

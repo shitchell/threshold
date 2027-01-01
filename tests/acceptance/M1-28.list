@@ -15,6 +15,8 @@
 
 `threshold run tests/scenarios/door-card.scn` → `ok`: carrying an apple, `door trivia` prints what the apple means there; at 0 health the door of a real-health fixture warns, and entering needs `confirm`
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/door-card.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/door-warning-comes-true.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-28.the-doors-word-for-a-shot.scn
   modules/server/loader/door.test.ts > the door card, read through the text client > says for each item its traveler carries what a use of it means behind this door, and for one who carries nothing says of no item
   modules/server/loader/door.test.ts > the door card, read through the text client > says that health is real where the Room is kept forever
   modules/server/loader/door.test.ts > the door card, read through the text client > says that health is borrowed, and its ceiling, where a Game writes a ceiling and its Room is not kept forever
@@ -31,6 +33,8 @@
   modules/server/loader/steps.test.ts > the loader, step 5: every name is resolved > accepts a Game whose cue names a sound that no folder holds, with a warning that it falls back
   modules/server/loader/steps.test.ts > the loader, step 6: each use of a metric against its kind > refuses costs that names a flag as metric-misuse, and takes costs that names a number
   modules/server/loader/steps.test.ts > the loader, step 7: the static door card > words a rule by its dry run, in the step it holds in, and a blow by the material of what it meets
+  modules/server/loader/steps.test.ts > the loader, step 7: the static door card > lets a blow meet each item a Game lays, by the material of its definition, as the Room does
+  modules/server/loader/steps.test.ts > the loader, step 7: the static door card > says of a rule that answers with a promise only that it is a rule, and leaves what the promise comes to to nobody
 
 `gate phase M1-P4` → P2 `pass`: every line of `tests/acceptance/M1-P4.list` has a test that ran and passed (rule 2)
   tests/acceptance.test.ts > the acceptance list of M1-P4 > holds the four lines the plan prints under the phase

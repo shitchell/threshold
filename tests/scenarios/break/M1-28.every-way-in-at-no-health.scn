@@ -67,8 +67,9 @@ dee! enter {cy.room}
 dee> enter {cy.room} watch
   - warning
 dee> leave
-dee> enter {cy.room} confirm
-  + health 0/3
+dee> enter {cy.room} confirm        # she is let in, and what the door warned of is raised about her: this Game's answer is leave
+  + You are out
+  @ room.game = hub
 bo> leave
 bo> door hearth                     # one in health is warned of nothing, and may say confirm all the same
   - warning

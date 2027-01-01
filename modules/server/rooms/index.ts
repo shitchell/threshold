@@ -6,7 +6,7 @@ import type { Clock } from '../clock';
 import { ConfigError, setting } from '../config';
 import { actions, answers, intake, seat, tick, type Asked, type Outcome, type Row, type Unit, type Waiting } from '../dispatch';
 import { dryRun } from '../dispatch/batch';
-import { meets } from '../dispatch/when';
+import { AT_NO_HEALTH, meets } from '../dispatch/when';
 import { carry, heldIn, inventoryOf, mint, noItems, type Definition, type Items } from '../items';
 import type { Shared } from '../items/shared';
 import { litres } from '../items/settings';
@@ -244,7 +244,7 @@ export class Rooms {
     const carried = new Map([[traveler.name, { ...made(metrics, 'traveler'), ...this.of(traveler).carried.get(traveler.name) }]]);
     const kept = room?.things.get(travelerId(traveler.name)) ?? { id: travelerId(traveler.name), kind: 'traveler', name: traveler.name, values: made(metrics, 'room') };
     const row = read(metrics, carried, kept);
-    const builtIn = metrics.vital ? [{ raise: 'eliminate', metric: 'health', atMost: 0 }] : [];
+    const builtIn = metrics.vital ? [AT_NO_HEALTH] : [];
     return [...(game.def?.triggers ?? []), ...builtIn].flatMap(({ raise, ...test }) => (meets(test, row) ? [{ raise, metric: test.metric, value: row.values[test.metric] ?? 0 }] : []));
   }
 

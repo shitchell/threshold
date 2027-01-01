@@ -183,4 +183,25 @@ describe('the loader, step 7: the static door card', () => {
     const loaded = judged(game({ world: hall, interpret: { vitality: () => { throw new Error('no'); } } }));
     expect(door(loaded, library, ['apple']).carried[0]?.meanings).toEqual([{ confers: 'vitality', amount: 20, kind: 'rule' }]);
   });
+
+  it('lets a blow meet each item a Game lays, by the material of its definition, as the Room does', () => {
+    const shot = (things: Record<string, { item: 'lantern' | 'apple' }>) => door(judged(game({ world: { ...hall, things } })), library, ['pistol']).carried[0];
+    expect(shot({ lamp: { item: 'lantern' } })).toMatchObject({ aim: ['thing'], meanings: [{ confers: 'damage', amount: 30, kind: 'blow', materials: [{ of: 'thing', name: 'glass', breaks: true }] }] });
+    expect(shot({ lamp: { item: 'lantern' }, fruit: { item: 'apple' }, more: { item: 'apple' } })?.meanings[0]?.materials).toEqual([{ of: 'thing', name: 'glass', breaks: true }, { of: 'thing', name: 'default', breaks: false }]);
+    expect(shot({})).toMatchObject({ aim: ['target'], meanings: [{ confers: 'damage', kind: 'nothing' }] });
+  });
+
+  it('says of a rule that answers with a promise only that it is a rule, and leaves what the promise comes to to nobody', async () => {
+    const unhandled: unknown[] = [];
+    const heard = (reason: unknown) => unhandled.push(reason);
+    process.on('unhandledRejection', heard);
+    const flooded = async () => { throw new Error('the cellar is flooded'); };
+    const within = () => [{ effect: 'add', metric: 'score', by: 1 }, Promise.reject(new Error('the attic too'))];
+    const meanings = (rule: unknown) => door(judged(game({ world: hall, interpret: { vitality: rule as never } })), library, ['apple']).carried[0]?.meanings;
+    expect(meanings(flooded)).toEqual([{ confers: 'vitality', amount: 20, kind: 'rule' }]);
+    expect(meanings(within)).toEqual([{ confers: 'vitality', amount: 20, kind: 'rule' }]);
+    await new Promise((settled) => setTimeout(settled, 20));
+    process.off('unhandledRejection', heard);
+    expect(unhandled).toEqual([]);
+  });
 });

@@ -55,7 +55,12 @@ export function door(loaded: Loaded, library: Pick<Library, 'items' | 'shared'>,
   const steps = Object.entries(def.rounds?.steps ?? {});
   const cards = steps.flatMap(([, step]) => (step.kind === 'poll' ? [material(step.of ?? library.shared.pieces.get('card')?.material)] : []));
   const lying = things.filter((thing) => thing.item === undefined);
-  const struck = [...cards.map((each) => ({ of: 'card', ...each })), ...lying.filter((thing) => thing.health === undefined).map((thing) => ({ of: 'thing', ...material(thing.of) }))];
+  /** What a blow can meet behind the door, as the Room's `strike` reads it: a poll's cards; each thing laid that has no health, of the material it was laid of; and each item laid, which has no health and is of its definition's material. */
+  const struck = [
+    ...cards.map((each) => ({ of: 'card', ...each })),
+    ...lying.filter((thing) => thing.health === undefined).map((thing) => ({ of: 'thing', ...material(thing.of) })),
+    ...things.flatMap(({ item }) => library.items.get(item ?? '') ?? []).map((definition) => ({ of: 'thing', ...material(definition.material) })),
+  ];
   const distinct = struck.filter((each, at) => struck.findIndex((other) => other.of === each.of && other.name === each.name) === at);
 
   /** The unasked meaning of a conferral (R3), as `items/use.ts` gives it in a Room: nothing listed, where it means nothing here. */
