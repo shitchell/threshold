@@ -39,16 +39,18 @@ export interface Ran {
 /**
  * Runs one scenario file, named `name` in what is printed: in one process, and then, where it is marked `ws`, through
  * real processes, whose transcript must be the same line for line. A file with no assertion fails, and is played only
- * to be shown. Where it is shown, the transcript of the last play made of it stands above its other lines. The play
- * judges each line as it was sent; what is printed of it here, and kept as its transcript, is `printable`.
+ * to be shown. A play that failed gives one `FAIL` line for each line of the file that did not go as written, and
+ * where it ended before the file did, one line that says how many lines were not played. Where it is shown, the
+ * transcript of the last play made of it stands above its other lines. The play judges each line as it was sent; what
+ * is printed of it here, and kept as its transcript, is `printable`.
  */
 export async function runFile(name: string, text: string, how: How): Promise<Ran> {
   const none = { asserts: 0, printed: [] };
   /** The transcript to show: of the last play made, where the file is shown. */
   let shown: string[] = [];
   const said = (verdict: Ran['verdict'], lines: string[], counted: Pick<Ran, 'asserts' | 'printed'>): Ran => ({ verdict, lines: [...shown, ...lines].map(printable), ...counted });
-  const fail = (line: number | undefined, what: string, more: string[] = [], counted: Pick<Ran, 'asserts' | 'printed'> = none): Ran =>
-    said('FAIL', [`FAIL ${name}${line === undefined ? '' : `:${line}`}      ${what}`, ...more], counted);
+  const named = (line: number | undefined, what: string): string => `FAIL ${name}${line === undefined ? '' : `:${line}`}      ${what}`;
+  const fail = (line: number | undefined, what: string, more: string[] = [], counted: Pick<Ran, 'asserts' | 'printed'> = none): Ran => said('FAIL', [named(line, what), ...more], counted);
   const unasserted = 'it has no assertion: a file with none fails — add at least one under a command';
 
   const scenario = parse(text);
@@ -71,8 +73,13 @@ export async function runFile(name: string, text: string, how: How): Promise<Ran
   };
   const again = (line: number) => (how.path === undefined ? 'save it as a file, and then threshold run --keep --until <line> <file>' : `threshold run --keep --until ${line} ${how.path}`);
   const counted = ({ asserts, printed }: Played) => ({ asserts, printed });
-  const failed = (played: Played, failure: { line: number; what: string }, file: string, where = ''): Ran =>
-    fail(failure.line, `${where}${failure.what}`, [`     transcript ${file} (${played.transcript.length} lines) · reproduce: ${again(failure.line)}`], counted(played));
+  /** A play in which a line did not go as written: each such line, how much of the file was not played, and the command that stands where the first of them is. */
+  const failed = (played: Played, file: string, where = ''): Ran => {
+    const { stopped } = played;
+    const unplayed = stopped === undefined || stopped.left === 0 ? [] : [`     it stops at line ${stopped.line}: ${stopped.left} line${stopped.left === 1 ? ' after it was' : 's after it were'} not played`];
+    const reproduce = `     transcript ${file} (${played.transcript.length} lines) · reproduce: ${again(played.failures[0]?.line ?? 1)}`;
+    return said('FAIL', [...played.failures.map(({ line, what }) => named(line, `${where}${what}`)), ...unplayed, reproduce], counted(played));
+  };
 
   /** Plays the scenario through what `make` gives, and ends that; or says why its server did not start. */
   const through = async <Made extends Driver>(make: () => Promise<Made>, until?: number): Promise<{ played: Played; driver: Made } | { unstarted: string }> => {
@@ -95,8 +102,8 @@ export async function runFile(name: string, text: string, how: How): Promise<Ran
     if ('unstarted' in kept) return fail(scenario.at.games, kept.unstarted);
     const file = transcript(how.stem, kept.played);
     const up = `the server is up at ${kept.driver.url()} for this home, where the last line played left it: threshold do, look and inspect go on from here · threshold down stops it`;
-    if (kept.played.failure !== undefined) {
-      const ran = failed(kept.played, kept.played.failure, file);
+    if (kept.played.failures.length > 0) {
+      const ran = failed(kept.played, file);
       return { ...ran, lines: [...ran.lines, `     ${up}`] };
     }
     return said('kept', [`kept ${name}    ${kept.played.steps} steps · ${kept.played.asserts} asserts · ${up}`], counted(kept.played));
@@ -106,7 +113,7 @@ export async function runFile(name: string, text: string, how: How): Promise<Ran
   if ('unstarted' in one) return fail(scenario.at.games, one.unstarted);
   const { played } = one;
   const file = transcript(how.stem, played);
-  if (played.failure !== undefined) return failed(played, played.failure, file);
+  if (played.failures.length > 0) return failed(played, file);
   if (scenario.asserts === 0) return fail(undefined, unasserted, [], counted(played));
   const ok = `ok   ${name}    ${played.steps} steps · ${played.asserts} asserts`;
   if (!scenario.ws || !how.processes) return said('ok', [ok], counted(played));
@@ -117,7 +124,7 @@ export async function runFile(name: string, text: string, how: How): Promise<Ran
     if ('unstarted' in two) return fail(undefined, `through real processes the server did not start: ${two.unstarted}`, [], counted(played));
     const real = two.played;
     const realFile = transcript(`${how.stem}.ws`, real);
-    if (real.failure !== undefined) return failed(real, real.failure, realFile, 'through real processes: ');
+    if (real.failures.length > 0) return failed(real, realFile, 'through real processes: ');
     const at = differ(real.transcript, played.transcript);
     if (at === undefined) return said('ok', [`${ok} · the same transcript through real processes`], counted(played));
     const line = real.from[at] ?? played.from[at] ?? 1;

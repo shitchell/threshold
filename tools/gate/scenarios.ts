@@ -18,6 +18,12 @@ export function scenarioFiles(root: string): string[] {
     );
 }
 
+/** The file among `files` that a `FAIL` line of the runner names, with a line number or with none: by its base name, which is all the runner prints of it. */
+export function named(line: string, files: string[]): string | undefined {
+  const name = /^FAIL ([^\s:]+)/.exec(line)?.[1];
+  return files.find((file) => basename(file) === name);
+}
+
 /** One call of `threshold run` over the scenario files: what it printed, and its exit status. */
 export interface Played {
   lines: string[];
@@ -27,7 +33,8 @@ export interface Played {
 /**
  * C3 and P3, from what `threshold run` printed over the scenario files — for P3, `threshold run --ws`, which plays only
  * the files marked `ws` and skips the others. C3: it exited 0, files > 0, none failed and none was skipped. P3: it
- * exited 0, a file passed through real processes, and none failed.
+ * exited 0, a file passed through real processes, and none failed. Each `FAIL` line is a failure, and a file has one
+ * for each of its lines that failed.
  */
 export function scenarios(member: 'C3' | 'P3', files: string[], played: Played | undefined): Result {
   const command = `threshold run ${member === 'P3' ? '--ws ' : ''}${files.join(' ')}`;
@@ -41,10 +48,7 @@ export function scenarios(member: 'C3' | 'P3', files: string[], played: Played |
 
   const failures: Failure[] = played.lines
     .filter((line) => line.startsWith('FAIL '))
-    .map((what) => {
-      const name = /^FAIL ([^\s:]+)/.exec(what)?.[1];
-      return { what, rerun: `threshold run ${files.find((file) => basename(file) === name) ?? files.join(' ')}` };
-    });
+    .map((what) => ({ what, rerun: `threshold run ${named(what, files) ?? files.join(' ')}` }));
   if (member === 'C3' && skipped !== '0') failures.push({ what: `${skipped} skipped, and every file is to be played`, rerun: command });
   if (member === 'P3' && passed === '0' && failed === '0') failures.push({ what: 'no scenario file is marked ws', rerun: command });
   if (failures.length === 0 && played.exit !== 0) failures.push({ what: `threshold run exited ${played.exit ?? 'on a signal'}`, rerun: command });

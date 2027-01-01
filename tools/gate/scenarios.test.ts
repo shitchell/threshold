@@ -1,5 +1,10 @@
-import { describe, expect, it } from 'vitest';
-import { scenarios } from './scenarios';
+import { spawnSync } from 'node:child_process';
+import { writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { afterAll, describe, expect, it } from 'vitest';
+import { named, scenarios } from './scenarios';
+import { emptyFolder, removeFolders } from './scratch';
 
 const files = ['tests/scenarios/poke.scn', 'tests/scenarios/restart-forgets.scn'];
 const summary = (passed: number, failed: number, skipped: number) => `2 files · ${passed} passed · ${failed} failed · ${skipped} skipped · 16 asserts · median 3 lines per command`;
@@ -37,6 +42,37 @@ describe('C3: what threshold run printed over every scenario file', () => {
   it('fails where there is no scenario file: files > 0', () => {
     expect(scenarios('C3', [], undefined)).toEqual({ state: 'fail', detail: '0 files', failures: [{ what: 'no .scn file under tests/scenarios/ or games/*/tests/', rerun: 'threshold run tests/scenarios/' }] });
   });
+});
+
+describe('named: the file that a FAIL line of the runner names', () => {
+  it.each([
+    ['with a line number', failPoke, files[0]],
+    ['with no line number, as a file with no assertion is failed', 'FAIL restart-forgets.scn      it has no assertion: a file with none fails — add at least one under a command', files[1]],
+    ['of a file that is not among them', 'FAIL other.scn:3      + x   but ada was shown: nothing', undefined],
+    ['that is no FAIL line', okPoke, undefined],
+  ])('%s', (_what, line, file) => {
+    expect(named(line, files)).toBe(file);
+  });
+});
+
+describe('C3, given what the real runner prints of files that fail', () => {
+  afterAll(removeFolders);
+
+  it('reads each form of FAIL line the runner has as a failure that names its file: the one line, with no number, of a file with no assertion, and each of the two lines that fail in one file', () => {
+    const root = fileURLToPath(new URL('../..', import.meta.url));
+    const home = emptyFolder();
+    const two = join(home, 'two.scn');
+    writeFileSync(two, 'games hub poke\nada> enter poke\nada> poke\n  + score 0 → 2\n  @ ada.score = 2\n');
+    const played = ['tests/fixtures/scn/no-assert.scn', two];
+    const ran = spawnSync(join(root, 'bin/threshold'), ['run', ...played], { cwd: root, encoding: 'utf8', env: { ...process.env, THRESHOLD_HOME: home } });
+    const { state, detail, failures } = scenarios('C3', played, { lines: `${ran.stdout}${ran.stderr}`.split('\n').filter((line) => line !== ''), exit: ran.status });
+    expect(failures.map(({ what }) => [named(what, played), /^FAIL \S+/.exec(what)?.[0]])).toEqual([
+      [played[0], 'FAIL no-assert.scn'],
+      [two, 'FAIL two.scn:4'],
+      [two, 'FAIL two.scn:5'],
+    ]);
+    expect([state, detail, ran.status]).toEqual(['fail', '2 files · 2 failed · 0 skipped', 1]);
+  }, 120_000);
 });
 
 describe('P3: what threshold run --ws printed over the same files', () => {

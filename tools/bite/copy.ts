@@ -1,7 +1,9 @@
 import { spawnSync } from 'node:child_process';
 import { closeSync, existsSync, lstatSync, mkdirSync, mkdtempSync, openSync, readFileSync, readdirSync, readlinkSync, realpathSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, delimiter, join, normalize, relative, resolve, sep } from 'node:path';
+import { delimiter, join, normalize, relative, resolve, sep } from 'node:path';
+import { red } from '../gate/checks';
+import { named as fileOf, scenarios } from '../gate/scenarios';
 import { noReport, root, vitest, type Ran } from '../gate/tree';
 
 /**
@@ -10,11 +12,12 @@ import { noReport, root, vitest, type Ran } from '../gate/tree';
  * they stand. The tests run there, as the copy's own, or with `--by` one command runs there in their place and its exit
  * code is the verdict, with the last lines of what it printed in a red run under the line that says so. Each `.scn`
  * among the paths after `--`, by its path from the tree's root, is played there by the copy's `threshold run`, as C3
- * plays it: one that fails is red by its first `FAIL` line, and the count line says how many of what ran were scenario
- * files. What is red in the copy without the break is named apart and not counted. With `--breaks` the
- * one copy takes each break of a JSON list in turn, alone, after one run with no break: a first line says what each
- * runs, each break's lines are written as its run ends, and the tests that no break turned red are counted at the end,
- * and named there with `--never-red`. With `-t` only the tests whose name holds its text run, in every run, as
+ * plays it, and judged as C3 judges it: one that fails is red by each `FAIL` line the runner gave it, and counted
+ * once, and the count line says how many of what ran were scenario files. A red test of Vitest is named with the first
+ * line of what it said, as `gate test` names it. What is red in the copy without the break is named apart and not
+ * counted. With `--breaks` the one copy takes each break of a JSON list in turn, alone, after one run with no break: a
+ * first line says what each runs, each break's lines are written as its run ends, and the tests that no break turned
+ * red are counted at the end, and named there with `--never-red`. With `-t` only the tests whose name holds its text run, in every run, as
  * `gate test` has it; the first run is then made with no break in the one-break form as well, and when it takes in no
  * test, one line says so, no break is made and the call fails. A process that a run leaves alive in the copy is stopped
  * as the run ends, and named. No file of the tree is written, nothing is recorded, and the copy is removed.
@@ -103,10 +106,10 @@ function link(from: string, into: string, copy: string): void {
   }
 }
 
-/** What one run shows red, each with the line that names it: a failed test under its id, a file that did not load under its path. */
+/** What one run shows red, each with the line that names it: a failed test under its id, with what it said, and a file that did not load under its path. */
 function reds(run: Ran): Map<string, string> {
   const lines = new Map<string, string>();
-  for (const test of run.tests) if (test.status === 'failed') lines.set(test.id, `red: ${test.id}`);
+  for (const test of run.tests) if (test.status === 'failed') lines.set(test.id, red(test.id, run.said));
   for (const file of run.broken) lines.set(file.split(': ')[0] ?? file, `did not load: ${file}`);
   return lines;
 }
@@ -238,10 +241,10 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
 
   readied(copy, held);
   /**
-   * One run of the check in the copy: the command, whose exit code `red` has read already, or the tests of `files` and
-   * then its scenario files, in one call of the copy's runner: a file is red by its first `FAIL` line, and every file by
-   * how the runner exited, where it failed and printed no such line. As it ends, `first` is written, and under it one
-   * line for each process the run left alive, which is stopped.
+   * One run of the check in the copy: the command, by its exit code, or the tests of `files` and then its scenario
+   * files, in one call of the copy's runner, which `scenarios` judges as it does for C3: a file is red by each failure
+   * that names it, and every file by a failure that names none — the run printed no summary, or failed with no `FAIL`
+   * line. As it ends, `first` is written, and under it one line for each process the run left alive, which is stopped.
    */
   const check = (files = only, first: string[] = []): Checked => {
     const ended = (): void => [...first, ...stop(folder)].forEach((line) => console.log(line));
@@ -262,11 +265,10 @@ export function biteInCopy(args: string[], misuse: (why: string) => never): numb
     if (scenes.length > 0) {
       const { exit, printed, error } = heard(folder, copy, join(copy, 'bin/threshold'), ['run', ...scenes]);
       if (error !== undefined) misuse(`bin/threshold did not start · ${error.message}`);
-      const fails = printed.split('\n').filter((line) => line.startsWith('FAIL '));
-      const exited = exit === 0 || exit === 3 ? undefined : `threshold run exited ${exit} · ${lastLine(printed)}`;
+      const { failures } = scenarios('C3', scenes, { lines: printed.split('\n').filter((line) => line !== ''), exit: typeof exit === 'number' ? exit : null });
       for (const file of scenes) {
-        const said = fails.length > 0 ? fails.find((line) => line.startsWith(`FAIL ${basename(file)}:`)) : exited;
-        if (said !== undefined) checked.red.set(file, `red: ${file} · ${said}`);
+        const said = failures.filter(({ what }) => [file, undefined].includes(fileOf(what, scenes)));
+        if (said.length > 0) checked.red.set(file, said.map(({ what }) => `red: ${file} · ${what}`).join('\n'));
       }
       checked.ran.push(...scenes);
     }

@@ -1,4 +1,4 @@
-import { existsSync, mkdtempSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { basename, join } from 'node:path';
 import { Readable } from 'node:stream';
 import { describe, expect, it, vi } from 'vitest';
@@ -281,5 +281,82 @@ describe('threshold run: a line a traveler was shown holds a control character',
     const { code, lines } = await run(['-'], 'seed 7\ngames hub trivia\nada! door nowhere\n  ~ ^[^\\x1f]*nowhere[^\\x1f]*$\n');
     expect(lines[0]).toMatch(/^ok\s+-\s+1 steps · 1 asserts$/);
     expect(code).toBe(0);
+  });
+});
+
+describe('threshold run names every line of a file that fails, and not the first alone', () => {
+  const failing = (lines: string[]): (string | undefined)[] => lines.filter((line) => line.startsWith('FAIL ')).map((line) => /^FAIL \S+:(\d+)\s/.exec(line)?.[1]);
+
+  it('a file whose lines 11 and 14 fail: FAIL <file>:11 and FAIL <file>:14, then the transcript and the --keep --until of the first, the file failed once, exit code 1', async () => {
+    const file = join(mkdtempSync(join(process.env.THRESHOLD_HOME ?? '', 'two-')), 'two.scn');
+    const text = [
+      '# lines 11 and 14 of this file do not hold',
+      'seed 7',
+      'games hub poke',
+      'ada> enter poke',
+      '  + here: ada (you)',
+      '  can poke',
+      'bo> enter {ada.room}',
+      'ada> poke',
+      '  + score 0 → 1',
+      '  bo + ada: score 0 → 1',
+      '  @ ada.score = 2',
+      'ada> poke',
+      '  + score 1 → 2',
+      '  - score 1 → 2',
+      '  @ ada.score = 2',
+    ];
+    writeFileSync(file, `${text.join('\n')}\n`);
+    const reply = await run([file]);
+    expect(reply.lines).toEqual([
+      expect.stringMatching(/^FAIL two\.scn:11\s+@ ada\.score = 2\s+but the server holds ada\.score = 1$/),
+      expect.stringMatching(/^FAIL two\.scn:14\s+- score 1 → 2\s+but ada was shown: "score 1 → 2"$/),
+      expect.stringMatching(/^\s+transcript \S+ \(\d+ lines\) · reproduce: threshold run --keep --until 11 \S+two\.scn$/),
+      expect.stringMatching(/^1 file · 0 passed · 1 failed · 0 skipped · 8 asserts · /),
+    ]);
+    expect(readFileSync(join(reply.home, 'runs', 'two.txt'), 'utf8')).toMatch(/\n {2}FAIL @ ada\.score = 2\nada> poke\n(?: {2}\| .*\n)+ {2}ok {3}\+ score 1 → 2\n {2}FAIL - score 1 → 2\n {2}ok {3}@ ada\.score = 2\n$/);
+    expect(reply.code).toBe(1);
+  });
+
+  it('each kind of line that only reads — +, -, ~, can, cannot, @, and what another traveler is shown next — is named where it fails, and the file goes on to its last line', async () => {
+    const reads = ['  + nobody says this', '  - here: ada', '  ~ ^nothing like it$', '  can fly', '  cannot poke', '  @ ada.score = 9'];
+    const reply = await run(['-'], ['seed 7', 'games hub poke', 'ada> enter poke', ...reads, 'bo> enter {ada.room}', 'ada> poke', '  + score 0 → 1', '  bo + nobody says this', '  @ ada.score = 1', ''].join('\n'));
+    expect(failing(reply.lines)).toEqual(['4', '5', '6', '7', '8', '9', '13']);
+    expect(reply.lines.filter((line) => line.includes('not played'))).toEqual([]);
+    expect(readFileSync(join(reply.home, 'runs', 'stdin.txt'), 'utf8')).toMatch(/\n {2}FAIL bo \+ nobody says this\n {2}ok {3}@ ada\.score = 1\n$/);
+    expect(reply.lines.at(-1)).toMatch(/^1 file · 0 passed · 1 failed · 0 skipped · 9 asserts · /);
+    expect(reply.code).toBe(1);
+  });
+
+  it.each([
+    ['a command that must be accepted and was refused', 'ada> overspend', /^FAIL -:5\s+ada> overspend\s+was refused: /, 'ada> poke\n  + score 1 → 2\n  @ ada.score = 2\n', /^\s+\S.* line 5\b.* 3 lines .*not played/],
+    ['a command that must be refused and was accepted', 'ada! poke', /^FAIL -:5\s+ada! poke\s+was accepted: /, '  + score 1 → 2\n', /^\s+\S.* line 5\b.* 1 line .*not played/],
+  ])('%s: the file stops there, after the lines above it that failed, and one line says how many lines were not played', async (_what, sends, named, rest, left) => {
+    const reply = await run(['-'], `${start}ada> poke\n  + score 0 → 2\n${sends}\n${rest}`);
+    expect(reply.lines).toEqual([
+      expect.stringMatching(/^FAIL -:4\s+\+ score 0 → 2\s+but ada was shown: "score 0 → 1"/),
+      expect.stringMatching(named),
+      expect.stringMatching(left),
+      expect.stringMatching(/^\s+transcript \S+ \(\d+ lines\) · reproduce: /),
+      expect.stringMatching(/^1 file · 0 passed · 1 failed · 0 skipped · 1 asserts · /),
+    ]);
+    expect(readFileSync(join(reply.home, 'runs', 'stdin.txt'), 'utf8')).not.toMatch(/\n {2}(ok {3}|FAIL) \+ score 1 → 2\n/);
+    expect(reply.code).toBe(1);
+  });
+
+  it('a file that stops at its last line left no line unplayed, and says nothing of it: its FAIL lines, the transcript and the summary', async () => {
+    const reply = await run(['-'], `${start}ada> poke\n  + score 0 → 2\nada> overspend\n`);
+    expect(failing(reply.lines)).toEqual(['4', '5']);
+    expect(reply.lines).toHaveLength(4);
+    expect(reply.lines.filter((line) => line.includes('not played'))).toEqual([]);
+    expect(reply.code).toBe(1);
+  });
+
+  it('a step whose sender was shown a control character is named and the file goes on: the step, each line under it that fails, and a line that fails after it', async () => {
+    const reply = await run(['-'], `seed 7\ngames hub trivia\nada! door no${US}where\n  + nobody says this\n  + No Game or Room\nada! door nowhere\n  + nor this\n`);
+    expect(failing(reply.lines)).toEqual(['3', '4', '7']);
+    expect(reply.lines[0]).toMatch(/^FAIL -:3\s+ada! door no\\u001fwhere\s+ada was shown a control character/);
+    expect(reply.lines.at(-1)).toMatch(/^1 file · 0 passed · 1 failed · 0 skipped · 3 asserts · /);
+    expect(reply.code).toBe(1);
   });
 });

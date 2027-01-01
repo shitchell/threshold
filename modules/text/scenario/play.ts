@@ -41,8 +41,10 @@ export interface Played {
   from: number[];
   /** How many lines each command printed. */
   printed: number[];
-  /** The first line that did not go as written, and what happened in its place. */
-  failure?: { line: number; what: string };
+  /** Each line that did not go as written, in the order of the file, and what happened in its place. */
+  failures: { line: number; what: string }[];
+  /** The line the play ended at before the last it was to play — one that sends and was not answered as written, or one whose read could not be made — and how many lines it was to play after that one. */
+  stopped?: { line: number; left: number };
 }
 
 /** A line did not go as it is written. */
@@ -54,6 +56,9 @@ class Failed extends Error {
     super(what);
   }
 }
+
+/** A line that reads could not be read at all: the call that reads for it did not end as such a call ends, and nothing says the next would. */
+class Unread extends Failed {}
 
 /** The most lines quoted in the one line that says why a file failed: the transcript holds them all. */
 const QUOTED = 4;
@@ -91,12 +96,14 @@ type TravelerTruth = Record<string, unknown> & { room: { code: string }; scopes:
 
 /**
  * Plays a scenario, one line after another, each to its end before the next — every command is one call of the text
- * client's `do` — as far as the line `until`, and stops at the first line that does not go as it is written. A step
- * whose sender was shown a control character does not: each assertion under it is still judged, on the lines as they
- * were sent, and then the file fails at the step.
+ * client's `do` — as far as the line `until`. A line that only reads and does not hold is a failure, and the play goes
+ * on: what the file wrote above the next line still stands. A line that sends and was not answered as it is written
+ * ends the play there: nothing after it meets what the file wrote. So does a line whose read could not be made: a
+ * server that is silent costs one deadline, and not one a line. A step whose sender was shown a control character
+ * is a failure whatever is asserted under it, and each assertion under it is still judged, on the lines as they were sent.
  */
 export async function play(scenario: Scenario, driver: Driver, until = Infinity): Promise<Played> {
-  const played: Played = { steps: 0, asserts: 0, transcript: [], from: [], printed: [] };
+  const played: Played = { steps: 0, asserts: 0, transcript: [], from: [], printed: [], failures: [] };
   const write = (line: number, lines: string[]) => {
     played.transcript.push(...lines);
     played.from.push(...lines.map(() => line));
@@ -166,83 +173,104 @@ export async function play(scenario: Scenario, driver: Driver, until = Infinity)
     return reply;
   };
 
-  try {
-    for (const step of scenario.steps) {
-      if (step.line > until) break;
-      played.steps += 1;
-      write(step.line, [step.text]);
-      const sent = await done(step);
-      const shown = sent.lines;
-      if (step.kind === 'restart') write(step.line, shown.map((line) => `  | ${line}`));
-      /** What each other traveler would be shown next, read once a step: reading it consumes their backlog. */
-      const next = new Map<string, string[]>();
-      /** The command list of the sender. A surface the play holds was sent its own; a traveler's call has ended, so a `look` of theirs reads it, once a step. */
-      let { offered, both } = sent;
-      const control = step.kind === 'command' ? unshowable(step.surface === 'companion' ? `${step.name}:companion` : step.name, shown) : undefined;
+  /** Every line of the file that a play makes: each step, and each assertion under it. */
+  const toPlay = scenario.steps.flatMap((step) => [step.line, ...step.asserts.map((assertion) => assertion.line)]);
+  const endedAt = (line: number): NonNullable<Played['stopped']> => ({ line, left: toPlay.filter((each) => each > line && each <= until).length });
 
-      /**
-       * Reads what `to` would be shown next, or says why it cannot be read: the server holds no such traveler — the
-       * call that reads would make one, who was shown nothing — or the call did not end as a `wait` ends.
-       */
-      const unread = async (to: string, line: number): Promise<string | undefined> => {
-        if (next.has(to)) return undefined;
-        if ((await told({ ask: 'traveler', name: to })) === undefined) {
-          return `but the server holds no traveler ${to}: a line that reads what a traveler would be shown next makes none — ${to} sends a command first`;
-        }
-        const reply = await driver.client('wait', '--as', to, '--timeout', '0s');
-        write(line, reply.lines.map((each) => `  ${to} | ${each}`));
-        if (!WAITED.includes(reply.code)) return `but what ${to} would be shown next could not be read: ${quoted(reply.lines.slice(-1))}`;
-        next.set(to, reply.lines);
-        return undefined;
-      };
-
-      /** Why the assertion does not hold, where it does not. */
-      const broken = async (assertion: Assertion): Promise<string | undefined> => {
-        const { line, text } = assertion;
-        if (assertion.kind === 'shown') {
-          const { to } = assertion;
-          let lines = shown;
-          if (to !== undefined) {
-            const why = (await unread(to, line)) ?? unshowable(to, next.get(to) ?? []);
-            if (why !== undefined) return why;
-            lines = next.get(to) ?? [];
-          }
-          const words = await filled(assertion.words, line, text);
-          if (holds(lines, assertion.sign, words)) return undefined;
-          const whom = to ?? (step.kind === 'command' ? step.name : 'the caller');
-          return `but ${whom} was shown: ${quoted(assertion.sign === '-' ? lines.filter((each) => each.includes(words)) : lines)}`;
-        }
-        if (assertion.kind === 'truth') {
-          const found = await truth(assertion.subject);
-          if ('missing' in found) return `but ${found.missing}`;
-          if (compare(found.value, assertion.operator, await filled(assertion.expected, line, text))) return undefined;
-          const held = `but the server holds ${assertion.subject} = ${printedAs(found.value)}`;
-          const asked = assertion.operator === 'has' || assertion.operator === 'lacks';
-          return asked && members(found.value) === undefined ? `${held}, which is no list and no record: has and lacks read what one of those has` : held;
-        }
-        const name = step.kind === 'command' ? step.name : '';
-        if (offered === undefined) {
-          const reply = await driver.client('look', '--as', name, '--json');
-          if (reply.code !== 0) return `but the command list of ${name} could not be read: ${quoted(reply.lines.slice(-1))}`;
-          ({ offered, both } = commandsAmong(reply.lines));
-        }
-        const can = 'act' in match(await filled(assertion.command, line, text), offered, both);
-        const whose = step.kind === 'command' && step.surface === 'companion' ? `${name}:companion` : name;
-        return can === (assertion.kind === 'can') ? undefined : `but ${whose} can: ${list(offered) || 'nothing'}`;
-      };
-
-      for (const assertion of step.asserts) {
-        if (assertion.line > until) break;
-        played.asserts += 1;
-        const why = await broken(assertion);
-        write(assertion.line, [`  ${why === undefined ? 'ok  ' : 'FAIL'} ${assertion.text}`]);
-        if (why !== undefined && control === undefined) throw new Failed(assertion.line, `${assertion.text}   ${why}`);
-      }
-      if (control !== undefined) throw new Failed(step.line, `${step.text}   ${control}`);
+  for (const step of scenario.steps) {
+    if (step.line > until) break;
+    played.steps += 1;
+    write(step.line, [step.text]);
+    let sent: Awaited<ReturnType<typeof done>>;
+    try {
+      sent = await done(step);
+    } catch (error) {
+      if (!(error instanceof Failed)) throw error;
+      played.failures.push({ line: error.line, what: error.message });
+      played.stopped = endedAt(step.line);
+      break;
     }
-  } catch (error) {
-    if (!(error instanceof Failed)) throw error;
-    played.failure = { line: error.line, what: error.message };
+    const shown = sent.lines;
+    if (step.kind === 'restart') write(step.line, shown.map((line) => `  | ${line}`));
+    /** What each other traveler would be shown next, read once a step: reading it consumes their backlog. */
+    const next = new Map<string, string[]>();
+    /** The command list of the sender. A surface the play holds was sent its own; a traveler's call has ended, so a `look` of theirs reads it, once a step. */
+    let { offered, both } = sent;
+    const control = step.kind === 'command' ? unshowable(step.surface === 'companion' ? `${step.name}:companion` : step.name, shown) : undefined;
+
+    /**
+     * Reads what `to` would be shown next, or says why it is not read: the server holds no such traveler — the call
+     * that reads would make one, who was shown nothing. A call that did not end as a `wait` ends read nothing.
+     */
+    const unread = async (to: string, { line, text }: Assertion): Promise<string | undefined> => {
+      if (next.has(to)) return undefined;
+      if ((await told({ ask: 'traveler', name: to })) === undefined) {
+        return `but the server holds no traveler ${to}: a line that reads what a traveler would be shown next makes none — ${to} sends a command first`;
+      }
+      const reply = await driver.client('wait', '--as', to, '--timeout', '0s');
+      write(line, reply.lines.map((each) => `  ${to} | ${each}`));
+      if (!WAITED.includes(reply.code)) throw new Unread(line, `${text}   but what ${to} would be shown next could not be read: ${quoted(reply.lines.slice(-1))}`);
+      next.set(to, reply.lines);
+      return undefined;
+    };
+
+    /** Why the assertion does not hold, where it does not. */
+    const broken = async (assertion: Assertion): Promise<string | undefined> => {
+      const { line, text } = assertion;
+      if (assertion.kind === 'shown') {
+        const { to } = assertion;
+        let lines = shown;
+        if (to !== undefined) {
+          const why = (await unread(to, assertion)) ?? unshowable(to, next.get(to) ?? []);
+          if (why !== undefined) return why;
+          lines = next.get(to) ?? [];
+        }
+        const words = await filled(assertion.words, line, text);
+        if (holds(lines, assertion.sign, words)) return undefined;
+        const whom = to ?? (step.kind === 'command' ? step.name : 'the caller');
+        return `but ${whom} was shown: ${quoted(assertion.sign === '-' ? lines.filter((each) => each.includes(words)) : lines)}`;
+      }
+      if (assertion.kind === 'truth') {
+        const found = await truth(assertion.subject);
+        if ('missing' in found) return `but ${found.missing}`;
+        if (compare(found.value, assertion.operator, await filled(assertion.expected, line, text))) return undefined;
+        const held = `but the server holds ${assertion.subject} = ${printedAs(found.value)}`;
+        const asked = assertion.operator === 'has' || assertion.operator === 'lacks';
+        return asked && members(found.value) === undefined ? `${held}, which is no list and no record: has and lacks read what one of those has` : held;
+      }
+      const name = step.kind === 'command' ? step.name : '';
+      if (offered === undefined) {
+        const reply = await driver.client('look', '--as', name, '--json');
+        if (reply.code !== 0) throw new Unread(line, `${text}   but the command list of ${name} could not be read: ${quoted(reply.lines.slice(-1))}`);
+        ({ offered, both } = commandsAmong(reply.lines));
+      }
+      const can = 'act' in match(await filled(assertion.command, line, text), offered, both);
+      const whose = step.kind === 'command' && step.surface === 'companion' ? `${name}:companion` : name;
+      return can === (assertion.kind === 'can') ? undefined : `but ${whose} can: ${list(offered) || 'nothing'}`;
+    };
+
+    /** The assertion as a failure says it, with why it does not hold — also where a `{ada.room}` in it names nothing the server holds, and where its read could not be made. */
+    const unheld = async (assertion: Assertion): Promise<{ what?: string; unread?: true }> => {
+      try {
+        const why = await broken(assertion);
+        return why === undefined ? {} : { what: `${assertion.text}   ${why}` };
+      } catch (error) {
+        if (!(error instanceof Failed)) throw error;
+        return { what: error.message, ...(error instanceof Unread && { unread: true as const }) };
+      }
+    };
+
+    if (control !== undefined) played.failures.push({ line: step.line, what: `${step.text}   ${control}` });
+    for (const assertion of step.asserts) {
+      if (assertion.line > until) break;
+      played.asserts += 1;
+      const { what, unread } = await unheld(assertion);
+      write(assertion.line, [`  ${what === undefined ? 'ok  ' : 'FAIL'} ${assertion.text}`]);
+      if (what !== undefined) played.failures.push({ line: assertion.line, what });
+      if (unread) played.stopped = endedAt(assertion.line);
+      if (played.stopped !== undefined) break;
+    }
+    if (played.stopped !== undefined) break;
   }
   return played;
 }
