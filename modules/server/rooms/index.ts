@@ -6,11 +6,13 @@ import type { Clock } from '../clock';
 import { ConfigError, setting } from '../config';
 import { actions, answers, intake, seat, tick, type Asked, type Outcome, type Row, type Unit, type Waiting } from '../dispatch';
 import { dryRun } from '../dispatch/batch';
-import { meets } from '../dispatch/when';
-import { carry, mint, noItems, type Definition, type Items } from '../items';
+import { AT_NO_HEALTH, meets } from '../dispatch/when';
+import { carry, heldIn, inventoryOf, mint, noItems, type Definition, type Items } from '../items';
 import type { Shared } from '../items/shared';
 import { litres } from '../items/settings';
 import { dayOf, stockCommands } from '../items/stock';
+import { acts } from '../conditions/policy';
+import { door } from '../loader/door';
 import type { Loaded } from '../loader/judge';
 import { nearest } from '../loader/nearest';
 import { worded } from '../loader/table';
@@ -235,19 +237,21 @@ export class Rooms {
   /**
    * The triggers of a Game that would raise at once about this traveler if they came in to play now (`v0:D46`): each
    * whose test is true of what they carry — what they lack, at its start — and of what the Room keeps for them, or
-   * else would give them.
+   * else would give them. Where health matters, the one built in is among them: health at most 0 raises `eliminate`.
    */
   private warnings(traveler: Traveler, game: Loaded, room: Room | undefined): Warning[] {
     const metrics = readAt(this.sheetOf(game), setting(room?.node ?? this.placeOf(game), 'metricDecimals'));
     const carried = new Map([[traveler.name, { ...made(metrics, 'traveler'), ...this.of(traveler).carried.get(traveler.name) }]]);
     const kept = room?.things.get(travelerId(traveler.name)) ?? { id: travelerId(traveler.name), kind: 'traveler', name: traveler.name, values: made(metrics, 'room') };
     const row = read(metrics, carried, kept);
-    return (game.def?.triggers ?? []).flatMap(({ raise, ...test }) => (meets(test, row) ? [{ raise, metric: test.metric, value: row.values[test.metric] ?? 0 }] : []));
+    const builtIn = metrics.vital ? [AT_NO_HEALTH] : [];
+    return [...(game.def?.triggers ?? []), ...builtIn].flatMap(({ raise, ...test }) => (meets(test, row) ? [{ raise, metric: test.metric, value: row.values[test.metric] ?? 0 }] : []));
   }
 
   /**
    * The door card of a Game or a Room, for this traveler (ARCH 6.5): its name, blurb and seats, the six answers in
-   * words, how long its Room is kept, a warning for each trigger their present values would fire, and its live Rooms.
+   * words, how long its Room is kept, whose health it is, what it lays, what each item they carry means there, the
+   * conditions that act there, a warning for each trigger their present values would fire, and its live Rooms.
    * Or why there is no such door.
    */
   card(traveler: Traveler, to: string): { card: Card['card'] } | { refusal: Refusal } {
@@ -263,6 +267,7 @@ export class Rooms {
       players: [min, max],
       answers: moments.flatMap((moment): [string, string][] => (game.answers === undefined ? [] : [[moment, worded(moment, game.answers[moment].answer)]])),
       keep: game.keep ?? '',
+      ...door(game, this.catalogue, heldIn(this.of(traveler).items, inventoryOf(traveler.name)).map((instance) => instance.type), (id) => acts(game, behind.room?.node ?? this.placeOf(game), id)),
       warnings: this.seat(game, behind.room, 'play') === 'playing' ? this.warnings(traveler, game, behind.room) : [],
       rooms: rooms.map((room) => ({ code: room.code, status: status(room), playing: count(room, 'playing'), watching: count(room, 'watching') })),
     };

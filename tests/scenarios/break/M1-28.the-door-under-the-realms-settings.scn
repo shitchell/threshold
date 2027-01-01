@@ -1,0 +1,39 @@
+# Two settings of the Realm reach the doors, through the server. `strictNames` (this chunk's): a name that only changes presentation then refuses its Game, so trivia-hearts — whose cue names a sound no folder holds — is a sealed door, and the Games beside it still open. `conditions.poisoned=on` (M1-27's): the card lists the condition for each Game that does not refuse it, at that Game's pace and in its units (ARCH 6.5: "the conditions honoured and what each does per tick"), a Game's own figure before the library's — and a tick behind the door does what the card said.
+seed 7
+games hub trivia trivia-hearts sickbay refuser hearth spa
+set strictNames=true
+set conditions.poisoned=on
+set displayDecimals=2
+ada> look
+  can door trivia
+  cannot door trivia-hearts
+  cannot enter trivia-hearts
+ada! door trivia-hearts
+  + sealed
+  + unknown-name
+ada! enter trivia-hearts
+  + sealed
+  @ room.game = hub
+ada> door trivia                    # it says nothing of poisoned: the Realm's word holds, at the pace of rounds
+  + honours poisoned — each round: damage 5
+ada> door hearth                    # a hall: each action; health 100 at most, so the library's 5
+  + honours poisoned — each action: damage 5
+ada> door sickbay                   # health 10 at most: the library's 5 of 100 is 0.5 there
+  + honours poisoned — each action: damage 0.5
+ada> door spa                       # the Game's own figure, which is in its units already
+  + honours poisoned — each action: damage 2
+ada> door refuser                   # `poisoned: false`: refused, whatever the Realm says
+  - honours
+  - poisoned
+ada> enter sickbay
+ada> sip
+ada> pace
+  + health 10 → 9.5                 # the card's 0.5
+ada> leave
+ada> enter hearth
+ada> bruise
+  @ ada.health = 65                 # 30 by the bruise, and the card's 5 by the tick
+ada> leave
+ada> enter refuser
+ada> pace
+  @ ada.health = 100                # borrowed, and nothing ticks here

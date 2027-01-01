@@ -1,13 +1,18 @@
 import type { Diagnostic } from '../diagnostics';
 import { faults } from '../metrics';
 import { moments, WRITE_IT, type Moment, type SpineAnswers } from '../spines/answers';
+import { door, healthOf, type Door } from './door';
+import type { Library } from './library';
+import { names } from './names';
+import { respawn } from './respawn';
 import type { LoaderSettings } from './settings';
 import { coreWords, loadable, type Def } from './shape';
-import { builtLater, unbuilt } from './unbuilt';
+import { builtLater, RESPAWN, unbuilt } from './unbuilt';
+import { misuses } from './uses';
 
 /** One reason a Game is refused, or one warning it loads with. */
 export interface Reason {
-  /** The step's code: `bad-shape`, `no-spine`, `core-unwritten`, `contradiction`, `not-built`; for a warning, `built-later`. */
+  /** The step's code: `bad-shape`, `no-spine`, `core-unwritten`, `contradiction`, `not-built`, `unknown-name`, `metric-misuse`; for a warning, `built-later`, `fallback`, `unused`. */
   code: string;
   message: string;
   /** What to write, or what would have the piece built. */
@@ -38,6 +43,10 @@ export interface Loaded {
   keep?: string;
   /** The six answers, when every spine of the Game is built. */
   answers?: Record<Moment, Answer>;
+  /** How many of the names it writes resolved, and how many did not: those that refuse it, and those that fall back. */
+  names?: { resolved: number; unresolved: number };
+  /** The static door card of a Game that loaded: what its door says of it to one who carries nothing. */
+  door?: Door;
 }
 
 const quoted = (words: readonly string[]): string => words.map((word) => `'${word}'`).join(', ').replace(/, ([^,]*)$/, ' or $1');
@@ -73,8 +82,12 @@ function answer(def: Def, world: [string, SpineAnswers] | undefined, rounds: Spi
   return answers;
 }
 
-/** Step 3's refusals: an answer nobody gave, an answer left to the spine where the Realm wants it written, two pieces that contradict. */
-function coreReasons(def: Def, answers: Record<Moment, Answer>, settings: LoaderSettings): Reason[] {
+/**
+ * Step 3's refusals: an answer nobody gave, an answer left to the spine where the Realm wants it written, two pieces
+ * that contradict. A respawn is dry-run only once `respawn` is built: until then step 4 refuses the Game, and a check
+ * that needs a piece that is not built is skipped.
+ */
+function coreReasons(def: Def, answers: Record<Moment, Answer>, settings: LoaderSettings, keep: string | undefined): Reason[] {
   const reasons: Reason[] = [];
   for (const moment of moments) {
     const { answer: given, from } = answers[moment];
@@ -89,14 +102,20 @@ function coreReasons(def: Def, answers: Record<Moment, Answer>, settings: Loader
   if (answers.eliminate.answer === 'out-until-next-round' && def.rounds === undefined) {
     reasons.push({ code: 'contradiction', message: "eliminate: 'out-until-next-round' needs rounds, and this Game has none", hint: 'add rounds, or write another core.eliminate' });
   }
+  const health = healthOf(answers.vitality.answer, keep);
+  if (answers.eliminate.answer === 'respawn' && health !== undefined && !unbuilt.some(({ piece }) => piece === RESPAWN)) {
+    const leavesZero = respawn(def, health.mode);
+    if (leavesZero !== undefined) reasons.push(leavesZero);
+  }
   return reasons;
 }
 
 /**
- * Steps 1 to 4 of the loader, over what a game file exports: the shape; the spine; the six answers; what is not built.
+ * Steps 1 to 7 of the loader, over what a game file exports: the shape; the spine; the six answers; what is not built;
+ * every name, against `library`; each use of a metric against its kind; the static door card of a Game that loads.
  * It runs every step it can and lists every reason. `spines` holds the answers of each spine that is built.
  */
-export function judge(id: string, exported: unknown, spines: Record<string, SpineAnswers>, settings: LoaderSettings): Loaded {
+export function judge(id: string, exported: unknown, spines: Record<string, SpineAnswers>, settings: LoaderSettings, library: Library): Loaded {
   const shape = loadable.safeParse(exported);
   if (!shape.success) {
     const hint = 'a game file default-exports what game() or extend() returns';
@@ -118,14 +137,20 @@ export function judge(id: string, exported: unknown, spines: Record<string, Spin
   const rounds = def.rounds === undefined ? undefined : spines.rounds;
 
   const answers = named.length > 0 && missing.length === 0 ? answer(def, def.world && world ? [def.world.kind, world] : undefined, rounds) : undefined;
-  if (answers !== undefined) reasons.push(...coreReasons(def, answers, settings));
+  const keep = def.room?.keep ?? (world ?? rounds)?.keep;
+  if (answers !== undefined) reasons.push(...coreReasons(def, answers, settings, keep));
 
   const eliminate = answers?.eliminate.answer ?? def.core?.eliminate;
   const absent = unbuilt.filter((piece) => piece.used(def, eliminate));
   reasons.push(...absent.map(({ piece, trigger }) => ({ code: 'not-built', message: `${piece}: not built${trigger.startsWith('milestone') ? ' yet' : ' in v0'}`, hint: `trigger: ${trigger}` })));
   if (absent.length === 0) reasons.push(...missing.map((name) => ({ code: 'not-built', message: `${name}: no spine of that name is built`, hint: 'trigger: none is written down' })));
 
-  const warnings = builtLater.filter((piece) => piece.used(def, eliminate)).map(({ piece, trigger }) => ({ code: 'built-later', message: `${piece}: not built yet, and every rule holds without it`, hint: `trigger: ${trigger}` }));
+  const checked = names(def, library, (kind) => Object.hasOwn(spines, kind));
+  const fallen = checked.warnings.filter(({ code }) => code === 'fallback');
+  reasons.push(...checked.reasons, ...(settings.strictNames ? fallen.map((warning) => ({ ...warning, code: 'unknown-name' })) : []), ...misuses(def));
+
+  const later = builtLater.filter((piece) => piece.used(def, eliminate)).map(({ piece, trigger }) => ({ code: 'built-later', message: `${piece}: not built yet, and every rule holds without it`, hint: `trigger: ${trigger}` }));
+  const warnings = [...later, ...checked.warnings.filter((warning) => !settings.strictNames || !fallen.includes(warning))];
 
   const players = def.players ?? [1, 8];
   const loaded: Loaded = {
@@ -135,12 +160,13 @@ export function judge(id: string, exported: unknown, spines: Record<string, Spin
     warnings,
     def,
     players: typeof players === 'number' ? [players, players] : players,
+    names: { resolved: checked.resolved, unresolved: checked.unresolved },
   };
   if (reasons[0] !== undefined) loaded.code = reasons[0].code;
   if (named.length > 0) loaded.spine = named.join(' + ');
-  const keep = def.room?.keep ?? (world ?? rounds)?.keep;
   if (keep !== undefined) loaded.keep = keep;
   if (answers !== undefined) loaded.answers = answers;
+  if (loaded.accepted) loaded.door = door(loaded, library, []);
   return loaded;
 }
 

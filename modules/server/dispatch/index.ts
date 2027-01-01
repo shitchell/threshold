@@ -6,7 +6,7 @@ import type { Store, Transaction } from '../store';
 import { ofSpine, type Action } from './action';
 import { batch, gate, seen, sight, type Batched } from './batch';
 import type { Seen } from './context';
-import { due, followOns, triggered, type Queued } from './follow';
+import { arrived, due, followOns, triggered, type Queued } from './follow';
 import { decider, failed, type Recorded } from './records';
 import { players } from './table';
 
@@ -208,7 +208,10 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
         own.refusal = gated.refusal;
         continue;
       }
-      if (unjoin !== undefined) queue.push(...triggered(room, own.records, 'true-on-entry').map((action) => ({ action, own })));
+      if (unjoin !== undefined) {
+        const coming = own.part.action === 'enter' ? arrived(room, own.part.who, own.records) : [];
+        queue.push(...[...triggered(room, own.records, 'true-on-entry'), ...coming].map((action) => ({ action, own })));
+      }
       for (const action of gated.actions) {
         const ended = batch(room, action, { seen: reads(), twice });
         own.ran += 1;

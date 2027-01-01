@@ -8,6 +8,9 @@ export interface Test {
   is?: boolean | undefined;
 }
 
+/** The trigger that writing `vitality` brings built in (ARCHITECTURE.md 4.4): health at most 0 raises `eliminate`. A door warns by it, and an entry raises by it. */
+export const AT_NO_HEALTH = { raise: 'eliminate', metric: 'health', atMost: 0 } as const;
+
 /** A predicate over the whole Room. `everyoneAt` names a place or a zone. */
 export type When = { everyone: Test } | { anyone: Test } | { everyoneAt: string };
 

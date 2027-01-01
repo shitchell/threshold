@@ -1,18 +1,21 @@
+import { fileURLToPath } from 'node:url';
 import { board, budget, deck, flag, game, int } from 'threshold';
 import { describe, expect, it } from 'vitest';
 import { diagnosticList } from '../diagnostics';
 import { builtSpines } from '../spines/answers';
 import { stopsBoot } from './catalogue';
 import { diagnose, judge, type Loaded } from './judge';
+import { readLibrary } from './library';
 import { defaults, withSet } from './settings';
 import { table } from './table';
 
 const spines = await builtSpines();
+const { library } = readLibrary(fileURLToPath(new URL('../../../library', import.meta.url)));
 
 const porch = { kind: 'text', start: 'porch', places: { porch: { text: 'A porch.' } } } as const;
 const quiz = { count: 1, steps: { play: { lasts: '30s' } } } as const;
 
-const load = (exported: unknown, settings = defaults): Loaded => judge('fixture', exported, spines, settings);
+const load = (exported: unknown, settings = defaults): Loaded => judge('fixture', exported, spines, settings, library);
 const codes = (loaded: Loaded): string[] => loaded.reasons.map((reason) => reason.code);
 const from = (loaded: Loaded): string[] => Object.values(loaded.answers ?? {}).map((each) => each.from);
 
@@ -144,7 +147,7 @@ describe('the loader, with requireWrittenCore on', () => {
 
 describe('a setting given as name=value', () => {
   it('switches the named setting, and leaves the other at its default', () => {
-    expect(withSet(['requireWrittenCore=true'])).toEqual({ requireWrittenCore: true, refusedGameStopsBoot: false });
+    expect(withSet(['requireWrittenCore=true'])).toEqual({ requireWrittenCore: true, refusedGameStopsBoot: false, strictNames: false });
   });
 
   it('refuses a value that is neither true nor false, saying what to write', () => {
@@ -257,7 +260,7 @@ describe('the printed table', () => {
   });
 
   it('prints the six answers of a refused Game too, with WRITE IT where the Game must say', () => {
-    expect(lines(game({ world: porch })).at(-1)).toContain('vitality WRITE IT');
+    expect(lines(game({ world: porch })).find((line) => line.includes('enter '))).toContain('vitality WRITE IT');
   });
 });
 

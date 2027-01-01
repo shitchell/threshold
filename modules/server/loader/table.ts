@@ -1,4 +1,6 @@
+import { meanings, stakes } from '../../shared/words/reply/card';
 import { moments, type Moment } from '../spines/answers';
+import { healthOf } from './door';
 import type { Answer, Loaded, Reason } from './judge';
 
 /** Step 8 of the loader: the table it prints for a Game, the same whether the Game loaded or was refused. */
@@ -36,6 +38,12 @@ function sources(answers: Record<Moment, Answer>): string {
   return [first, ...others.slice(0, -1)].map(([from, held]) => `${held.join(', ')} from ${from}`).concat(`the rest from ${rest?.[0]}`).join(' · ');
 }
 
+/** The metrics of a Game in one line: each it declares, by the name the registry knows it by, with its kind, its start and what renews it; then the built-in ones its Rooms have. */
+function metrics(loaded: Loaded): string {
+  const own = Object.entries(loaded.def?.metrics ?? {}).map(([name, { kind, opts }]) => `${opts.scope === 'shared' ? name : `${loaded.id}:${name}`} ${kind}${opts.start === undefined ? '' : ` ${String(opts.start)}`}${opts.renew === undefined ? '' : `/${opts.renew}`}`);
+  return [...own, 'score', ...(healthOf(loaded.answers?.vitality.answer, loaded.keep) === undefined ? [] : ['health'])].join(' · ');
+}
+
 /** A Game's first line: its id, the verdict, and either its spine, seats and Room, or the first reason it is refused. */
 export function head(loaded: Loaded): string {
   if (!loaded.accepted) return `${loaded.id} · REFUSED ${loaded.code} · ${loaded.reasons[0] === undefined ? '' : said(loaded.reasons[0])}`;
@@ -56,12 +64,22 @@ export function brief(loaded: Loaded): string {
   return more === 0 ? head(loaded) : `${head(loaded)} · ${loaded.accepted ? '' : '+'}${more} ${of}${more === 1 ? '' : 's'}`;
 }
 
-/** The whole table: the first line, every further reason, every warning, then the six answers and where each came from. */
+/**
+ * The whole table: the first line, every further reason, every warning, the six answers and where each came from, the
+ * metrics and how many names resolved, and the door card of a Game that loaded: what is at stake, then what each
+ * carried item means and the conditions that act.
+ */
 export function table(loaded: Loaded): string[] {
   const lines = [head(loaded)];
   for (const reason of loaded.reasons.slice(1)) lines.push(`  also ${reason.code} · ${said(reason)}`);
   for (const warning of loaded.warnings) lines.push(`  warning ${warning.code} · ${said(warning)}`);
   const answers = loaded.answers;
   if (answers !== undefined) lines.push(`  ${moments.map((moment) => `${moment} ${worded(moment, answers[moment].answer)}`).join(' · ')}        (${sources(answers)})`);
+  const { names, door } = loaded;
+  if (names !== undefined) lines.push(`  metrics ${metrics(loaded)}        names ${names.resolved} resolved, ${names.unresolved} unresolved · ${loaded.warnings.length} warning${loaded.warnings.length === 1 ? '' : 's'}`);
+  if (door !== undefined) {
+    const [min, max] = loaded.players ?? [];
+    lines.push(`  door  ${loaded.def?.name ?? loaded.id}. ${min === max ? min : `${min}–${max}`} players. ${stakes(door)}`, ...meanings(door).map((line) => `        ${line}`));
+  }
   return lines;
 }

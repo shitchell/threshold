@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 import { Server, configure, host, manualClock, memory, type Host } from '../../modules/server';
 import { diagnosticList } from '../../modules/server/diagnostics';
-import { defaults, diagnose, loadAll } from '../../modules/server/loader';
+import { defaults, diagnose, loadAll, readLibrary } from '../../modules/server/loader';
 import memoryStore from '../../modules/server/store/memory';
 import { call, type Io } from '../../modules/text';
 
@@ -29,7 +29,7 @@ const silence: Reply = { code: -1, lines: ['no answer in 5 s'] };
 /** The real server in this process with the real hub and one Game of `tests/break/M1-10/`, and the real text client joined to it. */
 async function world(fixture: string) {
   const diagnostics = diagnosticList();
-  const games = await loadAll([join(root, 'games/hub'), join(root, 'tests/break/M1-10', fixture)], defaults, diagnostics);
+  const games = await loadAll([join(root, 'games/hub'), join(root, 'tests/break/M1-10', fixture)], defaults, diagnostics, readLibrary(join(root, 'library')).library);
   diagnostics.add(...games.flatMap(diagnose));
   const hosts = new Map<string, Host>();
   for (const game of games) {

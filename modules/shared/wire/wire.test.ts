@@ -28,7 +28,7 @@ const samples: { [N in Name]: Extract<Message, { type: N }> } = {
     realm: { name: 'home' },
     diagnostics: 1,
   },
-  card: { type: 'card', card: { name: 'Trivia', game: 'trivia', players: [2, 8], answers: [['enter', 'lobby']], keep: 'until-empty', warnings: [], rooms: [] } },
+  card: { type: 'card', card: { name: 'Trivia', game: 'trivia', players: [2, 8], answers: [['enter', 'lobby']], keep: 'until-empty', placed: [{ item: 'apple', count: 2 }], carried: [{ item: 'apple', verb: 'consume', free: false, meanings: [{ confers: 'vitality', amount: 20, kind: 'example', effects: [{ effect: 'add', metric: 'guesses', by: 1 }], during: 'guess', once: 'round' }] }], conditions: [], warnings: [], rooms: [] } },
   view: { type: 'view', rev: 41, blocks: [{ kind: 'header', round: 2 }, { kind: 'scores', rows: [['ada', 8]] }] },
   commands: {
     type: 'commands',

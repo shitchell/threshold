@@ -12,6 +12,7 @@ import type { Input } from '../spines';
 import { ofSpine, type Action, type Rule } from './action';
 import { applied } from './apply';
 import { context, targets, type Context, type Seen } from './context';
+import { dropped } from './dropped';
 import { filled } from './fill';
 import { answering } from './question';
 import { decider, failed, type Recorded } from './records';
@@ -50,14 +51,6 @@ export function sight(room: Room): () => Seen {
 
 /** A command that is not listed, because it would be refused now, and why it would. */
 export type Hidden = Command & { reason: Refusal };
-
-/** Takes what every promise in an answer comes to, so that a rejection is left to nobody: the answer itself, or a place of a list or of an effect in it. */
-function dropped(given: unknown, seen = new Set<unknown>()): void {
-  if (typeof given !== 'object' || given === null || ArrayBuffer.isView(given) || seen.has(given)) return;
-  seen.add(given);
-  if (given instanceof Promise) given.catch(() => undefined);
-  else Object.values(given).forEach((each) => dropped(each, seen));
-}
 
 /**
  * What a rule answers, at once. A promise has answered nothing a batch can use, as the whole answer or anywhere in

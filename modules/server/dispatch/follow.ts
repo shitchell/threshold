@@ -5,7 +5,7 @@ import { ofIds, ofSpine, type Action } from './action';
 import { used } from './batch';
 import type { Recorded } from './records';
 import { players, type Outcome, type Row } from './table';
-import { holds, meets, type When } from './when';
+import { AT_NO_HEALTH, holds, meets, type When } from './when';
 
 /** What waits in a unit's queue: an action, or a use an effect `use` queued — who uses, the item, and the verb where one was named — which becomes an action as its turn comes. */
 export type Queued = Action | { use: { who: string; item: string; verb?: string } };
@@ -56,6 +56,12 @@ function resolving(room: Room): Action[] {
   return [{ ...action, ends: true, answers: [{ label: 'core.resolve', effects }, ...action.answers] }];
 }
 
+/** `eliminate` about a thing whose health is gone: the action's own effect puts it out, as the Game's answer says, and `on.eliminate` adds to it. */
+function puttingOut(room: Room, id: string): Action {
+  const action = ofIds(room, 'eliminate', { who: id });
+  return { ...action, answers: [{ label: 'core.eliminate', effects: [{ effect: 'eliminate', target: id }] }, ...action.answers] };
+}
+
 /**
  * Health at most zero raises `eliminate` (ARCHITECTURE.md 4.8), about each thing a write of this list brought there: a
  * traveler where health matters in the Game, a thing that has health of its own. The action's own effect puts them out, as the Game's answer says, and `on.eliminate` adds to it.
@@ -68,9 +74,21 @@ function fallen(room: Room, done: Recorded[]): Action[] {
     if (!health || typeof data.to !== 'number' || data.to > 0 || (typeof data.from === 'number' && data.from <= 0)) return [];
     const id = about?.who ?? travelerId(String(data.who));
     if (!room.things.has(id)) return [];
-    const action = ofIds(room, 'eliminate', { who: id });
-    return [{ ...action, after: write, answers: [{ label: 'core.eliminate', effects: [{ effect: 'eliminate', target: id }] }, ...action.answers] }];
+    return [{ ...puttingOut(room, id), after: write }];
   });
+}
+
+/**
+ * The trigger built in with vitality, checked on entry (ARCHITECTURE.md 4.4: once, if its test is already true): where
+ * health matters in the Game and the one who has come in to play has none, `eliminate` is raised about them, as the
+ * door warned. The raise is written into `log` as the effect `raise` of the rule `core.vitality`.
+ */
+export function arrived(room: Room, name: string, log: Recorded[]): Action[] {
+  const { raise, ...test } = AT_NO_HEALTH;
+  const row = room.sheet.vital ? players(room).find((each) => each.name === name) : undefined;
+  if (row === undefined || !meets(test, row)) return [];
+  log.push({ effect: 'raise', rule: 'core.vitality', outcome: 'applied', reason: 'true-on-entry', data: { action: raise, who: name } });
+  return [puttingOut(room, row.id)];
 }
 
 /** An `eliminate` that a rule returned is the moment as well: where the Game's `on.eliminate` answers it, that is raised about whom it put out, and keeps which effect raised it. */

@@ -1,0 +1,41 @@
+# The Check lines of M1-28, as docs/v0/PLAN.md prints them, each with the tests that prove it.
+
+`threshold check trivia --carrying apple,pistol` → the shape in TESTING §2: an `apple   consume → for example: guesses +1 …` line and a `pistol  shoot <card> → …` line
+  modules/text/subcommands/check.test.ts > threshold check trivia --carrying apple,pistol > says what an apple means there by a dry run: consume, for example guesses +1, during guess, once a round
+  modules/text/subcommands/check.test.ts > threshold check trivia --carrying apple,pistol > says what a pistol means there: shoot at a card, whose material decides
+  modules/text/subcommands/check.test.ts > threshold check trivia --carrying apple,pistol > prints the metrics of the Game, and how many names it resolved
+  modules/text/subcommands/check.test.ts > threshold check trivia --carrying apple,pistol > prints the door: nothing to gain or lose, and health does not matter
+  modules/text/subcommands/check.test.ts > threshold check trivia --carrying apple,pistol > exits 0
+  modules/text/subcommands/check.test.ts > threshold check trivia --carrying apple,pistol > refuses an item the library does not hold as a misuse, naming the nearest
+
+`threshold check trivia-hearts` → `ACCEPTED`, with a warning that the sound `sad-trombone` was not found and falls back. `threshold check tests/fixtures/refused/unknown-name/item-typo; echo $?` → `REFUSED unknown-name …` with `did you mean apple?`; `1`
+  modules/text/subcommands/check.test.ts > threshold check trivia-hearts, whose cue names a sound > accepts it, with a warning that the sound sad-trombone was not found and falls back
+  modules/text/subcommands/check.test.ts > threshold check, given a Game that lays an item the library does not hold > refuses it as unknown-name, naming the nearest id
+  modules/text/subcommands/check.test.ts > threshold check, given a Game that lays an item the library does not hold > exits 1
+
+`threshold run tests/scenarios/door-card.scn` → `ok`: carrying an apple, `door trivia` prints what the apple means there; at 0 health the door of a real-health fixture warns, and entering needs `confirm`
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/door-card.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/door-warning-comes-true.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-28.the-doors-word-for-a-shot.scn
+  modules/server/loader/door.test.ts > the door card, read through the text client > says for each item its traveler carries what a use of it means behind this door, and for one who carries nothing says of no item
+  modules/server/loader/door.test.ts > the door card, read through the text client > says that health is real where the Room is kept forever
+  modules/server/loader/door.test.ts > the door card, read through the text client > says that health is borrowed, and its ceiling, where a Game writes a ceiling and its Room is not kept forever
+  modules/server/loader/door.test.ts > the door card, read through the text client > says that health does not matter where vitality is na, and names no ceiling
+  modules/server/loader/door.test.ts > the door card, read through the text client > lists a condition the Game honours with what a tick of it confers there, and none where the Game refuses it
+  modules/server/loader/door.test.ts > the door card, read through the text client > says what could be gained: the items the Game lays, counted
+
+`pnpm vitest run modules/server/loader` → passes, including: a respawn that leaves real health at zero is refused as a contradiction. This is a unit test of that loader step: until M4, `threshold check` refuses any `respawn` as `not-built` first (ARCH 4.1, "One refusal, one code")
+  modules/server/loader/steps.test.ts > the loader, step 3: a respawn that leaves real health at zero > is refused as a contradiction where the dry run of on.eliminate leaves one who is at zero there
+  modules/server/loader/steps.test.ts > the loader, step 3: a respawn that leaves real health at zero > is not refused where on.eliminate heals them, or sets their health above zero
+  modules/server/loader/steps.test.ts > the loader, step 3: a respawn that leaves real health at zero > is not refused where health is borrowed: a respawn refills it
+  modules/server/loader/steps.test.ts > the loader, step 3: a respawn that leaves real health at zero > is not dry-run by the loader while respawn is not built: the Game is refused as not-built, with no contradiction among its reasons
+  modules/server/loader/steps.test.ts > the loader, step 5: every name is resolved > refuses a Game that lays an item the library does not hold as unknown-name, and names the nearest id
+  modules/server/loader/steps.test.ts > the loader, step 5: every name is resolved > accepts a Game whose cue names a sound that no folder holds, with a warning that it falls back
+  modules/server/loader/steps.test.ts > the loader, step 6: each use of a metric against its kind > refuses costs that names a flag as metric-misuse, and takes costs that names a number
+  modules/server/loader/steps.test.ts > the loader, step 7: the static door card > words a rule by its dry run, in the step it holds in, and a blow by the material of what it meets
+  modules/server/loader/steps.test.ts > the loader, step 7: the static door card > lets a blow meet each item a Game lays, by the material of its definition, as the Room does
+  modules/server/loader/steps.test.ts > the loader, step 7: the static door card > says of a rule that answers with a promise only that it is a rule, and leaves what the promise comes to to nobody
+
+`gate phase M1-P4` → P2 `pass`: every line of `tests/acceptance/M1-P4.list` has a test that ran and passed (rule 2)
+  tests/acceptance.test.ts > the acceptance list of M1-P4 > holds the four lines the plan prints under the phase
+  tests/acceptance.test.ts > the acceptance list of M1-P4 > names a test under every one of its lines
