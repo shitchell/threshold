@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2027-01-01 20:13 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 to M1-P4 proven, 5 of 7; **M1-P5 is running** — manager 3, launched by the PM at 20:13)
+**Last updated**: 2027-01-01 23:07 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 to M1-P4 proven, 5 of 7; **M1-P5 under way, 5 of 10 chunks; nothing runs** — the PM handed over; relaunch it)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -102,16 +102,16 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 ## Build — milestone 1 (kept by the PM)
 
 - **Status**: **M1-P4 proven 2027-01-01 13:14 Manila time** (the PM's `gate phase M1-P4 --serial` at the root, exit 0).
-  **M1-P5 is running**: manager 3 (resume), launched 20:13 by the PM; 3 of 10 chunks merged (C1, C2 and T2);
-  two questions (`needs-pm`) asked and answered: PM answers 1 and 2 in `.ai/progress/M1-P5.md`; a fourth stops it.
+  **M1-P5 is under way and nothing runs**: manager 3 handed over at 23:05; 5 of 10 chunks merged (C1, C2, T2, C3, T1);
+  two questions answered (PM answers 1 and 2). The PM handed over too. **Next: relaunch the PM**; it launches manager 4.
 - **Phases proven**: 5 of 7 — M1-P0 to M1-P4 (M1-P4: 1654 tests, 112 scenario files, 17 through real processes).
-- **Tip**: `build/v0` — the PM's launch commit of 20:13 (`git log -1`); `81f60a6` was the top session's last push. The
+- **Tip**: `build/v0` — the PM's handover commit of 23:07 (`git log -1`); `81f60a6` was the top session's last push. The
   push is the top session's. Worktrees: the manager's, under the worktree root. `chunk/M1-P4-T3` is parked, unmerged.
 - **Reports**: `.ai/reports/M1-P1.md` to `M1-P4.md` (M1-P4: six managers, 0 counted handovers, one question).
 - **M1-P5's order** (`.ai/residue.md` C, the PM's lines of 2027-01-01): merged `M1-P5-C1`, `M1-P5-C2` (the timed tests) →
-  `M1-P5-T2` (merged) → `M1-P5-C3` (gate owed) → `M1-P5-T1` → `M1-P5-C1b` (`partOfAName`: ARCH's default) → 30 to 34.
-- **Spend**: ≈1288M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 76M, managers 193M, workers 1019M).
-  M1-P4 ≈ 385M of PLAN's 92M; M1-P3 ≈ 294M of 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M.
+  `M1-P5-T2`, `M1-P5-C3` and `M1-P5-T1` (merged); left: `M1-P5-C1b` (`partOfAName`: ARCH's default) → 30 to 34.
+- **Spend**: ≈1420M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 80M, managers 219M, workers 1121M).
+  M1-P5 ≈ 132M of 84M so far; M1-P4 ≈ 385M of 92M; M1-P3 ≈ 294M of 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M.
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
 
 ## Open decisions needing the human
