@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readdirSync } from 'node:fs';
+import { existsSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
@@ -310,5 +310,87 @@ describe('threshold check, of each of the seven Games by itself', () => {
       expect(answers(reply.lines), id).toMatch(/enter \S.* · exit \S.* · eliminate \S.* · acquire \S.* · vitality \S.* · resolve \S/);
       expect(reply.lines.find((each) => each.trimStart().startsWith('door ')) ?? '', id).toMatch(/door\s+\S.*players\. .*ealth/);
     }
+  });
+});
+
+describe('threshold check --fixtures', () => {
+  const folder = join(root, 'tests/fixtures/games');
+  const held = readdirSync(folder).filter((id) => existsSync(join(folder, id, 'game.ts'))).sort();
+  const reply = check('--fixtures');
+  const of = (id: string): string => reply.lines.find((line) => line.startsWith(`${id} · `)) ?? '';
+  /** The six answers as the table of that one fixture prints them, with where each came from cut away. */
+  const table = (id: string): string => answers(check(join('tests/fixtures/games', id)).lines).trim().split(/ {2,}/)[0] ?? '';
+
+  it('prints one line for each Game that the folder tests/fixtures/games holds, by its id, and one line more', () => {
+    expect(held.length).toBeGreaterThan(40);
+    expect(reply.lines.slice(0, -1).map((line) => line.split(' · ')[0])).toEqual(held);
+  });
+
+  it('says of each the six answers that its own table says, in the same words and order', () => {
+    for (const id of ['gallery', 'round-falls', 'wrote-vitality']) {
+      expect(table(id), id).toMatch(/^enter \S.* · exit \S.* · eliminate \S.* · acquire \S.* · vitality \S.* · resolve \S/);
+      expect(of(id), id).toContain(`${id} · ${table(id)} · lays `);
+    }
+  });
+
+  it('says what the world of gallery lays by id, a lantern, and that it is the item lantern', () => {
+    expect(of('gallery')).toContain(' · lays lantern (item lantern) · ');
+  });
+
+  it('names a thing by the id its Game gave it, and beside it the id of the item it is', () => {
+    expect(of('range')).toContain('spare (item apple), third (item apple), lantern (item lantern)');
+  });
+
+  it('says of a Game whose world lays nothing that it lays nothing', () => {
+    expect(of('hearts')).toContain(' · lays nothing · ');
+  });
+
+  it('says of a Game of rounds with a poll that it asks polls, and of a Game with none that it asks no polls', () => {
+    expect(of('round-falls')).toMatch(/ · asks polls$/);
+    expect(of('gallery')).toMatch(/ · asks no polls$/);
+    expect(of('round-unprintable')).toMatch(/ · lays nothing · asks polls$/);
+  });
+
+  it('lists a Game that does not load as refused, with its code and its first reason, as the check of that folder does', () => {
+    const alone = check(join('tests/fixtures/games', 'oddments')).lines[0] ?? '';
+    expect(alone).toContain('oddments · REFUSED unknown-name · world.things.whistle.item');
+    expect(of('oddments')).toBe(alone);
+    expect(of('sealed-door')).toContain('sealed-door · REFUSED no-spine · ');
+    expect(of('sealed-door')).not.toContain('lays');
+  });
+
+  it('ends with the count: how many fixture Games, and how many of them it listed as refused', () => {
+    const refused = reply.lines.slice(0, -1).filter((line) => / · REFUSED \S+ · /.test(line));
+    expect(refused.length).toBeGreaterThan(0);
+    expect(reply.lines.at(-1)).toBe(`${held.length} fixture Games · ${refused.length} refused`);
+  });
+
+  it('exits 0: the list was made, whatever it lists', () => {
+    expect(reply.code).toBe(0);
+  });
+
+  it('reads the settings of --set as every form of check does: a fixture that loads by default is refused under requireWrittenCore', () => {
+    const strict = check('--fixtures', '--set', 'requireWrittenCore=true');
+    expect(of('lobby')).toContain(' · lays ');
+    expect(strict.lines.find((line) => line.startsWith('lobby · '))).toContain('lobby · REFUSED core-unwritten · ');
+    expect(strict.code).toBe(0);
+  });
+
+  it('takes no Game by name: a name beside it is a misuse that says so, with exit code 2', () => {
+    const named = check('--fixtures', 'gallery');
+    expect(named.code).toBe(2);
+    expect(named.lines).toHaveLength(1);
+    expect(named.lines[0]).toMatch(/usage: threshold check .*--fixtures.* · --fixtures lists every fixture Game/);
+  });
+});
+
+describe('threshold check, in the forms it had before --fixtures', () => {
+  it('prints for the folders of the fixtures what it printed: a line each that begins with the verdict, then the count of accepted and refused, and exit code 1', () => {
+    const reply = check(join('tests/fixtures/games', 'gallery'), join('tests/fixtures/games', 'oddments'));
+    expect(reply.lines).toHaveLength(3);
+    expect(reply.lines[0]).toBe('gallery · ACCEPTED · spine hall · players 1–8 · Room kept until empty');
+    expect(reply.lines[1]).toContain('oddments · REFUSED unknown-name · ');
+    expect(reply.lines[2]).toBe('1 accepted · 1 refused');
+    expect(reply.code).toBe(1);
   });
 });

@@ -5,7 +5,7 @@ import { diagnosticList, type DiagnosticList } from './diagnostics';
 import type { Definition } from './items';
 import { declared as itemSettings } from './items/settings';
 import type { Shared } from './items/shared';
-import { gameFolder, gameFolders, loadAll, readLibrary, stopsBoot, type Loaded, type LoaderSettings } from './loader';
+import { fixtureGames, gameFolder, gameFolders, loadAll, readLibrary, stopsBoot, type Loaded, type LoaderSettings } from './loader';
 import { nearest } from './loader/nearest';
 import { host, type Host } from './spines';
 
@@ -50,7 +50,7 @@ function folders(within: string, names: string[] | undefined, option: string): s
  */
 export function fixtureFolders(named: string[], cwd: string): string[] {
   return named.map((name) => {
-    const found = gameFolder(name, join(root, 'tests/fixtures/games'), cwd);
+    const found = gameFolder(name, fixtureGames, cwd);
     if ('folder' in found) return found.folder;
     throw new ConfigError(`--fixtures names ${JSON.stringify(name)}: ${found.refused}`);
   });
