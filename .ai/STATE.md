@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2027-01-01 12:44 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 to M1-P3 proven, 4 of 7; **M1-P4 returned `done`, not proven** — the PM handed over; relaunch it)
+**Last updated**: 2027-01-01 13:17 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 to M1-P4 proven, 5 of 7; **M1-P5 is running** — manager 1, launched by the PM at 13:17)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,17 +101,17 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P4 returned `done` 2027-01-01 12:44 Manila time (manager 6, tip `23ce474`) and is NOT proven; the PM
-  handed over** (its context at its bound). Nothing runs. **Next: relaunch the PM**; it proves M1-P4, then launches M1-P5.
-- **Phases proven**: 4 of 7 — M1-P0 to M1-P3 (M1-P3: gate exit 0 as written, side by side on 12 processors: 1387 tests,
-  64 scenario files, 13 through real processes). Trivia and the party game play from lobby to results in the text client.
-- **Tip**: `build/v0` — `c108112` at M1-P3's proof (pushed by the top session 08:21), then the PM's launch commits and
-  the manager's (`git log -1`). The push is the top session's. Worktrees: the manager's, under the worktree root.
-- **Reports**: `.ai/reports/M1-P1.md`, `M1-P2.md`, `M1-P3.md` (M1-P3: four managers, 0 counted handovers, one question).
-- **M1-P4's order** (`.ai/residue.md` C, the PM's): `M1-P4-C1` (a timed test; a sealed fractional `score`) → `M1-P4-C2`
-  (a card's id is its letter; the traveler's key moves) → 25 → 26 → 27 (with float noise) → 28 → 29; two owed tool changes.
-- **Spend**: ≈1285M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 72M, managers 193M, workers 1019M).
-  M1-P4 ≈ 374M of PLAN's 92M, unproven; M1-P3 ≈ 294M of 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M.
+- **Status**: **M1-P4 proven 2027-01-01 13:14 Manila time** (the PM's `gate phase M1-P4 --serial` at the root, exit 0; as
+  written it was red on two timed tests, green alone). **M1-P5 is running**: manager 1 (start), launched 13:17 by the PM.
+- **Phases proven**: 5 of 7 — M1-P0 to M1-P4 (M1-P4: 1654 tests, 112 scenario files, 17 through real processes). An item
+  taken in one Game means something in another; health, conditions and the door card are in.
+- **Tip**: `build/v0` — the PM's launch commit of 13:17 (`git log -1`), on `81f60a6` (pushed by the top session). The push
+  is the top session's. Worktrees: the manager's, under the worktree root. `chunk/M1-P4-T3` is parked, unmerged.
+- **Reports**: `.ai/reports/M1-P1.md` to `M1-P4.md` (M1-P4: six managers, 0 counted handovers, one question).
+- **M1-P5's order** (`.ai/residue.md` C, the PM's lines of 2027-01-01): `M1-P5-C2` (four timed tests made independent of
+  load) and `M1-P5-C1` (a part of a traveler's name) → `M1-P5-C3` (alive at zero by two roads) → `M1-P5-T1` → 30 to 34.
+- **Spend**: ≈1288M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 76M, managers 193M, workers 1019M).
+  M1-P4 ≈ 385M of PLAN's 92M; M1-P3 ≈ 294M of 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M.
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
 
 ## Open decisions needing the human
