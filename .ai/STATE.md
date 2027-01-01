@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2027-01-01 13:17 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 to M1-P4 proven, 5 of 7; **M1-P5 is running** — manager 1, launched by the PM at 13:17)
+**Last updated**: 2027-01-01 16:42 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 to M1-P4 proven, 5 of 7; **M1-P5 is running** — manager 2, launched by the PM at 16:42)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -101,15 +101,15 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 
 ## Build — milestone 1 (kept by the PM)
 
-- **Status**: **M1-P4 proven 2027-01-01 13:14 Manila time** (the PM's `gate phase M1-P4 --serial` at the root, exit 0; as
-  written it was red on two timed tests, green alone). **M1-P5 is running**: manager 1 (start), launched 13:17 by the PM.
-- **Phases proven**: 5 of 7 — M1-P0 to M1-P4 (M1-P4: 1654 tests, 112 scenario files, 17 through real processes). An item
-  taken in one Game means something in another; health, conditions and the door card are in.
-- **Tip**: `build/v0` — the PM's launch commit of 13:17 (`git log -1`), on `81f60a6` (pushed by the top session). The push
-  is the top session's. Worktrees: the manager's, under the worktree root. `chunk/M1-P4-T3` is parked, unmerged.
+- **Status**: **M1-P4 proven 2027-01-01 13:14 Manila time** (the PM's `gate phase M1-P4 --serial` at the root, exit 0).
+  **M1-P5 is running**: manager 2 (resume), launched 16:42 by the PM; 2 of 10 chunks merged (`M1-P5-C1`, `M1-P5-C2`);
+  manager 1 asked one question (`needs-pm`), answered: PM answer 1 in `.ai/progress/M1-P5.md`.
+- **Phases proven**: 5 of 7 — M1-P0 to M1-P4 (M1-P4: 1654 tests, 112 scenario files, 17 through real processes).
+- **Tip**: `build/v0` — the PM's launch commit of 16:42 (`git log -1`); `81f60a6` was the top session's last push. The
+  push is the top session's. Worktrees: the manager's, under the worktree root. `chunk/M1-P4-T3` is parked, unmerged.
 - **Reports**: `.ai/reports/M1-P1.md` to `M1-P4.md` (M1-P4: six managers, 0 counted handovers, one question).
-- **M1-P5's order** (`.ai/residue.md` C, the PM's lines of 2027-01-01): `M1-P5-C2` (four timed tests made independent of
-  load) and `M1-P5-C1` (a part of a traveler's name) → `M1-P5-C3` (alive at zero by two roads) → `M1-P5-T1` → 30 to 34.
+- **M1-P5's order** (`.ai/residue.md` C, the PM's lines of 2027-01-01): merged `M1-P5-C1`, `M1-P5-C2` (the timed tests) →
+  `M1-P5-T2` → `M1-P5-C3` (alive at zero) → `M1-P5-T1` → `M1-P5-C1b` (`partOfAName`: ARCH's default) → 30 to 34.
 - **Spend**: ≈1288M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 76M, managers 193M, workers 1019M).
   M1-P4 ≈ 385M of PLAN's 92M; M1-P3 ≈ 294M of 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M.
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
@@ -178,6 +178,11 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
    **Answered by the top session, 2027-01-01 (Claude's ruling; the owner's to confirm or reverse):** no. A tool change
    not accepted after two counted dispatches is parked and stops nothing; a fix chunk the PM orders keeps the cap. It
    is in PLAN stop 7 and in `.ai/agents/phase-manager.md` section 5. `M1-P4-T3` stays parked on `chunk/M1-P4-T3`.
+11. **A part of a traveler's name where an item is aimed** (the PM's default, 2027-01-01, `.ai/residue.md` C; the setting
+   `partOfAName`, built in `M1-P5-C1`, its default moved by `M1-P5-C1b`). ARCH 6.2 lets a unique prefix name a traveler,
+   so `shoot pistol b` beside bo is a shot at bo and spends a round. An earlier PM, told that no document decided it, had
+   made a part of a name name nobody there (its reason: a wrong aim spends an item and cannot be taken back). Default
+   now: ARCH's (`traveler`). The stricter reading is the setting's other value (`nobody`), in every use's target slot.
 
 ## Known-broken / in flight
 
