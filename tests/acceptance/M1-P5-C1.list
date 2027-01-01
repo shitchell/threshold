@@ -1,0 +1,35 @@
+# The Check lines of M1-P5-C1: the four clauses of the "done when" and the example of its line in .ai/friction/DECISIONS.md, each with the tests that prove it.
+# Clause (four), `gate chunk M1-P5-C1` exit 0, is a run and takes no test id; the result file holds what it printed.
+
+(one) a scenario file, seen red first: `shoot pistol b` beside bo aims at nobody and spends nothing — "in a slot that takes a traveler and a thing, a bare word names a traveler only as their whole name — a part of a name names nobody there" (the reviewer's sentence); the whole name still aims, and a slot of travelers alone is as it was
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-part-of-a-name.scn
+  modules/shared/commands/part.test.ts > a slot that takes a traveler by their whole name alone > names nobody by a part of a name: a word that starts the name of one traveler, or of two, is of no target there
+  modules/shared/commands/part.test.ts > a slot that takes a traveler by their whole name alone > still takes the whole name, in any case, bare or with the mark of a traveler — and a mark with a part of the name names nobody, as in any slot
+  modules/shared/commands/part.test.ts > a slot that takes a traveler by their whole name alone > names a thing by a part of its name, as any slot does
+  modules/shared/commands/part.test.ts > a slot that takes a traveler by their whole name alone > makes no aim of what any slot refuses: a word that starts the name of a traveler and of a thing is refused as either, and takes neither
+  modules/shared/commands/part.test.ts > a slot that is not so marked > takes a part of a traveler's name: the one traveler it starts is named, and two are refused as either
+  modules/shared/commands/part.test.ts > whether a slot takes a traveler and a thing > is said of what it knows — its options, the sender's own and what a blow took out of it: a traveler and another thing among them
+  modules/shared/commands/part.test.ts > whether a slot takes a traveler and a thing > is not said of a slot of travelers alone, of one of things alone, of one that only counts its options, or of free text
+  modules/server/rooms/part-of-a-name.test.ts > the setting partOfAName, as a command list made at a Room carries it > marks the slot that takes a traveler and a thing, and no slot of travelers alone: there a part of a name is sent as it was typed, for the server to refuse
+  modules/server/rooms/part-of-a-name.test.ts > the setting partOfAName, as a command list made at a Room carries it > is carried by the commands that are hidden too, each refused now: the line of one is matched as a listed one is
+
+(two) it is a setting (brief rule 11; its name is the worker's) whose default is this reading and whose other value is what is built today; "a setting is read where it is used, at the Room's node, each time; nothing that is made once for a Game keeps its value" (G-10), and its test reads it at two nodes, or before and after a change
+  modules/server/config.test.ts > the settings of threshold.config.ts > hold partOfAName: nobody where no file says otherwise, and traveler where one does; any other value is refused with the two
+  modules/server/rooms/part-of-a-name.test.ts > the setting partOfAName, as a command list made at a Room carries it > is read at the Room, each time a list is made there: a Room's own value is the one its next list follows, and the list of another Room of the same Game follows its own
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-part-of-a-name-traveler.scn
+
+(three) none of the files that G-07 names is loosened
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-22.a-traveler-named-as-a-card.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-22.the-other-seat-is-a-card.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-23.names-their-own-answer.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/break/M1-26.the-letter-of-a-shattered-card.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-shattered.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rounds-said-to-a-card.scn
+  modules/server/dispatch/context.test.ts > a card of a poll, as a rule reads it > has the id of its letter, and is the one thing of that id in a Room where travelers are called A and B
+  modules/server/dispatch/context.test.ts > a card of a poll, as a rule reads it > is another thing than the traveler called as it is lettered: who acts is the traveler, under an id that is no letter
+  modules/shared/commands/commands.test.ts > a slot knows the sender's own options, and does not offer them > the sender's own, by its letter or by its own words, is refused as theirs and is never the option that starts so
+  modules/shared/commands/commands.test.ts > a slot knows what a blow took out of it, and refuses it by name > its letter, its words and its marked id are refused as gone, each with the act a client may send for the server to say why: none is the card or the traveler that starts so
+  modules/shared/commands/commands.test.ts > a slot knows what a blow took out of it, and refuses it by name > what is left is taken as before — by its letter, by its words, by a start — and a start of what is gone names nothing; the list shows what is left alone
+
+example: `threshold run tests/scenarios/<the new file>.scn; echo $?` → `ok …`, `0`
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/item-use-part-of-a-name.scn
