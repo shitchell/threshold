@@ -5,6 +5,9 @@ import { alive, call, emptyFolder, pidsIn, removeFolders, steeredTree, type Prin
 
 const seconds = / · \d+\.\d s$/;
 
+/** The seconds a member ran for under a bound of three seconds, by the line of the bound the gate printed for it. */
+const took = (line: string | undefined): number => Number(/^C3 scenarios  FAIL  did not end within 3 s · (\d+\.\d) s$/.exec(line ?? '')?.[1]);
+
 /** This repository's text client: the one that starts a real server. */
 const client = fileURLToPath(new URL('../../bin/threshold', import.meta.url));
 
@@ -30,13 +33,23 @@ function once<T>(make: () => Promise<T>): () => Promise<T> {
   return () => (made ??= make());
 }
 
-/** C3 asked for alone under a bound of three seconds, over one tree: with a subject that never ends, with one that ends, and with one that fails. */
+/**
+ * C3 asked for alone under a bound of three seconds, over one tree: with a subject that never ends, with one that
+ * ends, and with one that fails; and `again`, which asks once more with the subject that never ends.
+ */
 const alone = once(async () => {
   const root = steeredTree();
   const member = (subject: string): Promise<Steered> => steer(root, subject, 3, 'member', 'C3');
   const [hung, ends, fails] = await Promise.all([member('hangs'), member('ends'), member('fails')]);
-  return { hung, ends, fails };
+  return { hung, ends, fails, again: () => member('hangs') };
 });
+
+/**
+ * The times a member is asked before its ending counts as late. The seconds of its line are the gate's own, so a
+ * machine that holds the gate's process as the bound falls adds the seconds it held it: that is one asking's, and
+ * an ending that is slow is slow at every asking.
+ */
+const askings = 3;
 
 /** The bound a whole gate is given here: its other members, a `tsc` and a Vitest run over three tests, end well inside it on a loaded machine. */
 const wide = 30;
@@ -69,11 +82,12 @@ describe('the bound of a member', () => {
     }, 60_000);
 
     it('has ended the member inside twice the bound, by the seconds of its line', async () => {
-      const { hung } = await alone();
-      const [, took] = / · (\d+\.\d) s$/.exec(hung.reply.out[0] ?? '') ?? [];
-      expect(Number(took)).toBeGreaterThanOrEqual(3);
-      expect(Number(took)).toBeLessThan(6);
-    }, 60_000);
+      const { hung, again } = await alone();
+      let ended = took(hung.reply.out[0]);
+      for (let asked = 1; ended >= 6 && asked < askings; asked += 1) ended = took((await again()).reply.out[0]);
+      expect(ended).toBeGreaterThanOrEqual(3);
+      expect(ended).toBeLessThan(6);
+    }, 180_000);
 
     it('leaves alive none of the three processes the subject started: itself, the one beside it, and the one in a session of its own', async () => {
       const { hung } = await alone();

@@ -1,0 +1,26 @@
+# The Check lines of M1-P5-C2: clauses (one) to (three) of the "done when" of its line in .ai/friction/DECISIONS.md, and its example, each with the tests it names. Clause (four) is the manager's, at the root with the merge staged.
+# Every clause is a run, and the result file (.ai/progress/chunks/M1-P5-C2.md) holds what each printed: each test red under a load it names, before the change, and its file green three times running under the same load after it; the `bite` that turns each test red by one broken line; and clause (three), `gate chunk M1-P5-C2` exit 0, which takes no test id.
+# The ids under a clause are the tests the clause is about. C5 holds of each that it ran and passed; a run under a load is no test of the tree.
+
+(one) the verdict of each of these tests no longer depends on what runs beside it — each is seen red first under a load the worker makes and names in its result, then green three times running under the same load; the change is to the test, or to how C2 runs such files, and the result says which and why
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a file whose assertions hold: ok with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0
+  tests/break/M1-14.first-come-first-served.test.ts > follow-ons run first come, first served, each against the state at its moment > a follow-on raised by a follow-on goes behind what was already queued: fork, left, right, and then the leaf that left raised
+  tests/break/M1-14.first-come-first-served.test.ts > a trigger is a test on one traveler's metric > points given to somebody else raise it about them, once; their next point raises nothing, and the giver has a win of their own to come
+  tests/break/M1-14.what-was-undone.test.ts > what was undone leaves nothing in the Room > the deed, kept, shows in every place the tests below look: its line, its point, its question, its place, its mark, its follow-on and the end of the Room
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject starts a process that never ends > has ended the member inside twice the bound, by the seconds of its line
+  modules/text/subcommands/check.test.ts > threshold check, as one call of the text client like any other > has the lines it printed counted by threshold usage
+
+(two) no assertion on what the product or the gate does is loosened or taken out: each changed test is still seen red by a one-line break of what it holds (`bite`), and where the time is what is asserted (`bound.test.ts`) the result says why the test still bites
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a file whose assertions hold: ok with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0
+  tests/break/M1-14.first-come-first-served.test.ts > follow-ons run first come, first served, each against the state at its moment > a follow-on raised by a follow-on goes behind what was already queued: fork, left, right, and then the leaf that left raised
+  tests/break/M1-14.first-come-first-served.test.ts > a trigger is a test on one traveler's metric > points given to somebody else raise it about them, once; their next point raises nothing, and the giver has a win of their own to come
+  tests/break/M1-14.what-was-undone.test.ts > what was undone leaves nothing in the Room > the deed, kept, shows in every place the tests below look: its line, its point, its question, its place, its mark, its follow-on and the end of the Room
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject starts a process that never ends > has ended the member inside twice the bound, by the seconds of its line
+  modules/text/subcommands/check.test.ts > threshold check, as one call of the text client like any other > has the lines it printed counted by threshold usage
+
+example: while the named load runs, `for i in 1 2 3; do gate test <the file> | tail -n 1; done` → three lines that read `0 red of <n> run`; `gate chunk M1-P5-C2; echo $?` → every member `pass`, `0`
+  modules/text/run.test.ts > threshold run: a scenario file plays a session and asserts on what each traveler was shown > a file whose assertions hold: ok with its steps and asserts, a summary with 0 failed · 0 skipped, exit code 0
+  tests/break/M1-14.first-come-first-served.test.ts > follow-ons run first come, first served, each against the state at its moment > a follow-on raised by a follow-on goes behind what was already queued: fork, left, right, and then the leaf that left raised
+  tests/break/M1-14.what-was-undone.test.ts > what was undone leaves nothing in the Room > the deed, kept, shows in every place the tests below look: its line, its point, its question, its place, its mark, its follow-on and the end of the Room
+  tools/gate/bound.test.ts > the bound of a member > gate member, where the subject starts a process that never ends > has ended the member inside twice the bound, by the seconds of its line
+  modules/text/subcommands/check.test.ts > threshold check, as one call of the text client like any other > has the lines it printed counted by threshold usage
