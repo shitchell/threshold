@@ -1,0 +1,42 @@
+# Nobody is left in play at no health when the Room's play begins or begins again (ARCH 4.4: a trigger is checked once, if its test is already true, and not again while it stays true; `v0:D46`: "so nobody is left alive at zero health"; ARCH item 7: zero means zero). In infirmary, a lobby of real health where one who is put out keeps their seat and watches: ada comes in at no health and is put out as she comes in; bo loses his health as he plays. A `start` raises nothing more about her, and she stays out. A `rematch` gives each a new seat, and their health is still their own and still 0: `eliminate` is raised about each of them again, once, as on an entry (the setting `noHealthWhenPlayBegins`, `eliminate`).
+seed 7
+games hub hearth infirmary
+ada> enter hearth
+ada> bruise
+ada> bruise
+ada> bruise
+ada> bruise
+ada> leave
+  @ ada.health = 0
+cy> enter infirmary                 # a lobby: cy and bo wait in it, in health
+bo> enter {cy.room}
+ada> enter {cy.room} confirm
+  + ada is carried to a bed         # put out as she comes in, in the lobby
+  cannot bruise
+cy> look
+  + ada is carried to a bed         # the whole Room was told
+cy> start
+  - carried to a bed                # the test stayed true: a start raises nothing more about her
+ada> look
+  cannot bruise                     # and she is still out
+ada! bruise
+bo> bruise
+bo> bruise
+bo> bruise
+bo> bruise
+  + bo is carried to a bed          # put out by the hurt that took his last health
+  @ bo.health = 0
+cy> finish
+cy> rematch
+  + ada is carried to a bed         # the Room plays again: each has a new seat, and no health
+  + bo is carried to a bed
+ada> look
+  cannot bruise
+ada! bruise
+bo> look
+  cannot bruise
+bo! bruise
+cy> look
+  can bruise                        # and nobody in health was put out
+  @ ada.health = 0
+  @ bo.health = 0

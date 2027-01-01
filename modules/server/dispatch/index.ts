@@ -6,7 +6,7 @@ import type { Store, Transaction } from '../store';
 import { ofSpine, type Action } from './action';
 import { batch, gate, seen, sight, type Batched } from './batch';
 import type { Seen } from './context';
-import { arrived, due, followOns, triggered, type Queued } from './follow';
+import { already, due, entered, followOns, type Queued } from './follow';
 import { decider, failed, type Recorded } from './records';
 import { players } from './table';
 
@@ -42,7 +42,7 @@ export interface Waiting {
   /**
    * Where the input is the Room's own to act on — a traveler's entry, which is the joining; a lobby's `start`; a
    * `rematch` — what the Room does about it: it is the unit's action — the Game has none for it — and it gives how it
-   * is undone. After it, the triggers whose tests are true already raise.
+   * is undone. The triggers whose tests are true already then are judged once what it raises has run, and raise.
    */
   entry?: (tx: Transaction) => () => void;
   /**
@@ -52,7 +52,8 @@ export interface Waiting {
   raises?: () => Raised[];
   /**
    * Where what the Room's own action raises is refused, the action is taken back too: a `start` or a `rematch` that
-   * is refused did not happen, and can be said again. A joining is not so: whatever its rules do, the traveler is in.
+   * is refused did not happen, and can be said again. A joining is not so: whatever its rules do, the traveler is in,
+   * and the triggers whose tests are true of them already raise all the same (the setting `triggersWhenEnterRefused`).
    */
   revocable?: true;
   ended(unit: Unit): void;
@@ -141,8 +142,8 @@ function run(room: Room, store: Store, world: Raised[]): Unit[] {
       for (const group of whole ? [parts] : parts.map((part) => [part])) {
         if (group.length === 0) continue;
         const units = unit(room, group, store);
-        ended.push(...units);
-        group.forEach((part, at) => part.ended?.(units[at] as Unit));
+        ended.push(...units.map((each) => each.unit));
+        for (const each of units) each.part.ended?.(each.unit);
       }
     } while (room.queue.length > 0);
   } finally {
@@ -175,7 +176,13 @@ function alone({ refusal, records }: Batched, action: Action): Recorded[] {
 /**
  * One unit, in one store transaction. First each of its actions in order: an input through the gate and each action
  * it raises as a batch of its own — or, of an entry, the joining — judged by what the Room's `judge` lets its rules
- * read: the Room as it is, or as it was when the unit began. Then every follow-on those cause, first come first
+ * read: the Room as it is, or as it was when the unit began. Where the action is the Room's own and stands, the
+ * triggers whose tests were true already when it began are judged once what it raises has run (ARCHITECTURE.md 4.2:
+ * "`on.enter` runs, triggers are checked"), the one built in with vitality among them: at a `start` or a `rematch` as
+ * the setting `noHealthWhenPlayBegins` says, and, where what a joining raises was refused, as the setting
+ * `triggersWhenEnterRefused` says — what they raise then is kept as an action of its own, after the refused one, and
+ * told as one; a trigger that is passed over is met all the same, and raises when its test next becomes true. Then
+ * every follow-on those cause, first come first
  * served, each a batch of its own against the Room as it then is — a use that an effect queued is taken through its chain only then, and one that is refused runs no batch. A follow-on that fails is undone alone. An action
  * that is refused is undone alone too, with what it queued — and with the Room's own action that raised it, where that
  * is a `start` or a `rematch` — and whatever else the unit holds stands. One follow-on
@@ -184,7 +191,7 @@ function alone({ refusal, records }: Batched, action: Action): Recorded[] {
  * circle. A unit that kept a batch moves the Room's `rev` by one and keeps what the Room now holds; every action that
  * ran a batch or was refused is kept in the Room's log, the last `effectLogUnits` of them.
  */
-function unit(room: Room, parts: Part[], store: Store): Unit[] {
+function unit(room: Room, parts: Part[], store: Store): { part: Part; unit: Unit }[] {
   return store.transaction((tx) => {
     const holds = () => ({ state: room.state, things: room.things, broken: room.broken, carried: room.carried, items: room.items, once: room.once, asked: room.asked, outcome: room.outcome, flow: room.flow, met: new Map([...room.met].map(([id, met]) => [id, new Set(met)])) });
     const before = holds();
@@ -198,7 +205,7 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
       queue.push(...followOns(room, cause, ended, own.records, waiting, act).map((action) => ({ action, own })));
     };
 
-    for (const own of runs) {
+    for (const own of [...runs]) {
       const unjoin = own.part.entry?.(tx);
       if (unjoin !== undefined) unjoins.unshift(unjoin);
       const was = holds();
@@ -208,10 +215,9 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
         own.refusal = gated.refusal;
         continue;
       }
-      if (unjoin !== undefined) {
-        const coming = own.part.action === 'enter' ? arrived(room, own.part.who, own.records) : [];
-        queue.push(...[...triggered(room, own.records, 'true-on-entry'), ...coming].map((action) => ({ action, own })));
-      }
+      const vital = own.part.revocable !== true || setting(room.node, 'noHealthWhenPlayBegins') === 'eliminate';
+      const pending = unjoin === undefined ? [] : already(room, vital);
+      let stands = unjoin !== undefined;
       for (const action of gated.actions) {
         const ended = batch(room, action, { seen: reads(), twice });
         own.ran += 1;
@@ -225,12 +231,21 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
           if (unjoin !== undefined && own.part.revocable === true) {
             unjoin();
             unjoins.shift();
+            stands = false;
           }
           break;
         }
         own.releases ||= action.raised.releases === true;
         follow(own, action, kept, own.part.entry === undefined && own.part.ended !== undefined);
       }
+      if (!stands) continue;
+      const raises: Recorded[] = [];
+      const raised = entered(room, pending, raises);
+      if (raised.length === 0 || (own.refusal !== undefined && setting(room.node, 'triggersWhenEnterRefused') !== 'checked')) continue;
+      const into: Run = own.refusal === undefined ? own : { part: own.part, records: [], impure: [], ran: 0, shown: 0, releases: false };
+      if (into !== own) runs.push(into);
+      into.records.push(...raises);
+      queue.push(...raised.map((action) => ({ action, own: into })));
     }
 
     const budget = setting(room.node, 'followOnBudget');
@@ -288,7 +303,7 @@ function unit(room: Room, parts: Part[], store: Store): Unit[] {
         room.log.push(ended);
         room.log.splice(0, Math.max(0, room.log.length - setting(room.node, 'effectLogUnits')));
       }
-      return ended;
+      return { part, unit: ended };
     });
   });
 }

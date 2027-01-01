@@ -308,8 +308,9 @@ export class Rooms {
    * A traveler comes into a Room, as one unit of it, however they arrive (ARCH 4.2): by a door, or landing in the
    * hub. `joins` is the unit's action, and gives how it is undone. With it play begins, where they are the first to
    * play in a Game with no lobby or bring a lobby to its maximum; after it `enter` is raised about who came in to
-   * play, then `start` where play began, the triggers whose test is true of them already raise, and `told` is given
-   * the unit where it did anything. Gives why the unit was refused, where it was.
+   * play, then `start` where play began; once those have run the triggers whose test is true already raise, whatever
+   * became of the two; and `told` is given each action of the unit that did anything. Gives why the unit was refused,
+   * where it was.
    */
   private entry(traveler: Traveler, room: Room, presence: Presence, told: Told, joins: (tx: Transaction) => () => void): Refusal | undefined {
     const [, seats = Infinity] = room.game.players ?? [];

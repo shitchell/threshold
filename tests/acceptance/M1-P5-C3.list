@@ -1,0 +1,30 @@
+# The Check lines of M1-P5-C3: clauses (one) to (three) of the "done when" of its line in .ai/friction/DECISIONS.md, and its example, each with the tests that prove it.
+# Clause (four), "`gate chunk M1-P5-C3` exit 0, with `tests/acceptance/M1-P5-C3.list` holding these lines and their test ids", is a `gate` run and takes no test id: the result file (.ai/progress/chunks/M1-P5-C3.md) holds what it printed.
+# The two scenario files are played on the real server through the real text client. The Vitest file drives the Rooms as the server does and asserts on the command list a traveler is sent, on all the store keeps, and on what `threshold inspect log` prints. The tests under (three) that are not of this chunk stood before it, and this chunk changed none of their files.
+
+(one) a scenario file seen red first for each road — after a `start` or a `rematch`, one who came in at 0 of real health and was put out; and an entry where `on.enter` throws — and on each, nobody is left in play at no health with nothing raised
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/no-health-played-again.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/no-health-enter-refused.scn
+
+(two) whether the raise is judged before or after `on.enter` runs is ARCH 4.2's to say, and the chunk builds what it says; where ARCH 4.2, ARCH 4.4 and `v0:D46` leave a road open, the worker takes the reading under which zero means zero (ARCH item 7, the owner's ruling) and makes the other reading a setting (brief rule 11), read at the Room's node each time (G-10); a reading ARCH does not state is a `residue:` line that begins `ARCH does not state:`
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/no-health-enter-refused.scn
+  modules/server/rooms/no-health.test.ts > the setting noHealthWhenPlayBegins, as a Room that plays again reads it > is read at the Room, each time its play begins again: a Room's own value is the one its next rematch follows, and another Room of the same Game follows its own
+  modules/server/rooms/no-health.test.ts > the setting triggersWhenEnterRefused, as an entry whose on.enter throws reads it > is read at the Room, at each such entry: under the Room's own value `skipped` one who comes in at no health plays on, and once it is `checked` again the next entry puts them out
+  modules/server/rooms/no-health.test.ts > an entry whose on.enter throws, as threshold inspect log shows its unit > keeps two actions of one unit: the `enter` that was refused, with nothing raised under it, and after it what the entry raised all the same — the trigger built in with vitality, true on entry, and the elimination
+  modules/server/config.test.ts > the settings of threshold.config.ts > are their defaults when no file says otherwise
+
+(three) none of the files that G-04 and G-09 name is loosened: what a refused or undone `start`, `rematch` or entry holds is still put back whole
+  modules/server/rooms/no-health.test.ts > a rematch that did not happen, in a Room that holds travelers at no health (G-04) > is undone whole where what it raises about them runs away: the Room is resolved as it was and offers rematch again, the store keeps what it kept, and the rematch said next puts each of them out
+  modules/server/rooms/rematch-undone.test.ts > a rematch that did not happen is undone in the store as in the Room (G-04) > a rematch whose unit runs away leaves all the store keeps as it was: the state of the Room, and what it keeps for each traveler
+  modules/server/rooms/rematch-undone.test.ts > a rematch that did not happen is undone in the store as in the Room (G-04) > a rematch whose start the Game's own rule refuses leaves all the store keeps as it was
+  modules/server/rooms/landing.test.ts > a landing in the hub is one unit: where it runs away, all that its rules did is undone, and the landing stands (G-04) > at first contact: bo is in the hub with his seat as a seat is made, and the hub and the store hold nothing else that they did not hold before
+  modules/server/rooms/landing.test.ts > a landing in the hub is one unit: where it runs away, all that its rules did is undone, and the landing stands (G-04) > back from a Room: ada has left it, whatever the hub’s rules did, and is in the hub as she was when she went from it
+  modules/server/dispatch/order.test.ts > a tick that runs away is undone whole > one tick that holds an act, an entry and an act that runs away leaves the Room, the hub and the store as they were before it
+  tests/break/M1-14.what-was-undone.test.ts > an entry is a unit too > that entry is undone with its unit: a later look shows them in the hub, the server holds the Room as it was, and who was in it saw nobody come
+  tests/break/M1-14.what-was-undone.test.ts > a unit undone at the budget puts back what was there before it > a trigger whose test the undone unit made true raises when the test becomes true for real; one whose test it made false does not raise again
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/door-warning-comes-true.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/rooms-rematch-undone.scn
+
+example: `threshold run tests/scenarios/<each new file>.scn; echo $?` → `ok …`, `0`
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/no-health-played-again.scn
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/no-health-enter-refused.scn
