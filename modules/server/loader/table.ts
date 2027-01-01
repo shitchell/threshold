@@ -44,6 +44,9 @@ function metrics(loaded: Loaded): string {
   return [...own, 'score', ...(healthOf(loaded.answers?.vitality.answer, loaded.keep) === undefined ? [] : ['health'])].join(' · ');
 }
 
+/** The six answers in words, in the contract's order. */
+const six = (answers: Record<Moment, Answer>): string => moments.map((moment) => `${moment} ${worded(moment, answers[moment].answer)}`).join(' · ');
+
 /** A Game's first line: its id, the verdict, and either its spine, seats and Room, or the first reason it is refused. */
 export function head(loaded: Loaded): string {
   if (!loaded.accepted) return `${loaded.id} · REFUSED ${loaded.code} · ${loaded.reasons[0] === undefined ? '' : said(loaded.reasons[0])}`;
@@ -65,6 +68,19 @@ export function brief(loaded: Loaded): string {
 }
 
 /**
+ * The one line a Game gets where the fixtures are listed: its id, its six answers, and what a Room of it lays — each
+ * thing of its world by the id the Game gave it, an item with the id of the item it is, and whether a step of its
+ * rounds is a poll, which lays its cards. A Game that is refused gets its first line.
+ */
+export function listed(loaded: Loaded): string {
+  const { answers, def = {} } = loaded;
+  if (!loaded.accepted || answers === undefined) return head(loaded);
+  const things = Object.entries(def.world?.things ?? {}).map(([id, { item }]) => (item === undefined ? id : `${id} (item ${item})`));
+  const polls = Object.values(def.rounds?.steps ?? {}).some((step) => step.kind === 'poll');
+  return [loaded.id, six(answers), `lays ${things.length === 0 ? 'nothing' : things.join(', ')}`, `asks ${polls ? '' : 'no '}polls`].join(' · ');
+}
+
+/**
  * The whole table: the first line, every further reason, every warning, the six answers and where each came from, the
  * metrics and how many names resolved, and the door card of a Game that loaded: what is at stake, then what each
  * carried item means and the conditions that act.
@@ -74,7 +90,7 @@ export function table(loaded: Loaded): string[] {
   for (const reason of loaded.reasons.slice(1)) lines.push(`  also ${reason.code} · ${said(reason)}`);
   for (const warning of loaded.warnings) lines.push(`  warning ${warning.code} · ${said(warning)}`);
   const answers = loaded.answers;
-  if (answers !== undefined) lines.push(`  ${moments.map((moment) => `${moment} ${worded(moment, answers[moment].answer)}`).join(' · ')}        (${sources(answers)})`);
+  if (answers !== undefined) lines.push(`  ${six(answers)}        (${sources(answers)})`);
   const { names, door } = loaded;
   if (names !== undefined) lines.push(`  metrics ${metrics(loaded)}        names ${names.resolved} resolved, ${names.unresolved} unresolved · ${loaded.warnings.length} warning${loaded.warnings.length === 1 ? '' : 's'}`);
   if (door !== undefined) {

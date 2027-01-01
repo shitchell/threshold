@@ -1,0 +1,36 @@
+# The Check lines of M1-P5-T2: clauses (one) to (three) of the "done when" of its line in .ai/friction/DECISIONS.md, and its example, each with the tests that prove it.
+# Clause (four), "`gate chunk M1-P5-T2` exit 0, with `tests/acceptance/M1-P5-T2.list` holding these lines and their test ids", is a `gate` run and takes no test id: the result file (.ai/progress/chunks/M1-P5-T2.md) holds what it printed.
+# Each test makes one real call of bin/threshold as a process at the root of the tree (check.test.ts), or one call of the text client in process (help.test.ts). The tests under "in its other forms is unchanged" stood before this chunk, but for the first, and this chunk changed none of them.
+
+(one) `threshold check --fixtures` prints one line for each fixture Game under `tests/fixtures/games/` and then one count line: the Game's id, its six core answers in the contract's order, and what it lays — the things and items of its world by id, and whether it asks polls; each line is made from the Game as the loader read it, by the functions that already say these things, and no second list is kept (G-08)
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > prints one line for each Game that the folder tests/fixtures/games holds, by its id, and one line more
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > says of each the six answers that its own table says, in the same words and order
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > says what the world of gallery lays by id, a lantern, and that it is the item lantern
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > names a thing by the id its Game gave it, and beside it the id of the item it is
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > says of a Game whose world lays nothing that it lays nothing
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > says of a Game of rounds with a poll that it asks polls, and of a Game with none that it asks no polls
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > ends with the count: how many fixture Games, and how many of them it listed as refused
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > exits 0: the list was made, whatever it lists
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > reads the settings of --set as every form of check does: a fixture that loads by default is refused under requireWrittenCore
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > takes no Game by name: a name beside it is a misuse that says so, with exit code 2
+
+(two) a Game of that folder that does not load is listed as refused with its first reason; what `threshold check` prints and exits with in its other forms is unchanged
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > lists a Game that does not load as refused, with its code and its first reason, as the check of that folder does
+  modules/text/subcommands/check.test.ts > threshold check, in the forms it had before --fixtures > prints for the folders of the fixtures what it printed: a line each that begins with the verdict, then the count of accepted and refused, and exit code 1
+  modules/text/subcommands/check.test.ts > threshold check, with no Game named > prints one line for each of the seven Games, each accepted
+  modules/text/subcommands/check.test.ts > threshold check, with no Game named > ends with the count: 7 accepted, 0 refused
+  modules/text/subcommands/check.test.ts > threshold check, with no Game named > exits 0
+  modules/text/subcommands/check.test.ts > threshold check trivia > prints the six answers of rounds
+  modules/text/subcommands/check.test.ts > threshold check, given every refused fixture > refuses each with the code of its folder
+  modules/text/subcommands/check.test.ts > threshold check, given every refused fixture > exits 1
+  modules/text/subcommands/check.test.ts > threshold check, given a word that is no Game > exits 2
+  modules/text/subcommands/check.test.ts > threshold check trivia --carrying apple,pistol > says what an apple means there by a dry run: consume, for example guesses +1, during guess, once a round
+
+(three) `threshold help` names the flag and stays within its 40 lines
+  modules/text/help.test.ts > threshold help, the tool card > names --fixtures on the line of check, and says what it lists
+  modules/text/help.test.ts > threshold help, the tool card > is at most 40 lines, and its exit code is 0
+
+example: `threshold check --fixtures | grep '^gallery'` → one line: `gallery`, its six answers, `lays lantern …`; `threshold check --fixtures | tail -n 1` → `<n> fixture Games · <m> refused`
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > says of each the six answers that its own table says, in the same words and order
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > says what the world of gallery lays by id, a lantern, and that it is the item lantern
+  modules/text/subcommands/check.test.ts > threshold check --fixtures > ends with the count: how many fixture Games, and how many of them it listed as refused

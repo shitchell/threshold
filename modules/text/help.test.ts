@@ -30,6 +30,13 @@ describe('threshold help, the tool card', () => {
     expect(run).toMatch(/ --show: .*step line.*shown/);
   });
 
+  it('names --fixtures on the line of check, and says what it lists', async () => {
+    const reply = await world().threshold('help');
+    const check = reply.lines.find((line) => line.startsWith('  check ')) ?? '';
+    expect(check.split('   ')[0]).toContain('[--fixtures]');
+    expect(check).toMatch(/ --fixtures: .*tests\/fixtures\/games.*six answers.*lays/);
+  });
+
   it('says how a control character is printed, and on the line of run that a file fails for one', async () => {
     const reply = await world().threshold('help');
     expect(reply.lines.some((line) => /control character.*printed as its escape, \\u001f.*--json/.test(line))).toBe(true);
