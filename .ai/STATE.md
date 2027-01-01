@@ -6,8 +6,8 @@ and the PM's ledger hold the live state.
 **This file is the handoff.** A session ends without warning; this is the only thing that
 crosses the gap. Update it before you stop, every time, and prefer stale-but-honest over absent.
 
-**Last updated**: 2027-01-01 16:42 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
-(milestone 1: M1-P0 to M1-P4 proven, 5 of 7; **M1-P5 is running** — manager 2, launched by the PM at 16:42)
+**Last updated**: 2027-01-01 20:13 Manila time by Claude (Fable 5.2, the v0 PM) · **Current phase**: 6 Build
+(milestone 1: M1-P0 to M1-P4 proven, 5 of 7; **M1-P5 is running** — manager 3, launched by the PM at 20:13)
 
 Process doctrine: the `ai-infra` skill (read `CHARTER.md` + `registry/FAILURE-MODES.md` first,
 then only the phase you are in). Cost doctrine: the `agent-token-economics` skill.
@@ -102,14 +102,14 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
 ## Build — milestone 1 (kept by the PM)
 
 - **Status**: **M1-P4 proven 2027-01-01 13:14 Manila time** (the PM's `gate phase M1-P4 --serial` at the root, exit 0).
-  **M1-P5 is running**: manager 2 (resume), launched 16:42 by the PM; 2 of 10 chunks merged (`M1-P5-C1`, `M1-P5-C2`);
-  manager 1 asked one question (`needs-pm`), answered: PM answer 1 in `.ai/progress/M1-P5.md`.
+  **M1-P5 is running**: manager 3 (resume), launched 20:13 by the PM; 3 of 10 chunks merged (C1, C2 and T2);
+  two questions (`needs-pm`) asked and answered: PM answers 1 and 2 in `.ai/progress/M1-P5.md`; a fourth stops it.
 - **Phases proven**: 5 of 7 — M1-P0 to M1-P4 (M1-P4: 1654 tests, 112 scenario files, 17 through real processes).
-- **Tip**: `build/v0` — the PM's launch commit of 16:42 (`git log -1`); `81f60a6` was the top session's last push. The
+- **Tip**: `build/v0` — the PM's launch commit of 20:13 (`git log -1`); `81f60a6` was the top session's last push. The
   push is the top session's. Worktrees: the manager's, under the worktree root. `chunk/M1-P4-T3` is parked, unmerged.
 - **Reports**: `.ai/reports/M1-P1.md` to `M1-P4.md` (M1-P4: six managers, 0 counted handovers, one question).
 - **M1-P5's order** (`.ai/residue.md` C, the PM's lines of 2027-01-01): merged `M1-P5-C1`, `M1-P5-C2` (the timed tests) →
-  `M1-P5-T2` → `M1-P5-C3` (alive at zero) → `M1-P5-T1` → `M1-P5-C1b` (`partOfAName`: ARCH's default) → 30 to 34.
+  `M1-P5-T2` (merged) → `M1-P5-C3` (gate owed) → `M1-P5-T1` → `M1-P5-C1b` (`partOfAName`: ARCH's default) → 30 to 34.
 - **Spend**: ≈1288M for every subagent since 2026-12-26 09:35 (upper bound: depth 1 76M, managers 193M, workers 1019M).
   M1-P4 ≈ 385M of PLAN's 92M; M1-P3 ≈ 294M of 99M; M1-P2 ≈ 242M of 119M; M1-P1 ≈ 220M of 120M; M1-P0 ≈ 82M of 56M.
 - **Ledger**: `.ai/progress/M1.md` — append-only; its last line says where the build is.
@@ -183,6 +183,11 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
    so `shoot pistol b` beside bo is a shot at bo and spends a round. An earlier PM, told that no document decided it, had
    made a part of a name name nobody there (its reason: a wrong aim spends an item and cannot be taken back). Default
    now: ARCH's (`traveler`). The stricter reading is the setting's other value (`nobody`), in every use's target slot.
+12. **The build's dead test homes in `/tmp`** (2027-01-01; for the owner or the top session: no build agent deletes in
+   `/tmp`). 120,720 folders `/tmp/threshold-*`, about 1.5 GB and most of the 746,095 inodes in use there (72%), left by
+   the build's test runs up to 18:00. Since then the build writes under `~/.cache/threshold-build/tmp` (the PM's answer 2
+   of M1-P5: through milestone 1) and its managers clear that. To free them while no build gate runs:
+   `find /tmp -maxdepth 1 -name 'threshold-*' -mmin +120 -exec rm -rf {} +`
 
 ## Known-broken / in flight
 
