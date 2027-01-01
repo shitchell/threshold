@@ -143,3 +143,23 @@ observed: two `docs` lines came from an entry's example that had not been run be
 cost: three findings, no re-dispatch
 therefore: the manager's brief, section 5 step 7 — the example of a DECISIONS line is run as one command, and its output pasted, before the line is committed
 
+
+L-24 · 2027-01-01 · M1-25 (review 1, medium 4) · scope: any-project
+observed: a test whose name said the cap is "each day's" held nothing of the day — no break of the code could turn it red for that clause (`modules/server/items/items.test.ts:131`); M1-25b closed it
+cost: a share of one re-dispatch (M1-25b)
+therefore: the reviewer's brief — for each clause of a test's name, the break that turns it red is named; `bite --breaks <file> --never-red` shows it by command
+
+L-25 · 2027-01-01 · M1-26 (review 1, low 5) and M1-27 (review 1, low 7) · scope: any-project
+observed: two branches that no test reaches — a value read from a file that no test tells from its fallback (`modules/server/dispatch/effects/strike.ts:25`), and the outcome "not applicable" of an effect's file, which no test makes (`modules/server/metrics/vitality.ts:32`); both open
+cost: none yet
+therefore: the testing design — a value with a fallback gets one test in which the two differ, and each outcome an effect can give is made by one test
+
+L-26 · 2027-01-01 · M1-25 to M1-28 (six findings in four review-1 files; the reading worker of M1-29 counted them) · scope: any-project
+observed: a part of a section that an entry names was left, or laid ahead, with no entry and no dispatch line saying which chunk builds it — `M1-25.review1.md` #10, `M1-26.review1.md` #3, `M1-27.review1.md` #2 and #4, `M1-28.review1.md` #4 and #8, each "preventable by plan"; one of them (`M1-27.review1.md` #2, a thing's own health, which no world lays) waits for M1-30's dispatch line
+cost: 3 mediums and 3 lows in a chain of four chunks; the reader counts no re-dispatch of their own
+therefore: the plan — an entry that names a section says which part of it is another chunk's; the manager's brief, section 5 step 1 — a dispatch line carries the open `left:` and `residue:` lines of the chunks its chunk needs
+
+L-27 · 2027-01-01 · M1-29 (the closing gate) · scope: any-project
+observed: the closing `gate phase M1-P4 --serial` was red once on one timed test and nothing else (`modules/text/run.test.ts`, a 5 s bound; its file alone right after: 0 red of 44 in 4.9 s) and green on the second run; M1-P3's close went the same way on another timed test; this is the third timed test of the build to redden under load
+cost: one more run in series at each of two closes — about 15 minutes and six wait calls each; no dispatch
+therefore: a gate — the bound of a timed test is set by the gate for the load it runs under, or a timed test runs apart from the others (as M1-P4-C1 did for `no-answer.test.ts`); the PM's (`.ai/residue.md` C, 2027-01-01)
