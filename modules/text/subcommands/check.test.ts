@@ -2,8 +2,14 @@ import { spawnSync } from 'node:child_process';
 import { readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { world } from '../../../tests/support/in-process';
+
+/**
+ * No test of this file asserts a time. The bound of each is what ends a test that hangs, and it is wide: what runs
+ * beside the file slows a test and does not reach it. Alone, the slowest of them takes a second.
+ */
+vi.setConfig({ testTimeout: 120_000 });
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 
