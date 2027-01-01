@@ -22,6 +22,14 @@ describe('C3: what threshold run printed over every scenario file', () => {
     expect(result).toEqual({ state: 'fail', detail: '2 files · 1 failed · 0 skipped', failures: [{ what: failPoke, rerun: 'threshold run tests/scenarios/poke.scn' }] });
   });
 
+  it('names each file that failed before the further lines of any: the first FAIL line of each file, and then the others in their order, so that the three failures a member prints are of three files', () => {
+    const [second, third, last] = ['FAIL poke.scn:14      @ ada.score = 2   but the server holds ada.score = 1', 'FAIL poke.scn:15      ada> overspend   was refused: "No coins left."', 'FAIL restart-forgets.scn      it has no assertion: a file with none fails'];
+    const result = scenarios('C3', files, { lines: [failPoke, second, third, '     it stops at line 15: 2 lines after it were not played', last, summary(0, 2, 0)], exit: 1 });
+    expect(result.failures.map(({ what }) => what)).toEqual([failPoke, last, second, third]);
+    expect(result.failures.map(({ rerun }) => rerun)).toEqual([0, 1, 0, 0].map((at) => `threshold run ${files[at]}`));
+    expect(result.detail).toBe('2 files · 2 failed · 0 skipped');
+  });
+
   it('fails when a file was skipped, though none failed', () => {
     const result = scenarios('C3', files, { lines: [okPoke, 'skip restart-forgets.scn    it is not marked ws', summary(1, 0, 1)], exit: 0 });
     expect(result.state).toBe('fail');
