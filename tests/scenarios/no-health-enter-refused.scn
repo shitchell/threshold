@@ -1,0 +1,51 @@
+# An entry stands whatever `on.enter` does, and the triggers whose test is true of the one who came in are checked all the same, once `on.enter` has run (ARCH 4.2: "`on.enter` runs, triggers are checked"; `v0:D46`: "so nobody is left alive at zero health"). In brittle, a hall of real health whose `on.enter` does what its state says, three come in at no health, each for the first time: ada where `on.enter` throws and di where it refuses — each is in, and is put out as the door warned (the setting `triggersWhenEnterRefused`, `checked`); eve where it heals her — the test is judged after the heal, and she plays.
+seed 7
+games hub hearth brittle
+ada> enter hearth
+di> enter hearth
+eve> enter hearth
+ada> bruise
+ada> bruise
+ada> bruise
+ada> bruise
+di> bruise
+di> bruise
+di> bruise
+di> bruise
+eve> bruise
+eve> bruise
+eve> bruise
+eve> bruise
+ada> leave
+di> leave
+eve> leave
+  @ ada.health = 0
+  @ di.health = 0
+  @ eve.health = 0
+bo> enter brittle
+bo> crack                           # from here `on.enter` throws
+ada> enter brittle confirm
+  + ada is carried to a bed         # what the door warned of is raised all the same
+  @ room.game = brittle             # and the entry stands
+  cannot bruise
+ada! bruise
+bo> look
+  can bruise                        # nobody else was put out
+bo> bar                             # from here it refuses
+di> enter brittle confirm
+  + di is carried to a bed
+  @ room.game = brittle
+  cannot bruise
+di! bruise
+bo> salve                           # from here it heals 50
+eve> door brittle
+  + warning: eliminate              # the door reads what she carries now, and runs no rule
+eve> enter brittle confirm
+  + health 0 → 50
+  - carried to a bed                # judged once `on.enter` has run: she is in health, and plays
+  can bruise
+  @ eve.health = 50
+eve> bruise
+  + health 50 → 20
+bo> look
+  - eve is carried to a bed
