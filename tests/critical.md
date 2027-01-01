@@ -11,7 +11,7 @@ changes no other paragraph. Until then the id is `—`.
 ## The seven acceptance outcomes of ARCHITECTURE.md section 11
 
 **outcome 1** · M1-09 · `threshold check` accepts all seven Games and prints six answers and a door card for each. It refuses a `text` Game that leaves `vitality` unwritten and a Game that uses `deck()`, each with its reason.
-- positive: —
+- positive: modules/text/subcommands/check.test.ts > threshold check, of each of the seven Games by itself > accepts each, and prints its six answers and a door card for it
 - negative: modules/text/subcommands/check.test.ts > threshold check, given a text Game that leaves vitality unwritten > refuses it as core-unwritten, naming vitality · modules/text/subcommands/check.test.ts > threshold check, given a Game that uses deck() > names its trigger
 
 **outcome 2** · M1-33 · Two text clients (three for the party game), driven one command at a time, play each of the three Games from the hub's door to a result.

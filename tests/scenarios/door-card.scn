@@ -1,0 +1,36 @@
+# The door card (ARCH 6.5, 4.4): it says what a carried item means behind the door, and whether health is real there; at 0 health the door of a Game whose health is real warns, and entering takes `confirm`.
+seed 7
+games hub armoury hearth trivia
+ada> enter armoury
+ada> grab apple
+ada> leave
+ada> door trivia
+  + apple
+  + consume → for example: guesses +1
+  + during guess
+  + Health does not matter here
+  - warning
+ada> door hearth                    # in health: the door says health is real there, and warns of nothing
+  + real
+  + apple
+  - warning
+ada> enter hearth
+ada> bruise
+ada> bruise
+ada> bruise
+ada> bruise
+  + health 10 → 0
+ada> leave
+  @ ada.health = 0
+ada> door hearth
+  + warning: eliminate
+  + your health is 0
+ada! enter hearth
+  + enter hearth confirm
+  @ room.game = hub
+ada> enter hearth confirm
+  @ room.game = hearth
+bo> door hearth                     # bo is in health: nothing to warn him of
+  - warning
+bo> enter hearth
+  @ room.game = hearth

@@ -217,3 +217,92 @@ describe('threshold check, as one call of the text client like any other', () =>
     expect(used.lines[0]).toContain('check×1 · median 1 lines');
   });
 });
+
+describe('threshold check trivia --carrying apple,pistol', () => {
+  const reply = check('trivia', '--carrying', 'apple,pistol');
+  const line = (item: string): string => reply.lines.find((each) => each.trimStart().startsWith(`${item} `)) ?? '';
+
+  it('says what an apple means there by a dry run: consume, for example guesses +1, during guess, once a round', () => {
+    expect(line('apple')).toMatch(/^\s+apple\s+consume → for example: guesses \+1/);
+    expect(line('apple')).toContain('during guess');
+    expect(line('apple')).toContain('once a round');
+  });
+
+  it('says what a pistol means there: shoot at a card, whose material decides', () => {
+    expect(line('pistol')).toMatch(/^\s+pistol\s+shoot <card> → /);
+    expect(line('pistol')).toContain('glass shatters');
+  });
+
+  it('prints the metrics of the Game, and how many names it resolved', () => {
+    const metrics = reply.lines.find((each) => each.trimStart().startsWith('metrics ')) ?? '';
+    expect(metrics).toContain('metrics trivia:guesses budget 1/round · score');
+    expect(metrics).toMatch(/names [1-9]\d* resolved, 0 unresolved · 0 warnings/);
+  });
+
+  it('prints the door: nothing to gain or lose, and health does not matter', () => {
+    const door = reply.lines.find((each) => each.trimStart().startsWith('door ')) ?? '';
+    expect(door).toContain('2–8 players');
+    expect(door).toContain('Nothing to gain or lose');
+    expect(door).toContain('Health does not matter here');
+  });
+
+  it('exits 0', () => {
+    expect(reply.code).toBe(0);
+  });
+
+  it('carrying nothing, prints no item line', () => {
+    expect(check('trivia').lines.some((each) => each.includes('consume'))).toBe(false);
+  });
+
+  it('refuses an item the library does not hold as a misuse, naming the nearest', () => {
+    const typo = check('trivia', '--carrying', 'aple');
+    expect(typo.code).toBe(2);
+    expect(typo.lines.join(' ')).toContain('did you mean apple?');
+  });
+});
+
+describe('threshold check trivia-hearts, whose cue names a sound', () => {
+  const reply = check('trivia-hearts');
+
+  it('accepts it, with a warning that the sound sad-trombone was not found and falls back', () => {
+    expect(reply.lines[0]).toContain('trivia-hearts · ACCEPTED');
+    const warning = reply.lines.find((each) => each.includes('sad-trombone')) ?? '';
+    expect(warning).toContain('warning');
+    expect(warning).toContain('not found');
+    expect(warning).toContain('falls back');
+    expect(reply.code).toBe(0);
+  });
+
+  it('says on its door that health matters there, on a ceiling of 3, and is borrowed', () => {
+    const door = reply.lines.find((each) => each.trimStart().startsWith('door ')) ?? '';
+    expect(door).toContain('3');
+    expect(door).toContain('borrowed');
+  });
+});
+
+describe('threshold check, given a Game that lays an item the library does not hold', () => {
+  const reply = check('tests/fixtures/refused/unknown-name/item-typo');
+
+  it('refuses it as unknown-name, naming the nearest id', () => {
+    expect(reply.lines[0]).toContain('item-typo · REFUSED unknown-name');
+    expect(reply.lines[0]).toContain('aple');
+    expect(reply.lines[0]).toContain('did you mean apple?');
+  });
+
+  it('exits 1', () => {
+    expect(reply.code).toBe(1);
+  });
+});
+
+describe('threshold check, of each of the seven Games by itself', () => {
+  const replies = seven.map((id) => ({ id, reply: check(id) }));
+
+  it('accepts each, and prints its six answers and a door card for it', () => {
+    for (const { id, reply } of replies) {
+      expect(reply.code, id).toBe(0);
+      expect(reply.lines[0], id).toContain(`${id} · ACCEPTED · spine `);
+      expect(answers(reply.lines), id).toMatch(/enter \S.* · exit \S.* · eliminate \S.* · acquire \S.* · vitality \S.* · resolve \S/);
+      expect(reply.lines.find((each) => each.trimStart().startsWith('door ')) ?? '', id).toMatch(/door\s+\S.*players\. .*ealth/);
+    }
+  });
+});

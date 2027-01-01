@@ -2,8 +2,11 @@ import { existsSync } from 'node:fs';
 import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gameFolders, load } from './catalogue';
+import { declared as itemSettings } from '../items/settings';
 import { compile } from './compile';
+import { door } from './door';
 import type { Loaded } from './judge';
+import { readLibrary } from './library';
 import { nearest } from './nearest';
 import { withSet } from './settings';
 import { brief, table } from './table';
@@ -16,7 +19,7 @@ export interface Checked {
 
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 
-const misuse = (what: string): Checked => ({ lines: [`usage: threshold check [game …] [--set name=value] · ${what}`], code: 2 });
+const misuse = (what: string): Checked => ({ lines: [`usage: threshold check [game …] [--carrying item,…] [--set name=value] · ${what}`], code: 2 });
 
 /** A name may be a Game's id when it is one word: with a separator in it, or as `.` or `..`, it is a path and nothing else. */
 const isId = (name: string): boolean => basename(name) === name && name !== '.' && name !== '..';
@@ -42,18 +45,28 @@ function withErrors(loaded: Loaded, errors: string[]): Loaded {
  * `threshold check [game …]`: the compiler, then the loader, with no server. A Game is named by its id (its folder
  * under `games/`) or by the path of its folder, read from `cwd`: a path is never looked for under `games/`, and one
  * word that is no id there is a folder of `cwd`. One Game gets its whole table; several, or none named and so all of
- * `games/`, get one line each and then the count.
+ * `games/`, get one line each and then the count. `--carrying` names items of the library: the door card of the one
+ * Game then says what a use of each would mean there.
  */
 export async function check(args: string[], cwd: string): Promise<Checked> {
-  const [named, set]: [string[], string[]] = [[], []];
+  const [named, set, carrying]: [string[], string[], string[]] = [[], [], []];
   for (let at = 0; at < args.length; at++) {
     const arg = args[at] ?? '';
     if (arg === '--set') set.push(args[++at] ?? '');
+    else if (arg === '--carrying') {
+      const items = (args[++at] ?? '').split(',').filter((item) => item !== '');
+      if (items.length === 0) return misuse('--carrying names no item · write --carrying apple,pistol');
+      carrying.push(...items);
+    }
     else if (arg.startsWith('-')) return misuse(`no option ${arg}`);
     else named.push(arg);
   }
   const settings = withSet(set);
   if ('refused' in settings) return misuse(settings.refused);
+
+  const { library } = readLibrary(resolve(root, itemSettings.library.default));
+  const unheld = carrying.find((item) => !library.items.has(item));
+  if (unheld !== undefined) return misuse(`--carrying names ${JSON.stringify(unheld)}, and the library holds no such item · did you mean ${nearest(unheld, [...library.items.keys()])}?`);
 
   const folders: string[] = [];
   for (const name of named) {
@@ -65,7 +78,10 @@ export async function check(args: string[], cwd: string): Promise<Checked> {
 
   const errors = compile(checked.map((folder) => join(folder, 'game.ts')), join(root, 'games/tsconfig.json'));
   const loaded: Loaded[] = [];
-  for (const folder of checked) loaded.push(withErrors(await load(folder, settings), errors.get(join(folder, 'game.ts')) ?? []));
+  for (const folder of checked) {
+    const game = await load(folder, settings, library);
+    loaded.push(withErrors(game.door === undefined ? game : { ...game, door: door(game, library, carrying) }, errors.get(join(folder, 'game.ts')) ?? []));
+  }
 
   const refused = loaded.filter((each) => !each.accepted).length;
   const lines = loaded.length === 1 && loaded[0] !== undefined ? table(loaded[0]) : [...loaded.map(brief), `${loaded.length - refused} accepted · ${refused} refused`];

@@ -37,6 +37,9 @@ const teamGame = 'the first team Game';
 const cardGame = 'the first card Game';
 const declaresOne = 'the first Game that declares one';
 
+/** The piece `eliminate: 'respawn'`, by the name it is refused under. */
+export const RESPAWN = "eliminate: 'respawn'";
+
 /** What v0 does not build (ARCHITECTURE.md section 9), then what a later milestone of v0 builds (section 11). */
 export const unbuilt: Unbuilt[] = [
   { piece: 'a first-person world', trigger: afterV0, used: kind('first-person') },
@@ -60,7 +63,7 @@ export const unbuilt: Unbuilt[] = [
   { piece: 'board()', trigger: 'milestone M3', used: (def) => holdsPiece(def.state, 'board') },
   { piece: "enter: 'seat'", trigger: 'milestone M3', used: (def) => def.core?.enter === 'seat' },
   { piece: 'a side-view world', trigger: 'milestone M4', used: kind('side-view') },
-  { piece: "eliminate: 'respawn'", trigger: 'milestone M4', used: (_, eliminate) => eliminate === 'respawn' },
+  { piece: RESPAWN, trigger: 'milestone M4', used: (_, eliminate) => eliminate === 'respawn' },
   { piece: "eliminate: 'out-until-next-round'", trigger: 'milestone M4', used: (_, eliminate) => eliminate === 'out-until-next-round' },
   { piece: 'a pace given as a length of time, on a condition', trigger: 'milestone M4', used: (def) => conditions(def).some((condition) => /^\d/.test(condition.pace ?? '')) },
   { piece: 'a placards world', trigger: 'milestone M5', used: (def) => def.world?.kind === 'placards' },

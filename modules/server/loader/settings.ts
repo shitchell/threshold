@@ -1,17 +1,18 @@
 import { nearest } from './nearest';
 
 /**
- * The loader's two settings, declared as ARCHITECTURE.md section 4's table declares a setting: name, default, meaning.
- * Both are switches, read where the loader decides.
+ * The loader's three settings, declared as ARCHITECTURE.md section 4's table declares a setting: name, default, meaning.
+ * Each is a switch, read where the loader decides.
  */
 export const declared = {
   requireWrittenCore: { default: false, meaning: 'refuse a Game that leaves a core answer to its spine' },
   refusedGameStopsBoot: { default: false, meaning: 'a refused Game stops the server from starting' },
+  strictNames: { default: false, meaning: 'a name that only changes presentation and resolves to nothing refuses the Game, where it would warn' },
 } as const;
 
 export type LoaderSettings = { [Name in keyof typeof declared]: boolean };
 
-export const defaults: LoaderSettings = { requireWrittenCore: declared.requireWrittenCore.default, refusedGameStopsBoot: declared.refusedGameStopsBoot.default };
+export const defaults: LoaderSettings = { requireWrittenCore: declared.requireWrittenCore.default, refusedGameStopsBoot: declared.refusedGameStopsBoot.default, strictNames: declared.strictNames.default };
 
 const isName = (name: string): name is keyof LoaderSettings => Object.hasOwn(declared, name);
 

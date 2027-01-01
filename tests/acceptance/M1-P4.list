@@ -15,3 +15,5 @@ borrowed health is not written back and real health is; a condition ticks only w
   tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/condition-dormant.scn
 
 the door card says what each carried item means there, and a Game with an unknown rule-changing name is refused · M1-28
+  tests/scenarios.test.ts > the scenario files, each played in one process as threshold run plays it > tests/scenarios/door-card.scn
+  modules/text/subcommands/check.test.ts > threshold check, given a Game that lays an item the library does not hold > refuses it as unknown-name, naming the nearest id

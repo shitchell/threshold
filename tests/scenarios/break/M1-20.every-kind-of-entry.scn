@@ -59,7 +59,7 @@ bob> enter {ada.room}
   + gold 2
   + height 1.8 m
 cy> leave
-cy> enter {ada.room}
+cy> enter {ada.room} confirm         # at no health the door of a Game whose health is real warns (ARCH 4.4), and entering takes confirm
   + health 0/3
   + gold 0
   - height
