@@ -175,6 +175,9 @@ Before milestone 3: one fresh agent writes the card game and the sidescroller ag
    confirm). `M1-P4-T3`, a change to `gate`, was not accepted after two counted dispatches (its gate red 3 of 3 in the
    manager's runs). A third that failed would stop the phase. The PM's default: no third dispatch; the work is parked
    on its branch, unmerged. A build agent may not change a stop point, so the PM did not rule that a tool stops nothing.
+   **Answered by the top session, 2027-01-01 (Claude's ruling; the owner's to confirm or reverse):** no. A tool change
+   not accepted after two counted dispatches is parked and stops nothing; a fix chunk the PM orders keeps the cap. It
+   is in PLAN stop 7 and in `.ai/agents/phase-manager.md` section 5. `M1-P4-T3` stays parked on `chunk/M1-P4-T3`.
 
 ## Known-broken / in flight
 

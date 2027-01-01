@@ -86,6 +86,8 @@ one); make the state file true; return `paused`. It is not a handover and counts
    in one report, or `raw` of five or more for one command shape — write the DECISIONS line (the tool's "done when" and
    one example with its output) and dispatch one tool-change worker now, before you cut the next chunk: id
    `<phase>-T<k>`, Bounded, about 3k of code. At most two a phase; a third, or a bigger one, is `needs-pm` (section 6).
+   A tool change not accepted after two counted dispatches gets no third and stops nothing: park its branch unmerged,
+   say in its DECISIONS line what was tried, and go on (PLAN stop 7 as the top session amended it on 2027-01-01).
    A `[cannot]` line is a defect in the seam and waits for no count: write its DECISIONS line and dispatch its fix at
    once, id `<phase>-C<k>`, Bounded, outside that cap, before any chunk that depends on it. For both kinds, commit
    `.ai/friction/DECISIONS.md` by name before the cut: that line is the worker's entry, and it reads it in its
