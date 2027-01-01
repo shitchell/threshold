@@ -3,8 +3,8 @@ import { ConfigError, configure } from './config';
 
 describe('the settings of threshold.config.ts', () => {
   it('are their defaults when no file says otherwise', () => {
-    expect(configure(undefined)).toEqual({ realmName: 'LAN', store: 'memory', hub: '', mintPerTravelerPerDay: 100, mintCapCounts: 'take-and-give', inventoryCapacity: '40L', library: 'library', aimAtSelf: false, requireWrittenCore: false, refusedGameStopsBoot: false, strictNames: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, displayDecimals: 0, scoreFraction: 'kept', metricDecimals: 9, publicView: 'auto', sealedToldTo: 'owner', openChangeUnderSeal: 'held', eliminationUnderSeal: 'held', backlogSize: 200, answerDeadline: '30s', grace: '30s', textLease: '120s', textAllowance: '10s', revealBeat: '5s', wordNamingBoth: 'refused' });
-    expect(configure({})).toEqual({ realmName: 'LAN', store: 'memory', hub: '', mintPerTravelerPerDay: 100, mintCapCounts: 'take-and-give', inventoryCapacity: '40L', library: 'library', aimAtSelf: false, requireWrittenCore: false, refusedGameStopsBoot: false, strictNames: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, displayDecimals: 0, scoreFraction: 'kept', metricDecimals: 9, publicView: 'auto', sealedToldTo: 'owner', openChangeUnderSeal: 'held', eliminationUnderSeal: 'held', backlogSize: 200, answerDeadline: '30s', grace: '30s', textLease: '120s', textAllowance: '10s', revealBeat: '5s', wordNamingBoth: 'refused' });
+    expect(configure(undefined)).toEqual({ realmName: 'LAN', store: 'memory', hub: '', mintPerTravelerPerDay: 100, mintCapCounts: 'take-and-give', inventoryCapacity: '40L', library: 'library', aimAtSelf: false, requireWrittenCore: false, refusedGameStopsBoot: false, strictNames: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, displayDecimals: 0, scoreFraction: 'kept', metricDecimals: 9, publicView: 'auto', sealedToldTo: 'owner', openChangeUnderSeal: 'held', eliminationUnderSeal: 'held', backlogSize: 200, answerDeadline: '30s', grace: '30s', textLease: '120s', textAllowance: '10s', revealBeat: '5s', wordNamingBoth: 'refused', partOfAName: 'nobody' });
+    expect(configure({})).toEqual({ realmName: 'LAN', store: 'memory', hub: '', mintPerTravelerPerDay: 100, mintCapCounts: 'take-and-give', inventoryCapacity: '40L', library: 'library', aimAtSelf: false, requireWrittenCore: false, refusedGameStopsBoot: false, strictNames: false, effectLogUnits: 500, followOnBudget: 1000, strictRules: false, displayDecimals: 0, scoreFraction: 'kept', metricDecimals: 9, publicView: 'auto', sealedToldTo: 'owner', openChangeUnderSeal: 'held', eliminationUnderSeal: 'held', backlogSize: 200, answerDeadline: '30s', grace: '30s', textLease: '120s', textAllowance: '10s', revealBeat: '5s', wordNamingBoth: 'refused', partOfAName: 'nobody' });
   });
 
   it('THRESH_STRICT=1 in the environment switches strictRules on, whatever the file says; any other value leaves it as written', () => {
@@ -31,6 +31,12 @@ describe('the settings of threshold.config.ts', () => {
     expect(configure({ settings: { wordNamingBoth: 'thing' } }).wordNamingBoth).toBe('thing');
     expect(configure({ settings: { wordNamingBoth: 'traveler' } }).wordNamingBoth).toBe('traveler');
     expect(() => configure({ settings: { wordNamingBoth: 'neither' } })).toThrow(/wordNamingBoth.*refused, thing, traveler/);
+  });
+
+  it('hold partOfAName: nobody where no file says otherwise, and traveler where one does; any other value is refused with the two', () => {
+    expect(configure(undefined).partOfAName).toBe('nobody');
+    expect(configure({ settings: { partOfAName: 'traveler' } }).partOfAName).toBe('traveler');
+    expect(() => configure({ settings: { partOfAName: 'thing' } })).toThrow(/partOfAName.*nobody, traveler/);
   });
 
   it('refuse a name that is not a setting, naming it and the settings there are', () => {

@@ -1,0 +1,36 @@
+# A part of a traveler's name (the PM's line (b) of 2027-01-01, residue C; the line M1-P5-C1 of .ai/friction/DECISIONS.md): in a slot that takes a traveler and a thing, a bare word names a traveler only as their
+# whole name — a wrong aim spends an item and cannot be taken back. In the gallery a blow hurts and a lantern lies beside the travelers, so the slot of a shot takes both: `shoot pistol b` beside bo aims at
+# nobody and spends nothing, and the whole name still aims. A part of a thing's name names the thing there, and a part of a traveler's name names them in a slot of travelers alone (`wave b`).
+# The slot still knows the lantern once a blow took it out, and is then still one that takes a traveler and a thing. This is the default of the setting `partOfAName`; item-use-part-of-a-name-traveler.scn
+# plays its other value.
+seed 7
+games hub armoury gallery
+ada> enter armoury
+ada> grab pistol
+ada> leave
+bo> enter gallery
+ada> enter {bo.room}
+  can shoot pistol bo
+  cannot shoot pistol b
+  can shoot pistol lan              # a part of a thing's name
+  can wave b                        # a slot of travelers alone
+ada! shoot pistol b                 # a shot at nobody
+  + b is no target
+  @ bo.health = 3
+ada! shoot pistol @b                # with the mark of a traveler too: a mark takes the whole name
+  @ bo.health = 3
+ada> wave b
+  + score 0 → 1
+  @ bo.score = 1
+ada> shoot pistol bo                # the whole name still aims
+  + loaded 6 → 5                    # neither refused shot spent a round
+  @ bo.health = 2.1                 # a pistol's 30 of 100, on a scale of three hearts
+ada> shoot pistol lan
+  + lantern shatters
+  cannot shoot pistol b             # bo is the one target left, and the slot knows what a blow took out of it
+ada! shoot pistol b
+  + b is no target
+  @ bo.health = 2.1
+ada> shoot pistol @bo
+  + loaded 4 → 3
+  @ bo.health < 2.1

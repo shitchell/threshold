@@ -6,8 +6,8 @@ export type { Both };
 /** One thing a slot can be filled with. Its id is what an act carries; its name and its letter are other ways to type it. */
 export type Option = { id: string; name?: string; letter?: string };
 
-/** One slot of a command: its options, or only how many there are; a text slot has neither. One that is `optional` may be left out. Its `own` are the sender's own among what the slot knows: each is named as an option is, and is not theirs to take. Its `gone` are what it held until a blow took them out: each is still named as an option is, and is there for nobody to take. */
-export type Slot = { slot: 'item' | 'target' | 'choice' | 'text'; options?: Option[]; own?: Option[]; gone?: Option[]; count?: number; optional?: true };
+/** One slot of a command: its options, or only how many there are; a text slot has neither. One that is `optional` may be left out. Its `own` are the sender's own among what the slot knows: each is named as an option is, and is not theirs to take. Its `gone` are what it held until a blow took them out: each is still named as an option is, and is there for nobody to take. One marked `wholeNames` takes a traveler by their whole name alone: a part of a name names no traveler there. */
+export type Slot = { slot: 'item' | 'target' | 'choice' | 'text'; options?: Option[]; own?: Option[]; gone?: Option[]; count?: number; optional?: true; wholeNames?: true };
 
 /** A command possible now. Its label is what is shown and typed; its name is what an act carries. */
 export type Command = { name: string; label: string; slots: Slot[] };
@@ -75,6 +75,12 @@ export function asTyped(id: string): string {
   return name === undefined ? id : `${marks.traveler}${name}`;
 }
 
+/** Whether a slot takes a traveler and a thing: what it knows — its options, the sender's own, what a blow took out of it — holds a traveler and another thing. */
+export function takesBoth({ options = [], own = [], gone = [] }: Slot): boolean {
+  const known = [...options, ...own, ...gone];
+  return known.some(isTraveler) && !known.every(isTraveler);
+}
+
 /** Those of the options a phrase names outright, by the strongest way that names any. */
 function outrightly(options: Option[], phrase: string): Option[] {
   for (const way of outright) {
@@ -99,9 +105,11 @@ type Named = { options: Option[] } | { own: Option } | { gone: Option } | { trav
  * says which is meant, or that neither is. Their own is named outright or not at all, after any option the phrase
  * names outright and before any that only starts so. What is gone is named outright or not at all, among the things
  * that are options: the strongest way that names any of them names it where it names none that is here — so its
- * letter is never how another option starts — and it is then the thing the phrase names, for `both` too.
+ * letter is never how another option starts — and it is then the thing the phrase names, for `both` too. In a slot of
+ * `wholeNames`, a phrase that starts the names of travelers and of nothing else names nobody: one that starts a
+ * thing's too is of several, as it is in any slot.
  */
-function named(options: Option[], phrase: string, { own = [], gone = [] }: Pick<Slot, 'own' | 'gone'>, both: Both): Named {
+function named(options: Option[], phrase: string, { own = [], gone = [], wholeNames }: Pick<Slot, 'own' | 'gone' | 'wholeNames'>, both: Both): Named {
   /** Of what a way named, the options that are here — or, where it named none of them, the first that is gone. */
   const known = (found: Option[]): Named | undefined => {
     const here = found.filter((option) => !gone.includes(option));
@@ -118,7 +126,9 @@ function named(options: Option[], phrase: string, { own = [], gone = [] }: Pick<
   if (travelers.length > 0) return { options: travelers };
   if (thing !== undefined) return thing;
   const theirs = byMark(own, phrase)[0] ?? own.find((option) => outright.some((way) => way(option, phrase)));
-  return theirs === undefined ? { options: options.filter((option) => starts(option, phrase)) } : { own: theirs };
+  if (theirs !== undefined) return { own: theirs };
+  const started = options.filter((option) => starts(option, phrase));
+  return { options: wholeNames && started.every(isTraveler) ? [] : started };
 }
 
 /** How many single-character edits turn one word into the other. */
@@ -154,7 +164,8 @@ type Filled = { act: Act } | Refused;
  * prefix — and a run that names one of the sender's own is refused as theirs, and one that names what a blow took out
  * of the slot as gone. A word with a mark in front names one
  * sort alone: `@ada` the traveler, `%ada` the thing. With none, a run that names both a traveler and another thing is
- * taken as `both` says — the setting `wordNamingBoth`, as the command list was sent with it. A slot that may be left
+ * taken as `both` says — the setting `wordNamingBoth`, as the command list was sent with it — and in a slot marked
+ * `wholeNames` a run that is only how a traveler's name starts names nobody. A slot that may be left
  * out is passed over where the line ends before it. Several commands may carry one label (a verb, once per item): the first that the
  * whole line fits is the match, and otherwise the refusal is that of the one whose slots took the most words.
  */

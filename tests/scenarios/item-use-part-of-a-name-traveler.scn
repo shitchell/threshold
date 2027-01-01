@@ -1,0 +1,14 @@
+# The other value of the setting `partOfAName`: under `traveler` a part of a traveler's name names them in a slot that takes a traveler and a thing too, as it does in a slot of travelers alone: `shoot pistol b`
+# beside bo and a lantern is a shot at bo, and spends a round. item-use-part-of-a-name.scn plays the default, under which the same line aims at nobody.
+seed 7
+games hub armoury gallery
+set partOfAName=traveler
+ada> enter armoury
+ada> grab pistol
+ada> leave
+bo> enter gallery
+ada> enter {bo.room}
+  can shoot pistol b
+ada> shoot pistol b
+  + loaded 6 → 5
+  @ bo.health = 2.1

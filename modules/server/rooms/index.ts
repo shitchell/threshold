@@ -1,4 +1,4 @@
-import { asTyped, type Act, type Both, type Command } from '../../shared/commands';
+import { asTyped, takesBoth, type Act, type Both, type Command } from '../../shared/commands';
 import type { Card, Warning } from '../../shared/wire/messages/card';
 import { joinCode, travelerId } from '../../shared/ids';
 import type { Catalogue } from '../boot';
@@ -56,6 +56,12 @@ export function status(room: Room): Status {
 /** The setting `wordNamingBoth` as it is at a Room: what each command list made there is sent with. `configure` lets it hold nothing but one of the three. */
 export function wordNamingBoth(room: Room): Both {
   return setting(room.node, 'wordNamingBoth') as Both;
+}
+
+/** Commands as a list made at a Room carries them: where the setting `partOfAName` says there that a part of a name names nobody, each slot that takes a traveler and a thing is marked `wholeNames`. The setting is read at the Room's node, at each list. */
+function wholeNamed<Listed extends Command>(room: Room, commands: Listed[]): Listed[] {
+  if (setting(room.node, 'partOfAName') !== 'nobody') return commands;
+  return commands.map((command) => ({ ...command, slots: command.slots.map((slot) => (takesBoth(slot) ? { ...slot, wholeNames: true as const } : slot)) }));
 }
 
 /** How a traveler stands with a Room. */
@@ -531,7 +537,7 @@ export class Rooms {
     return unit;
   }
 
-  /** The spines' commands and then the Game's actions, each where its dry run is accepted — a spine's command that takes a target is tried with its first, and one that takes free text is offered as the spine gives it, for no dry run has the words — the others are `hidden`, each with why it would be refused; then the stock ones: `yes` and `no` while a question is open for this traveler; the Room's own, `start` or `rematch`; in the hub, where there is anything to enter, `door`, for the door card, and `enter`, with `watch` after it to enter as a watcher or `confirm` to enter past the card's warnings; `leave` anywhere else. */
+  /** The spines' commands and then the Game's actions, each where its dry run is accepted — a spine's command that takes a target is tried with its first, and one that takes free text is offered as the spine gives it, for no dry run has the words — the others are `hidden`, each with why it would be refused; then the stock ones: `yes` and `no` while a question is open for this traveler; the Room's own, `start` or `rematch`; in the hub, where there is anything to enter, `door`, for the door card, and `enter`, with `watch` after it to enter as a watcher or `confirm` to enter past the card's warnings; `leave` anywhere else. Each slot, of a listed command or a hidden one, is marked as the setting `partOfAName` says at this Room now. */
   commands(traveler: Traveler) {
     const room = this.of(traveler);
     const doors = [...this.doors().filter((game) => game.accepted).map((game) => game.id), ...[...this.live.keys()].filter((code) => code !== this.hub.code)];
@@ -554,7 +560,7 @@ export class Rooms {
       if (reason === undefined) offered.push(command);
       else hidden.unshift({ ...command, reason });
     }
-    return { type: 'commands' as const, rev: room.rev, wordNamingBoth: wordNamingBoth(room), commands: [...offered, ...listed, ...stock], hidden };
+    return { type: 'commands' as const, rev: room.rev, wordNamingBoth: wordNamingBoth(room), commands: wholeNamed(room, [...offered, ...listed, ...stock]), hidden: wholeNamed(room, hidden) };
   }
 
   /** The Games that have a door: every one but those that say they are not listed. A refused Game's door is sealed. */
