@@ -7,8 +7,8 @@ import { open } from './socket';
 
 /**
  * No test of this file asserts a time. The bound of each is what ends a test that hangs, and it is wide: what runs
- * beside the file slows a test and does not reach it. Alone, the slowest of them, the one that plays a folder, takes
- * three seconds and a half, and the others under one.
+ * beside the file slows a test and does not reach it. Alone, each takes under a second; the one that plays a folder
+ * takes three and a half, and has a bound of its own, as many times its time alone.
  */
 vi.setConfig({ testTimeout: 120_000 });
 
@@ -70,7 +70,7 @@ describe('threshold run: a scenario file plays a session and asserts on what eac
     expect(reply.lines.filter((line) => line.startsWith('FAIL')).map((line) => line.split(/\s+/)[1]?.replace(/:\d+$/, ''))).toEqual(inside);
     expect(reply.lines.at(-1)).toMatch(new RegExp(`^${inside.length} files · 0 passed · ${inside.length} failed · 0 skipped · \\d+ asserts · median \\d+ lines per command$`));
     expect(reply.code).toBe(1);
-  });
+  }, 480_000);
 
   it('a line that reads what a name with no command above it would be shown: FAIL at that line, with no traveler made to read, exit code 1', async () => {
     const reply = await run(['tests/fixtures/scn/M1-17.an-assertion-reads.scn']);
