@@ -1,0 +1,76 @@
+# The entry handshake "applies however the traveler arrives" (ARCH 4.2, `v0:D46`), and the trigger built in with vitality — health at most 0 raises eliminate (ARCH 4.4) — is among what the door warns of. door-card.scn goes in by the Game's door of a Room that is live. Here, at no health: a door with no live Room, whose refused entry opens none; a Room's code; a seat to watch, which takes no confirm and cannot act; a Game whose health is borrowed, and one where health does not matter, which warn of nothing; and one who comes back to a Room that kept her borrowed health at 0.
+seed 7
+games hub hearth vault hearts trivia
+ada> enter hearth
+ada> bruise
+ada> bruise
+ada> bruise
+ada> bruise
+ada> leave
+  @ ada.health = 0
+ada> door vault                     # real health, 3 at most, and no live Room
+  + warning: eliminate
+  + your health is 0
+  + no live Room
+  + enter vault confirm
+ada! enter vault
+  + enter vault confirm
+  @ room.game = hub
+ada> door vault
+  + no live Room                    # the refused entry opened no Room
+bo> enter vault
+ada> door {bo.room}                 # by the Room's code
+  + warning: eliminate
+  + enter <code> confirm
+ada! enter {bo.room}
+  + confirm goes in all the same
+  @ room.game = hub
+ada> enter {bo.room} watch          # one who only watches is warned of nothing, and cannot act
+  - warning
+  cannot bruise
+  @ room.game = vault
+ada! bruise
+ada> leave
+ada> enter {bo.room} confirm
+  + health 0/3
+  @ room.game = vault
+ada> leave
+ada> door hearts                    # borrowed health: hers does not come in, so nothing is raised
+  + borrowed
+  - warning
+ada> enter hearts
+  + health 3/3
+ada> hit
+  + health 3 → 2
+ada> leave
+  @ ada.health = 0                  # and nothing of it followed her out
+ada> door trivia                    # health does not matter
+  + Health does not matter here
+  - warning
+ada> enter trivia
+  @ room.game = trivia
+cy> enter hearts                    # the Room lives on while cy is in it, and keeps what dee leaves with
+dee> enter {cy.room}
+dee> hit
+dee> hit
+dee> hit
+  + You are out
+  @ room.game = hub
+dee> door hearts                    # the 0 is the Room's: dee's own health was never written
+  + borrowed
+  + warning: eliminate
+  + your health is 0
+dee! enter hearts
+  + enter hearts confirm
+dee! enter {cy.room}
+  @ room.game = hub
+dee> enter {cy.room} watch
+  - warning
+dee> leave
+dee> enter {cy.room} confirm
+  + health 0/3
+bo> leave
+bo> door hearth                     # one in health is warned of nothing, and may say confirm all the same
+  - warning
+bo> enter hearth confirm
+  @ room.game = hearth

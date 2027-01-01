@@ -1,0 +1,29 @@
+# What the door says of a carried item, a use of it behind that door does (ARCH 6.5: "for each carried item, whether it works here and what it means", from data alone). In the vault, whose health is 3 at most, the door says an apple heals by 0.6 and a pistol hurts a traveler by 0.9 — and they do. The armoury lays a lantern, and a lantern is of glass: the Room offers the shot at it and the shot shatters it (ARCH 4.6: unasked, damage aimed at a thing that has no health is a blow, which its material decides), so the armoury's door may not say of the pistol that damage means nothing there.
+seed 7
+games hub armoury vault
+ada> enter armoury
+ada> grab apple
+ada> grab pistol
+  can shoot pistol lantern          # the Room itself offers the shot at the lantern it lays
+ada> leave
+ada> door vault
+  + heals by 0.6
+  + hurts a traveler by 0.9
+bo> enter vault
+ada> enter {bo.room}
+ada> bruise
+ada> bruise
+  @ ada.health = 1
+ada> consume apple
+  @ ada.health = 1.6                # the door's 0.6
+ada> shoot pistol bo
+  @ bo.health = 2.1                 # the door's 0.9
+ada> leave
+ada> door armoury
+  + pistol  shoot
+  - damage means nothing here
+  + glass shatters                  # as the door of trivia says of its cards of glass
+ada> enter armoury
+ada> shoot pistol lantern
+  + lantern shatters
+  cannot shoot pistol lantern
